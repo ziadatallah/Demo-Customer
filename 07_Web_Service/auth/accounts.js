@@ -1,7 +1,7 @@
 // User accounts for the Admin app (v6.0.0, owner 19-20 November 2026).
 //
 // Accounts are kept in ISAF_Accounts.json in the Admin data folder (the same folder as the customer register:
-// beside the ISAF folder on an installed Admin, or ISAF_ADMIN_DATA_DIR, which a hosted Admin points at its
+// beside the ActaCert folder on an installed Admin, or ISAF_ADMIN_DATA_DIR, which a hosted Admin points at its
 // persistent disk), so they survive upgrades and redeploys. Passwords are stored only as salted scrypt hashes.
 // Sessions live in memory: a restart signs everyone out, which is acceptable for one small server.
 //
@@ -84,7 +84,7 @@ export function createAccountStore({file, eventsFile, clock = () => Date.now(), 
   const replaced = new Map(); // sha256(token) -> time: sessions ended because the login signed in elsewhere
   const roles = seats ? ["owner", "user"] : ROLES;
   const roleHelp = seats ? "Choose the Admin or User role." : "Choose the Owner, Admin or User role.";
-  const manager = seats ? "your ISAF administrator" : "the ISAF owner";
+  const manager = seats ? "your ActaCert administrator" : "the ActaCert owner";
 
   function load() {
     try {
@@ -92,7 +92,7 @@ export function createAccountStore({file, eventsFile, clock = () => Date.now(), 
       return {version: 1, accounts: Array.isArray(data.accounts) ? data.accounts : [], seatCodes: Array.isArray(data.seatCodes) ? data.seatCodes : []};
     } catch (error) {
       if (error.code === "ENOENT") return {version: 1, accounts: [], seatCodes: []};
-      throw new AccountError("The account file could not be read. Contact the ISAF owner.", 500);
+      throw new AccountError("The account file could not be read. Contact the ActaCert owner.", 500);
     }
   }
   function save(data) {
@@ -206,7 +206,7 @@ export function createAccountStore({file, eventsFile, clock = () => Date.now(), 
       if (account.lockedUntil && Date.parse(account.lockedUntil) > clock()) {
         const minutes = Math.ceil((Date.parse(account.lockedUntil) - clock()) / 60000);
         record("sign-in-refused", {username: user, ip, reason: "locked"});
-        throw new AccountError(`Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}, or ask ${seats ? "your ISAF administrator" : "the Owner"} to reset your password.`, 429);
+        throw new AccountError(`Too many wrong passwords. Try again in ${minutes} minute${minutes === 1 ? "" : "s"}, or ask ${seats ? "your ActaCert administrator" : "the Owner"} to reset your password.`, 429);
       }
       if (!verifyPassword(password, account.passwordHash)) {
         account.failed = (account.failed || 0) + 1;

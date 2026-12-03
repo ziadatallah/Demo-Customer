@@ -1,10 +1,10 @@
 /**
- * App update notice (v5.3.29) — the Customer app's "a newer ISAF is available" bar.
+ * App update notice (v5.3.29) — the Customer app's "a newer ActaCert is available" bar.
  *
  * Each user decides for themself, as in Microsoft Office: Get the update, Remind me later (a week) or Skip this
  * version. A Critical Update cannot be dismissed: the bar stays, counts down the days left, and once the grace
  * period has passed the app refuses to build until the update is installed (the server enforces that).
- * ISAF never replaces its own files: the bar says where to get the update and whom to contact.
+ * ActaCert never replaces its own files: the bar says where to get the update and whom to contact.
  *
  * Shown only in Customer apps that were built with an update service (EDITION.json updates). Admin and Demo
  * apps have none, so nothing appears. Help → Check for Updates asks at once instead of waiting for the
@@ -44,14 +44,14 @@
     bar.className = 'update-notice' + (critical ? ' update-notice-critical' : '');
     const where = s.download
       ? `<a href="${esc(s.download)}" target="_blank" rel="noopener" id="updateNoticeGet">Get the update</a>`
-      : `<span class="update-notice-contact">${s.contact ? `Ask ${esc(s.contact)} for the update.` : 'Ask your ISAF representative for the update.'}</span>`;
+      : `<span class="update-notice-contact">${s.contact ? `Ask ${esc(s.contact)} for the update.` : 'Ask your ActaCert representative for the update.'}</span>`;
     const notes = s.notes_url ? `<a href="${esc(s.notes_url)}" target="_blank" rel="noopener">What is new</a>` : '';
     const deadline = s.blocked
       ? `<b>Builds are stopped until this update is installed.</b>`
       : critical ? `Builds stop after ${esc(day(s.due))}${s.daysLeft === null ? '' : ` (${s.daysLeft} day${s.daysLeft === 1 ? '' : 's'} left)`}.` : '';
     bar.innerHTML = `
       <div class="update-notice-text">
-        <b>${critical ? 'Critical update' : 'Update available'}: ISAF ${esc(s.available)}</b>
+        <b>${critical ? 'Critical update' : 'Update available'}: ActaCert ${esc(s.available)}</b>
         ${s.date ? `<span class="update-notice-date">released ${esc(day(s.date))}</span>` : ''}
         ${s.summary ? `<span class="update-notice-summary">${esc(s.summary)}</span>` : ''}
         ${critical ? `<span class="update-notice-must">This update affects a major function and must be installed. ${deadline}</span>` : '<span class="update-notice-summary">You can install it later; your work is not affected.</span>'}
@@ -73,9 +73,9 @@
   async function choose(action) {
     try {
       const s = await ask('/api/update/choice', { method: 'POST', body: JSON.stringify({ action }) });
-      if (action === 'install') showOk(`Thank you. This notice returns if the app is still running ISAF ${s.current} the next time it is opened.`);
+      if (action === 'install') showOk(`Thank you. This notice returns if the app is still running ActaCert ${s.current} the next time it is opened.`);
       else if (action === 'later') showOk('Reminder postponed for a week.');
-      else showOk(`ISAF ${s.available || ''} skipped. You will be told about the next release.`.replace('  ', ' '));
+      else showOk(`ActaCert ${s.available || ''} skipped. You will be told about the next release.`.replace('  ', ' '));
       last = s;
     } catch (error) { showOk(error.message); }
   }
@@ -90,8 +90,8 @@
   async function check() {
     try {
       const s = await ask('/api/update/check', { method: 'POST' });
-      if (!s.enabled) return showOk('This app has no update service: your ISAF representative tells you about new versions.');
-      if (!s.available) return showOk(`ISAF ${s.current} is up to date.${s.reachable ? '' : ' (The update service could not be reached; this is the last answer it gave.)'}`);
+      if (!s.enabled) return showOk('This app has no update service: your ActaCert representative tells you about new versions.');
+      if (!s.available) return showOk(`ActaCert ${s.current} is up to date.${s.reachable ? '' : ' (The update service could not be reached; this is the last answer it gave.)'}`);
       if (!s.show) { render({ ...s, show: true }); return; }  // asked for it, so show it even if postponed
       render(s);
     } catch (error) { showOk(error.message); }

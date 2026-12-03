@@ -7,14 +7,15 @@
 // internet connection is needed. The app's seats are the total of the valid codes entered; a seat is free again
 // when an account is disabled, so it can be given to another person (owner decision).
 //
-// Format: ISAF-SEAT.<base64url JSON payload>.<base64url Ed25519 signature of the payload part>.
+// Format: ACTA-SEAT. (earlier codes: ISAF-SEAT.)<base64url JSON payload>.<base64url Ed25519 signature of the payload part>.
 // The private signing key exists only in the Admin data folder (ISAF_Seat_Signing_Key.pem, never committed and
 // never shipped); losing it means new codes cannot be issued for apps built with the old public key.
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
-const PREFIX = "ISAF-SEAT";
+// New codes start ACTA-SEAT (ActaCert, owner 28 November 2026); codes issued before that start ISAF-SEAT and stay valid.
+const PREFIX = "ACTA-SEAT", PREFIXES = new Set([PREFIX, "ISAF-SEAT"]);
 export const KEY_FILE = "ISAF_Seat_Signing_Key.pem";
 
 export class SeatCodeError extends Error {
@@ -58,13 +59,13 @@ export function readSeatCode(code, {publicKey, licenseId}) {
   if (!publicKey || !licenseId) throw new SeatCodeError("This app cannot accept seat codes. Ask MX Aero for a Customer app with accounts.", 409);
   const text = String(code || "").replace(/\s+/g, "");
   const [prefix, body, signature] = text.split(".");
-  if (prefix !== PREFIX || !body || !signature) throw new SeatCodeError("This is not an ISAF seat code. Copy the whole code from MX Aero.");
+  if (!PREFIXES.has(prefix) || !body || !signature) throw new SeatCodeError("This is not an ActaCert seat code. Copy the whole code from MX Aero.");
   let ok = false;
   try { ok = crypto.verify(null, Buffer.from(body), crypto.createPublicKey({key: Buffer.from(publicKey, "base64"), format: "der", type: "spki"}), Buffer.from(signature, "base64url")); } catch { ok = false; }
   if (!ok) throw new SeatCodeError("This seat code is not valid. Copy the whole code from MX Aero.");
   let payload;
   try { payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { throw new SeatCodeError("This seat code is not valid."); }
   if (payload.v !== 1 || !/^[0-9a-f]{12}$/.test(String(payload.id)) || !(payload.seats >= 1)) throw new SeatCodeError("This seat code is not valid.");
-  if (payload.lic !== String(licenseId)) throw new SeatCodeError("This seat code is for another ISAF license.", 403);
+  if (payload.lic !== String(licenseId)) throw new SeatCodeError("This seat code is for another ActaCert license.", 403);
   return {id: payload.id, seats: Math.min(1000, Number(payload.seats)), admin: !!payload.admin, issuedAt: String(payload.iat || ""), company: String(payload.co || "")};
 }

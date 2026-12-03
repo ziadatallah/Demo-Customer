@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Parse an ISAF workbook and output JSON to stdout.
+ * Parse an ActaCert workbook and output JSON to stdout.
  * Called by the web service's /api/parse endpoint.
  *
  * Usage: node parse_workbook.js <workbook.xlsx>

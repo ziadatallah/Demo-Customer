@@ -1,17 +1,17 @@
 /* Working folder (v5.3.28): the user chooses a folder on their computer once; builds read edited documents from
    it and save their output into it, and the Import tab updates documents in it, instead of handing out ZIP
-   files. Uses the browser's folder access (File System Access API: Chrome, Edge and the ISAF desktop app); the
+   files. Uses the browser's folder access (File System Access API: Chrome, Edge and the ActaCert desktop app); the
    browser asks the user to allow it. Other browsers keep the ZIP downloads. Nothing about the folder is sent to
-   the server. A file that a build or an Import update replaces is kept with the program on the ISAF server (the
+   the server. A file that a build or an Import update replaces is kept with the program on the ActaCert server (the
    register holds it, or it was sent with the build and kept in the support record, owner 22 November 2026), so
    the folder holds documents only. Only a file the server does not hold (for example a document too large to send
-   with the build, or when no program register is available) is still copied to _ISAF_backup/<date-time>/ first.
+   with the build, or when no program register is available) is still copied to _ActaCert_backup/<date-time>/ first.
    The chosen folder is remembered in this browser (IndexedDB). */
 (() => {
-  const BACKUP = '_ISAF_backup';
-  // Old ISAF documents that a build no longer produces (for example a renamed document type), moved here when
+  const BACKUP = '_ActaCert_backup';
+  // Old ActaCert documents that a build no longer produces (for example a renamed document type), moved here when
   // the user chooses to (owner, 24 November 2026). Builds do not read documents from it.
-  const SUPERSEDED = '_ISAF_superseded';
+  const SUPERSEDED = '_ActaCert_superseded';
   const supported = () => typeof window.showDirectoryPicker === 'function';
   let handle = null, listeners = [];
   const emit = () => { for (const fn of listeners) { try { fn(handle); } catch {} } };
@@ -76,7 +76,7 @@
     if (entry.method !== 8) throw new Error(`Unsupported compression in ${entry.name}.`);
     return new Uint8Array(await new Response(data.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
   }
-  /** ISAF identity of a generated Word document ({pn, doc, item, ...}), or null. */
+  /** ActaCert identity of a generated Word document ({pn, doc, item, ...}), or null. */
   async function identity(file) {
     try {
       const e = (await zipEntries(file)).find(x => x.name === 'word/settings.xml');
@@ -97,8 +97,8 @@
     const p = parts(path), dir = await dirFor(p.slice(0, -1), true), fh = await dir.getFileHandle(p.at(-1), { create: true });
     const w = await fh.createWritable(); await w.write(data); await w.close();
   }
-  /** Write files [{path, data}] into the folder. kept: the paths whose current file the ISAF server holds (a Set),
-      or true when it holds all of them; any other existing file is copied to _ISAF_backup/<stamp>/ first. */
+  /** Write files [{path, data}] into the folder. kept: the paths whose current file the ActaCert server holds (a Set),
+      or true when it holds all of them; any other existing file is copied to _ActaCert_backup/<stamp>/ first. */
   const serverHolds = (kept, path) => kept === true || !!kept?.has?.(parts(path).join('/'));
   async function writeFiles(files, { backupStamp = stamp(), kept = null, onProgress = null } = {}) {
     let written = 0, backedUp = 0, done = 0; const failed = [];
@@ -135,7 +135,7 @@
     result.prefixes = [...new Set([...incoming.keys()].map(k => k.split('|')[0].split('-')[0]).filter(Boolean))];
     return result;
   }
-  /** ISAF documents of the same program (document number prefix) in the folders a build wrote into that the
+  /** ActaCert documents of the same program (document number prefix) in the folders a build wrote into that the
       build did not produce: [{path, pn, doc}]. paths: every file the build wrote; prefixes: its PN prefixes. */
   async function leftovers(paths, prefixes) {
     const produced = new Set(paths), roots = new Set(paths.map(p => p.includes('/') ? p.split('/')[0] + '/' : ''));
@@ -147,7 +147,7 @@
     }
     return out.sort((a, b) => a.path.localeCompare(b.path));
   }
-  /** Move files into _ISAF_superseded/<stamp>/ (same relative paths). Returns {moved, failed, folder}. */
+  /** Move files into _ActaCert_superseded/<stamp>/ (same relative paths). Returns {moved, failed, folder}. */
   async function moveAside(paths, { at = stamp() } = {}) {
     let moved = 0; const failed = [], folder = `${SUPERSEDED}/${at}`;
     for (const path of paths) {

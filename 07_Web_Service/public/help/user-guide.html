@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ISAF User Guide</title>
+<title>ActaCert User Guide</title>
 <style>
   :root{--navy:#1F3A5F;--text:#1E2A38;--muted:#5B6878;--border:#D5DDE6;--soft:#F4F7FA;--red:#B42318;--green:#1D6B3A;--amber:#8A5300;}
   *{box-sizing:border-box}
@@ -47,8 +47,8 @@
 </head>
 <body>
 <header class="guide-head">
-  <h1>ISAF User Guide</h1>
-  <p>Integrated Standards Assurance Framework — Customer Edition, version 6.0.7. Step-by-step instructions for preparing your configuration and generating your certification documents.</p>
+  <h1>ActaCert User Guide</h1>
+  <p>Integrated Standards Assurance Framework — Customer Edition, version 6.0.13. Step-by-step instructions for preparing your configuration and generating your certification documents.</p>
 </header>
 <div class="wrap">
 <div class="toolbar"><button type="button" onclick="window.print()">Print or save as PDF</button></div>
@@ -56,7 +56,7 @@
 <nav class="toc" aria-label="Contents">
   <h2>Contents</h2>
   <ol>
-    <li><a href="#overview">What ISAF does</a></li>
+    <li><a href="#overview">What ActaCert does</a></li>
     <li><a href="#open">Open the app and enter your access key</a></li>
     <li><a href="#screen">The screen at a glance</a></li>
     <li><a href="#starter">Your starter configuration and licensed fields</a></li>
@@ -75,12 +75,11 @@
   </ol>
 </nav>
 
-<h2 id="overview">1. What ISAF does</h2>
-<p>ISAF generates the plans, standards, checklists, records and reports your program needs for certification (DO-178C, DO-254, ARP4754B and related standards) from one <b>configuration workbook</b>. You describe your program once; ISAF fills every document with your company, program, people, items, levels and dates, phase by phase.</p>
+<h2 id="overview">1. What ActaCert does</h2>
+<p>ActaCert generates the plans, standards, checklists, records and reports your program needs for certification (DO-178C, DO-254, ARP4754B and related standards) from one <b>configuration workbook</b>. You describe your program once; ActaCert fills every document with your company, program, people, items, levels and dates, phase by phase.</p>
 <div class="flow"><span>Unlock</span><i>→</i><span>Program Intake</span><i>→</i><span>Config Data</span><i>→</i><span>Save workbook</span><i>→</i><span>Build</span><i>→</i><span>Manage documents</span></div>
 <p class="note"><b>Using the web app hosted by MX Aero?</b>Open <a href="user-guide-hosted.html">the Web App Guide</a> instead; the web app's Help button opens it automatically.</p>
 <p>Your app is licensed to your company. Some values (company, program type, authority, certification basis and others) come from your license and are locked. Only the program phases in your license can be built.</p>
-<div class="note"><b>ISAF is not a qualified tool</b>ISAF is a document generation aid. It is not a qualified tool under DO-178C section 12.2.1 or DO-330, and no certification credit comes from using it. DO-178C requires a tool to be qualified only where its output is <i>not</i> verified; ISAF's output is verified, because you review and approve every document before it becomes life cycle data. That is what keeps ISAF outside the qualification requirement, so the review is not a formality. The cover of every document ISAF generates carries this notice, so a DER or an authority reviewing your data sees it too. ISAF does generate the DO-330 qualification documents (TQP, TOR, TVCP, TVR, TQAS) for <b>your own</b> tools; that is a different thing from ISAF being qualified.</div>
 <table>
   <tr><th></th><th>Installed app (on your computer or network)</th><th>Hosted trial (web link from MX Aero)</th></tr>
   <tr><td>How you open it</td><td>Double-click <code>START.command</code> (Mac) or <code>START.bat</code> (Windows); the browser opens the app.</td><td>Open the web address MX Aero gave you.</td></tr>
@@ -91,10 +90,16 @@
 <div class="warn"><b>Export-controlled data</b>Do not enter export-controlled technical data in a hosted trial. Installed apps keep everything on your own network.</div>
 
 <h2 id="open">2. Open the app and enter your access key</h2>
+<div class="tip"><b>Installing ActaCert on a computer or server (installed app)</b>The computer needs two programs, installed once:
+<ul>
+<li><b>Node.js 18 or newer</b> (runs ActaCert): from <code>https://nodejs.org</code>, the LTS version. Check with <code>node --version</code>.</li>
+<li><b>Python 3 with openpyxl 3.1.5</b> (saves configuration workbooks and imports requirements; builds work without it): Python from <code>https://www.python.org</code> (on Windows, tick "Add python.exe to PATH"), then <code>pip3 install openpyxl==3.1.5</code> on macOS or Linux, or <code>python -m pip install openpyxl==3.1.5</code> on Windows. Check with <code>python3 -c "import openpyxl; print(openpyxl.__version__)"</code> (Windows: <code>python</code>), which shows <code>3.1.5</code>.</li>
+</ul>
+LibreOffice is not needed. <code>START.command</code> and <code>START.bat</code> say when Python or openpyxl is missing. On a shared server, your IT also sets <code>ACTACERT_REPOSITORY_DIR</code> to a backed-up folder for the program documents. The same steps are in <code>INSTALL.txt</code> in the ActaCert folder.</div>
 <ol class="steps">
-  <li><b>Installed app:</b> open the ISAF folder and double-click <code>START.command</code> (Mac) or <code>START.bat</code> (Windows). Keep the window that opens running while you work. Your browser opens the app (normally <code>http://localhost:3000</code>).<br><b>Hosted trial:</b> open the web address you were given.</li>
+  <li><b>Installed app:</b> open the ActaCert folder and double-click <code>START.command</code> (Mac) or <code>START.bat</code> (Windows). Keep the window that opens running while you work. Your browser opens the app (normally <code>http://localhost:3000</code>).<br><b>Hosted trial:</b> open the web address you were given.</li>
   <li>The app is locked until you enter your company's access key. Type it in the <span class="ui">Access key</span> box and select <span class="ui">Unlock</span>.</li>
-  <li>When the key is accepted, the yellow box disappears and the app opens with your starter configuration loaded. A wrong key shows "That access key was not accepted. Check it and try again."; check the key with your ISAF administrator.</li>
+  <li>When the key is accepted, the yellow box disappears and the app opens with your starter configuration loaded. A wrong key shows "That access key was not accepted. Check it and try again."; check the key with your ActaCert administrator.</li>
 </ol>
 <figure><img src="img/user-guide/01-access-key.jpg" alt="Access key box above the locked app"><figcaption>Figure 1. The app is grayed out until the access key is accepted. The File, Help and account menus in the top bar work even while the app is locked.</figcaption></figure>
 <div class="tip"><b>The key is remembered in this browser tab</b>Reloading the page does not ask again. To lock the app on a shared computer, choose <span class="ui">Logout…</span> in your account menu (your company name, top right).</div>
@@ -102,20 +107,20 @@
 <h3 id="login-accounts">Login accounts (usernames and passwords)</h3>
 <p>Your app can use personal login accounts instead of access keys. Each person signs in with their own username and password, and MX Aero issues the number of seats your license allows.</p>
 <ol class="steps">
-  <li><b>Signing in:</b> when your app has login accounts, it opens with a <span class="ui">Sign in to ISAF</span> screen instead of the access key box. Enter your username and password. A new account starts with a temporary password from your ISAF Admin; choose your own password (at least 8 characters) when asked.</li>
+  <li><b>Signing in:</b> when your app has login accounts, it opens with a <span class="ui">Sign in to ActaCert</span> screen instead of the access key box. Enter your username and password. A new account starts with a temporary password from your ActaCert Admin; choose your own password (at least 8 characters) when asked.</li>
   <li><b>One computer at a time:</b> your login can be signed in on one computer at a time. Signing in on another computer signs the first one out, and its next screen says so. A login is personal: do not share it.</li>
-  <li><b>Forgot your password?</b> Ask your ISAF Admin to reset it. Five wrong passwords lock the account for 15 minutes.</li>
+  <li><b>Forgot your password?</b> Ask your ActaCert Admin to reset it. Five wrong passwords lock the account for 15 minutes.</li>
 </ol>
-<p>Your company's ISAF Admin creates and manages the accounts; their instructions are in <span class="ui">Help</span> → <span class="ui">Managing Users (Admins)</span>.</p>
+<p>Your company's ActaCert Admin creates and manages the accounts; their instructions are in <span class="ui">Help</span> → <span class="ui">Managing Users (Admins)</span>.</p>
 
 <h2 id="screen">3. The screen at a glance</h2>
 <p>From top to bottom:</p>
 <ul>
-  <li><b>Banner</b> — your company name and the ISAF version.</li>
+  <li><b>Banner</b> — your company name and the ActaCert version.</li>
   <li><b>Top bar</b> — the menus <span class="ui">File</span>, <span class="ui">Edit</span>, <span class="ui">Build</span>, <span class="ui">Documents</span>, <span class="ui">View</span>, <span class="ui">Tools</span> and <span class="ui">Help</span> (User Guide, About) on the left (see "Menus and keyboard shortcuts" below), and on the right your account menu, shown with your name (User Information, User Level, Change Password, Logout).</li>
   <li><b>Main tabs</b> — <span class="ui">Program Intake</span>, <span class="ui">Config Data</span>, <span class="ui">Build</span>, <span class="ui">Import</span>, <span class="ui">Document PNs</span>, <span class="ui">Program Documents</span>, <span class="ui">Roadmap</span> and <span class="ui">Administration</span>. <span class="ui">Reset</span> (right) clears the loaded workbook from the app; it never deletes files or documents.</li>
 </ul>
-<figure><img src="img/user-guide/02-about.jpg" alt="About panel listing license details"><figcaption>Figure 2. Help → About shows who the app is licensed to, the license ID, the ISAF version, the edition, the licensed program types and phases, and where your data is kept.</figcaption></figure>
+<figure><img src="img/user-guide/02-about.jpg" alt="About panel listing license details"><figcaption>Figure 2. Help → About shows who the app is licensed to, the license ID, the ActaCert version, the edition, the licensed program types and phases, and where your data is kept.</figcaption></figure>
 <figure><img src="img/user-guide/03-file-menu.jpg" alt="Top bar with the File, Edit, Build, Documents, View, Tools and Help menus, and the File menu open"><figcaption>Figure 3. The File menu. New Program Intake asks for the program type (Aircraft, System or LRU) and starts a blank configuration; Create Program creates the program register (section 10); Load Configuration opens your saved configuration workbook, and Save Configuration saves your changes to a workbook. Exit asks for confirmation, then closes the window (if the browser keeps it open, you can close the tab yourself).</figcaption></figure>
 <figure><img src="img/user-guide/03b-account-menu.jpg" alt="Account menu open showing User Information, User Level, Change Password and Logout"><figcaption>Figure 4. The account menu, shown with your name (or your company name when your app uses a company key). User Information lists your name, company, the Intake Owner of the loaded configuration, your user level and how you sign in. Change Password arrives with individual user accounts; until then everyone is an Admin user. Logout asks for confirmation, then locks the app until the access key is entered again.</figcaption></figure>
 
@@ -146,8 +151,8 @@
 <h3>Step 1 — Program</h3>
 <ol class="steps">
   <li>Select the <span class="ui">Program Intake</span> tab. The starter configuration is already open; you do not need <span class="ui">Start New Intake</span> unless you want a blank program. If you do, it asks for the program type (Aircraft, System or LRU) and replaces the loaded configuration in the browser; your saved workbook is kept.</li>
-  <li>In <b>Company And Program</b>, enter the <span class="ui">Company Short Name</span>, <span class="ui">Program Name</span>, <span class="ui">Program Short Name</span>, the <span class="ui">Document Revision</span> and, optionally, CAGE code, document prefix, intake owner and a short product description.</li>
-  <li>In <b>Branding And Document Control</b>, choose brand colors, select <span class="ui">Browse…</span> to pick your company logo (SVG, PNG or JPEG), select <span class="ui">Choose ECCN</span> to set the export control marking, and enter the document retention period. The distribution statement starts as "© Copyright - All rights reserved"; change it if your company uses another.</li>
+  <li>In <b>Company And Program</b>, enter the <span class="ui">Company Short Name</span>, <span class="ui">Program Name</span>, <span class="ui">Program Short Name</span>, the <span class="ui">Document Revision</span> and, optionally, CAGE code, document prefix, intake owner and a short product description. Under <span class="ui">Company Address</span>, <span class="ui">Company Logo Path</span>: select <span class="ui">Browse…</span> to pick your company logo (SVG, PNG or JPEG).</li>
+  <li>Then select <span class="ui">Choose ECCN</span> to set the export control marking, and enter the document retention period. The distribution statement starts as "© Copyright - All rights reserved"; change it if your company uses another.</li>
   <li>Select <span class="ui">Continue</span>. Each step opens at the top of the page.</li>
 </ol>
 <figure><img src="img/user-guide/05-intake-step1.jpg" alt="Program Intake step 1 with licensed and red required fields"><figcaption>Figure 5. Step 1 — Program. Company Name, Address and Program Type are licensed (gray). Empty required fields are outlined in red.</figcaption></figure>
@@ -179,6 +184,15 @@
   <li>The saved copy is loaded straight away and becomes the workbook used by <span class="ui">Build</span>.</li>
   <li>Next time, open your own workbook with <span class="ui">File → Load Configuration…</span>, from the Build tab (section 9, step 2) or with <span class="ui">Load Existing Config</span> in Program Intake. Opening it this way lets the app save over it.</li>
 </ol>
+<div class="note"><b>Your configuration and program register are kept outside the ActaCert app folder (installed app)</b>An app update replaces the whole ActaCert app folder, so a workbook saved inside it would be lost. The installed app therefore saves configuration workbooks in the <code>ActaCert_Configurations</code> folder next to the ActaCert app folder (your administrator may have chosen another place):
+<ul>
+  <li>Saving the starter configuration, or any workbook that is inside the app folder, writes your copy to <code>ActaCert_Configurations</code>. The starter itself is not changed.</li>
+  <li>The Save and Open windows start in <code>ActaCert_Configurations</code>. The app refuses to save a configuration inside the app folder.</li>
+  <li>When the app opens, it loads your most recently saved configuration from that folder. Your saved workbooks are listed first in the Build tab, as <b>Saved: <i>file name</i></b>.</li>
+  <li>You can also save to any other folder outside the app folder, for example a company network drive. Open it next time with <span class="ui">File → Load Configuration…</span>.</li>
+  <li>The program register (document register, versions, releases, baselines, issued document PNs, activity log and build records) is kept outside the app folder too, in <code>ActaCert_Program_Register</code>. A register that an earlier version kept inside the app folder is moved there once, when the app starts.</li>
+  <li>The first time you enter your key, a window shows both folders. Include them in your backups.</li>
+</ul></div>
 <div class="tip"><b>Keep your workbook safe</b>The workbook is your program's master data. Store it where your company keeps program records (and in your configuration management system). In a hosted trial, nothing is kept on the server.</div>
 
 <h2 id="config">7. Config Data: complete every section</h2>
@@ -200,11 +214,11 @@
 <figure><img src="img/user-guide/11-config-software.jpg" alt="Software Items tab with no rows yet"><figcaption>Figure 10. Software Items. When software is in scope but no item exists yet, the panel says so; select the message to jump to <span class="ui">+ Add Item</span>.</figcaption></figure>
 
 <h2 id="checks">8. Fix problems before you build</h2>
-<p>ISAF checks your configuration with the same rules the build uses, while you work, so you see problems before you press Build.</p>
+<p>ActaCert checks your configuration with the same rules the build uses, while you work, so you see problems before you press Build.</p>
 <ol class="steps">
   <li>Look at the Config Data sub-tabs. A <b>red tab with a number</b> has problems that block the build; an <b>amber</b> tab has warnings only.</li>
   <li>Open a red tab. The panel at the top lists each problem in plain words, with a hint where it helps.</li>
-  <li>Select a problem. ISAF takes you to the field, highlights it and puts the cursor in it. Fix it; the list updates within a second.</li>
+  <li>Select a problem. ActaCert takes you to the field, highlights it and puts the cursor in it. Fix it; the list updates within a second.</li>
   <li>Repeat until no tab is red. Each tab then shows "✓ No problems found on this tab". Save the workbook.</li>
 </ol>
 <figure><img src="img/user-guide/09-config-program-checks.jpg" alt="Checks panel listing problems on the Program tab"><figcaption>Figure 11. The checks panel. Each line is a link to the field.</figcaption></figure>
@@ -233,31 +247,31 @@
 <p>Use this when you have edited generated documents in Word and then change the configuration, or when you start a new program from a previous program's documents.</p>
 <ol class="steps">
   <li>On the <span class="ui">Build</span> tab, under <span class="ui">Reuse edited documents</span>, select <span class="ui">Choose files…</span> to pick Word documents, or <span class="ui">Choose folder…</span> to pick a whole folder, for example the output folder of your last build or a previous program's documents. Only <code>.docx</code> files are used; select either button again to add more, or <span class="ui">Clear</span> to start over.</li>
-  <li>Build as usual. ISAF matches each document to the document it builds: by document number for the same program, or by document type and item for a new program.</li>
+  <li>Build as usual. ActaCert matches each document to the document it builds: by document number for the same program, or by document type and item for a new program.</li>
   <li>In each matched document, the configuration values you did not change are updated: names, part numbers, people, dates and references to other documents. Your own text, tables and formatting are kept.</li>
-  <li>Where you changed a value and the configuration value has also changed, your text is kept and a Word comment by "ISAF refresh" marks it. Review it, update it if needed and delete the comment.</li>
+  <li>Where you changed a value and the configuration value has also changed, your text is kept and a Word comment by "Configuration update" marks it. Review it, update it if needed and delete the comment.</li>
   <li>The output holds documents only. The refresh report (each refreshed document, every flagged value and any file that was not used) is kept with the program; Admins find it under <span class="ui">Program Documents</span> → <span class="ui">Support records</span>.</li>
 </ol>
 <figure><img src="img/user-guide/20-reuse-edited-documents.jpg" alt="Reuse edited documents with two Word documents selected"><figcaption>Figure 18. Reuse edited documents on the Build tab.</figcaption></figure>
-<div class="note"><b>Good to know</b>This works with documents generated by ISAF 5.3.26 or later. Documents checked in to Program Documents are refreshed automatically, so you need this only for files kept outside the app. New content that has no place in your edited document, such as sections for a newly added item, is not inserted; the refresh report lists it, and <span class="ui">New template drafts</span> gives you the complete new document to compare.</div>
+<div class="note"><b>Good to know</b>This works with documents generated by ActaCert 5.3.26 or later. Documents checked in to Program Documents are refreshed automatically, so you need this only for files kept outside the app. New content that has no place in your edited document, such as sections for a newly added item, is not inserted; the refresh report lists it, and <span class="ui">New template drafts</span> gives you the complete new document to compare.</div>
 
 <h3 id="working-folder">Work in a folder instead of ZIP files</h3>
-<p>In Chrome or Edge (and the ISAF desktop app) you can choose a folder on your computer for the program's documents. ISAF then reads your edited documents from it and saves each build into it, so you no longer collect documents from ZIP files after every build.</p>
+<p>In Chrome or Edge (and the ActaCert desktop app) you can choose a folder on your computer for the program's documents. ActaCert then reads your edited documents from it and saves each build into it, so you no longer collect documents from ZIP files after every build.</p>
 <ol class="steps">
-  <li>On the <span class="ui">Build</span> tab, under <span class="ui">Working folder</span>, select <span class="ui">Choose working folder…</span> (or <span class="ui">Build</span> → <span class="ui">Working Folder…</span>), pick or create a folder, and allow ISAF to view and save files there when the browser asks.</li>
+  <li>On the <span class="ui">Build</span> tab, under <span class="ui">Working folder</span>, select <span class="ui">Choose working folder…</span> (or <span class="ui">Build</span> → <span class="ui">Working Folder…</span>), pick or create a folder, and allow ActaCert to view and save files there when the browser asks.</li>
   <li>Keep <span class="ui">Read edited documents from this folder and save the build into it</span> selected and build as usual. The documents you edited in the folder are reused (see "Reuse your edited documents"), and the new documents are saved into the folder in one subfolder per phase (for example <code>SOI-2</code>).</li>
-  <li>The folder holds your documents only, one current file per document. When a build replaces a file (or a document saved under a new name, for example a new revision, replaces an older file), the previous copy is kept with the program in the register, not in the folder. Admins find the copies of edited documents under <span class="ui">Program Documents</span> → <span class="ui">Support records</span>. Only a file ISAF could not send with the build (larger than 10 MB) is still copied to <code>_ISAF_backup</code> in the folder first.</li>
+  <li>The folder holds your documents only, one current file per document. When a build replaces a file (or a document saved under a new name, for example a new revision, replaces an older file), the previous copy is kept with the program in the register, not in the folder. Admins find the copies of edited documents under <span class="ui">Program Documents</span> → <span class="ui">Support records</span>. Only a file ActaCert could not send with the build (larger than 10 MB) is still copied to <code>_ActaCert_backup</code> in the folder first.</li>
   <li>The browser remembers the folder. It may ask again for permission the next time you build. Select <span class="ui">Stop using this folder</span> to go back to the usual output.</li>
 </ol>
-<div class="note"><b>Good to know</b>Close documents in Word before building or updating; a file that is open may not be replaced, and ISAF lists it. Other browsers (Safari, Firefox) cannot save into a folder; there ISAF keeps the ZIP download.</div>
+<div class="note"><b>Good to know</b>Close documents in Word before building or updating; a file that is open may not be replaced, and ActaCert lists it. Other browsers (Safari, Firefox) cannot save into a folder; there ActaCert keeps the ZIP download.</div>
 
 <h3 id="import">Import and review requirements</h3>
-<p>The <span class="ui">Import</span> tab checks your requirements before the human review. It eases the manual work of a requirements review; it is not a qualified tool, and the reviewer still performs, completes and signs the review.</p>
+<p>The <span class="ui">Import</span> tab checks your requirements before the human review. It eases the manual work of a requirements review, and the reviewer still performs, completes and signs the review.</p>
 <ol class="steps">
   <li>Export your requirements from your requirements tool as <b>ReqIF</b> (<code>.reqif</code> or <code>.reqifz</code>, from DOORS, DOORS Next, Polarion, Jama and others), or keep them in <b>Excel</b> (<code>.xlsx</code>) or <b>CSV</b> (any layout: see <a href="connect-requirements-tool.html">Connecting your requirements tool</a> for the columns and an example file): system requirements, software high-level and low-level requirements, hardware requirements and verification cases (tests).</li>
   <li>On the <span class="ui">Import</span> tab (or <span class="ui">Documents</span> → <span class="ui">Import Requirements…</span>), select <span class="ui">Add requirements files…</span>. Each file appears as a card.</li>
-  <li><b>Jama Connect and Polarion users</b> can skip the export (see <a href="connect-requirements-tool.html">Connecting your requirements tool</a> for everything your tool administrator has to provide): open <span class="ui">Read requirements straight from Jama Connect</span> or <span class="ui">…from Polarion</span>, enter the service address and the credentials your tool administrator creates (an API client ID and secret for Jama, a personal access token for Polarion; both are shown once), then <span class="ui">Test connection</span>, <span class="ui">Load projects</span>, tick the item or work item types that hold requirements or verification cases, and <span class="ui">Read requirements</span>. Each type becomes a card, with the tool’s own field names as its columns and its links already in place as trace links. ISAF only reads: nothing in your requirements tool is changed. The connection is kept on your own ISAF server and the secret is never shown again.</li>
-  <li>For each file, check the <span class="ui">Level</span> and the columns ISAF has chosen: <span class="ui">ID</span> and <span class="ui">Requirement text</span> are needed; <span class="ui">Traces to</span> (parent IDs), <span class="ui">Derived</span>, <span class="ui">Rationale</span> and <span class="ui">Verification method</span> make the review more complete. For system and hardware requirements, also map <span class="ui">Validation method</span>, <span class="ui">Validation conclusion</span>, <span class="ui">Assumption</span>, <span class="ui">Safety-related</span>, <span class="ui">DAL</span> and (system) <span class="ui">Source of requirement</span> when your export has them; checks that need a column you do not map are skipped or noted once. A ReqIF file with several specifications (modules) gets a level for each. The example line under the card shows how the first requirement is read. Your column choices are remembered in this browser.</li>
+  <li><b>Jama Connect and Polarion users</b> can skip the export (see <a href="connect-requirements-tool.html">Connecting your requirements tool</a> for everything your tool administrator has to provide): open <span class="ui">Read requirements straight from Jama Connect</span> or <span class="ui">…from Polarion</span>, enter the service address and the credentials your tool administrator creates (an API client ID and secret for Jama, a personal access token for Polarion; both are shown once), then <span class="ui">Test connection</span>, <span class="ui">Load projects</span>, tick the item or work item types that hold requirements or verification cases, and <span class="ui">Read requirements</span>. Each type becomes a card, with the tool’s own field names as its columns and its links already in place as trace links. ActaCert only reads: nothing in your requirements tool is changed. The connection is kept on your own ActaCert server and the secret is never shown again.</li>
+  <li>For each file, check the <span class="ui">Level</span> and the columns ActaCert has chosen: <span class="ui">ID</span> and <span class="ui">Requirement text</span> are needed; <span class="ui">Traces to</span> (parent IDs), <span class="ui">Derived</span>, <span class="ui">Rationale</span> and <span class="ui">Verification method</span> make the review more complete. For system and hardware requirements, also map <span class="ui">Validation method</span>, <span class="ui">Validation conclusion</span>, <span class="ui">Assumption</span>, <span class="ui">Safety-related</span>, <span class="ui">DAL</span> and (system) <span class="ui">Source of requirement</span> when your export has them; checks that need a column you do not map are skipped or noted once. A ReqIF file with several specifications (modules) gets a level for each. The example line under the card shows how the first requirement is read. Your column choices are remembered in this browser.</li>
   <li>Open <span class="ui">Review options</span> to match your requirements standard: the list of ambiguous or open terms, the maximum length, and which rules apply.</li>
   <li>Select <span class="ui">Run review</span>. The results show, per level, how many requirements trace to a parent, are developed further and have tests; the review checklist evidence; and every finding (Error, Warning or Info) with the requirement, its text and the reference of its standard: DO-178C for software, DO-254 for hardware (for example tolerances, validation of derived requirements, safety requirements with a DAL), ARP4754A and ARP4761A for system requirements (for example source identified, tolerances, validation method and conclusion, assumptions, safety requirements allocated with a DAL). The checklist evidence is grouped the same way. Filter by severity, level or text.</li>
   <li>Select <span class="ui">Download error report (Excel)</span> for the workbook: Summary, Findings (with Disposition and Reviewer notes columns for the review), Requirements, Trace and Checklist evidence.</li>
@@ -272,16 +286,16 @@
 </ul>
 <ol class="steps">
   <li>Check each file's <span class="ui">Item</span>: the software or hardware item its requirements belong to (filled in when the program has only one). A ReqIF file with several specifications has an item for each.</li>
-  <li>Select <span class="ui">Use these requirements in every build</span>, then build. A build writes the requirements attached when it ran; ISAF does not re-read your requirements tool during a build.</li>
-  <li>Import again whenever the requirements change and build again: ISAF replaces the tables and evidence it inserted (marked "ISAF import" in Word) and keeps everything else, including the reviewer's notes next to the evidence. If someone edited an inserted table in Word, it is still replaced, and a Word comment says so; change requirements in the requirements tool.</li>
-  <li><b>Documents that were already generated (ISAF Admin only).</b> Use this block when you want to change <b>only</b> the requirements tables in documents you already have: a build regenerates the whole document from the current configuration, while this edits the blocks marked "ISAF import" and leaves the rest exactly as it was issued. With a working folder (see "Work in a folder instead of ZIP files") it is one click: ISAF rewrites the documents in that folder in place. The previous copies and the import report are kept with the loaded program's register (<span class="ui">Program Documents</span> → <span class="ui">Support records</span>, Admins only), so the folder holds documents only. Without one &mdash; in a browser that cannot write into a folder &mdash; the updated documents come back as a ZIP for you to unpack and put back yourself, and where a rebuild is possible it is less work. The block says which of the two you will get.</li>
+  <li>Select <span class="ui">Use these requirements in every build</span>, then build. A build writes the requirements attached when it ran; ActaCert does not re-read your requirements tool during a build.</li>
+  <li>Import again whenever the requirements change and build again: ActaCert replaces the tables and evidence it inserted (marked "Requirements import" in Word) and keeps everything else, including the reviewer's notes next to the evidence. If someone edited an inserted table in Word, it is still replaced, and a Word comment says so; change requirements in the requirements tool.</li>
+  <li><b>Documents that were already generated (ActaCert Admin only).</b> Use this block when you want to change <b>only</b> the requirements tables in documents you already have: a build regenerates the whole document from the current configuration, while this edits the blocks marked "Requirements import" and leaves the rest exactly as it was issued. With a working folder (see "Work in a folder instead of ZIP files") it is one click: ActaCert rewrites the documents in that folder in place. The previous copies and the import report are kept with the loaded program's register (<span class="ui">Program Documents</span> → <span class="ui">Support records</span>, Admins only), so the folder holds documents only. Without one &mdash; in a browser that cannot write into a folder &mdash; the updated documents come back as a ZIP for you to unpack and put back yourself, and where a rebuild is possible it is less work. The block says which of the two you will get.</li>
 </ol>
 <div class="note"><b>Good to know</b>Checklist questions that can be answered from the data (identification, wording, units, verification method, trace) show "No findings" or "Findings" with evidence; questions that need engineering judgment (accuracy, consistency, compatibility with the target, algorithms) are marked "Reviewer". Your files are read and deleted at once; nothing is kept in Program Documents.</div>
 
 <h2 id="program">10. The program register</h2>
 <p>In the installed app, each program has a <b>register</b> that records every generated or imported document, its versions, check-outs, releases and baselines.</p>
 <ol class="steps">
-  <li>Load your configuration workbook. ISAF opens the register of the program it describes (same company, program name and document prefix). If the program has no register yet, the first build creates it.</li>
+  <li>Load your configuration workbook. ActaCert opens the register of the program it describes (same company, program name and document prefix). If the program has no register yet, the first build creates it.</li>
   <li>To create the register before the first build, for example to import documents you already have, choose <span class="ui">File</span> → <span class="ui">Create Program…</span>. Check the company, program name and document prefix, then select <span class="ui">Create program</span>.</li>
   <li>The top of the <span class="ui">Program Documents</span> tab shows whether document control is on for the register. The register reloads each time you open that tab.</li>
   <li>Every action recorded in the register (build, import, check-out, check-in, release) is labeled with your user name, as shown in your account menu under <span class="ui">User Information</span>. With your own access key or single sign-on, that is your name; each person uses their own key.</li>
@@ -297,8 +311,8 @@
   <li>To edit a document: in its details, choose <span class="ui">Check out and download</span>, edit the file in Word, then use <span class="ui">Check in edited file</span> with a short change summary. While it is checked out, others cannot check it in.</li>
   <li>Select <span class="ui">Import document</span> to add a document you already have (for example a supplier plan).</li>
   <li>When your program is ready for formal control, select <span class="ui">Enable document control</span>. From then on, builds use checked-in documents, and releases and reviews are recorded.</li>
-  <li>Version names: every working version is a draft of the next revision, numbered in order (<code>A-draft.1</code>, <code>A-draft.2</code>, …). A version that ISAF will not put in place by itself, because it could overwrite someone's edits, is marked <b>Pending review</b> in the version history: download it, compare it with the working version, then select <span class="ui">Accept as working draft</span> or <span class="ui">Reject</span>.</li>
-  <li>To release a document: accept any version pending review, then in its details set the status to <b>In review</b> and, once reviewed, to <b>Ready for release</b>. The document must not be checked out, and the documents it depends on must be released. Select <span class="ui">Record reviewed release</span> and enter the review or approval reference. ISAF changes the cover revision from the draft name (for example <code>A-draft.3</code>) to the released revision (<code>A</code>). The next change starts at <code>B-draft.1</code>.</li>
+  <li>Version names: every working version is a draft of the next revision, numbered in order (<code>A-draft.1</code>, <code>A-draft.2</code>, …). A version that ActaCert will not put in place by itself, because it could overwrite someone's edits, is marked <b>Pending review</b> in the version history: download it, compare it with the working version, then select <span class="ui">Accept as working draft</span> or <span class="ui">Reject</span>.</li>
+  <li>To release a document: accept any version pending review, then in its details set the status to <b>In review</b> and, once reviewed, to <b>Ready for release</b>. The document must not be checked out, and the documents it depends on must be released. Select <span class="ui">Record reviewed release</span> and enter the review or approval reference. ActaCert changes the cover revision from the draft name (for example <code>A-draft.3</code>) to the released revision (<code>A</code>). The next change starts at <code>B-draft.1</code>.</li>
   <li>At a milestone, select <span class="ui">Establish baseline</span> to freeze the exact set of released documents; <span class="ui">Download exact set</span> retrieves the documents later.</li>
   <li><b>Support records (Admins only).</b> Each build's record, source workbook and reports, and the copies of documents that a build or an Import update replaced in a working folder, are kept here for problem investigation instead of in users' folders. Open <span class="ui">Support records</span> at the bottom of the tab to download a file or a record. To ask MX Aero for support, select <span class="ui">Download support bundle</span> and send the ZIP.</li>
   <li>Open <b>Certification preparation</b> (top of the tab) to work through the checklist of records to review before an authority submission.</li>
@@ -318,29 +332,30 @@
 <p><span class="ui">Roadmap</span> shows document actions across the program: owners, target dates and dependencies, with filters for documents waiting on others, overdue, or assigned to you. Owners and dates are set in each document's register entry. Each document shows its PN and name on one line; drag the right edge of a column heading to make a column wider or narrower (the app remembers the widths in your browser).</p>
 <figure><img src="img/user-guide/22-roadmap.jpg" alt="Roadmap tab"><figcaption>Figure 23. Roadmap.</figcaption></figure>
 <p><span class="ui">Administration</span> shows the app edition, hosting mode, recent build activity and service status. Most users do not need it.</p>
+<p><b>License ID in generated documents</b> (Administration tab, Customer apps): when your Admin turns this on, each Word document the app generates carries your license ID as a hidden document property. Readers never see it, and it changes nothing on the page; it lets you confirm later that a document came from your ActaCert license. It is off unless your Admin turns it on, and only an Admin can change it. Documents already generated are not changed; the next build adds it.</p>
 
 <h2 id="later">14. Working over time: changes, new versions, backups</h2>
 <ul>
   <li><b>Change your configuration:</b> open your latest workbook, change it in Program Intake or Config Data, save (a new version is created) and build again.</li>
-  <li><b>Unsaved changes:</b> if you edit and then select Build, ISAF asks you to save first, so the documents always match a saved workbook.</li>
-  <li><b>New ISAF version:</b> the app tells you when a newer version is available, with a bar across the top of the window saying what is new and where to get it. ISAF never installs anything by itself: your IT installs the new app, you open it, enter your key and open your latest workbook; your entries carry over and licensed values are updated automatically. You can also ask at any time with <b>Help &rarr; Check for Updates</b>.
+  <li><b>Unsaved changes:</b> if you edit and then select Build, ActaCert asks you to save first, so the documents always match a saved workbook.</li>
+  <li><b>New ActaCert version:</b> the app tells you when a newer version is available, with a bar across the top of the window saying what is new and where to get it. ActaCert never installs anything by itself: your IT installs the new app, you open it, enter your key and open your latest workbook (the app loads it from <code>ActaCert_Configurations</code> and keeps using <code>ActaCert_Program_Register</code>, both outside the app folder, which the update does not touch); your entries carry over and licensed values are updated automatically. You can also ask at any time with <b>Help &rarr; Check for Updates</b>.
     <table>
       <tr><th>The bar says</th><th>What it means</th></tr>
       <tr><td><b>Update available</b> (blue)</td><td>Install it when it suits you. <b>Remind me later</b> hides it for a week, <b>Skip this version</b> until the next release. Each person chooses for themself.</td></tr>
       <tr><td><b>Critical update</b> (red)</td><td>The release affects a major function, so it must be installed. The bar cannot be dismissed and shows the days left. When that period ends the app stops building documents and stops writing imported requirements into documents until it is updated; reading your configuration, Config Data and Program Documents keep working.</td></tr>
     </table>
-    Pass a critical update to whoever installs ISAF on your server as soon as you see it. If you cannot install it in time, contact MX Aero at the address shown on the bar.</li>
-  <li><b>Backups (installed app):</b> back up your configuration workbooks, the output folder and the program register (the <code>07_Web_Service/repository</code> folder inside the ISAF folder, unless your administrator moved it).</li>
+    Pass a critical update to whoever installs ActaCert on your server as soon as you see it. If you cannot install it in time, contact MX Aero at the address shown on the bar.</li>
+  <li><b>Backups (installed app):</b> back up your configuration workbooks (the <code>ActaCert_Configurations</code> folder next to the ActaCert app folder, and any other folder you saved to), the program register with its activity log and build records (the <code>ActaCert_Program_Register</code> folder next to the ActaCert app folder, unless your administrator chose another place) and the output folder (<code>ActaCert_Output</code> in Documents unless you chose another).</li>
   <li><b>Hosted trial:</b> download every build and keep your workbook. Nothing is kept on the server.</li>
 </ul>
 
 <h2 id="trouble">15. Troubleshooting</h2>
 <table>
   <tr><th>What you see</th><th>What to do</th></tr>
-  <tr><td>"That access key was not accepted"</td><td>Check the key with your ISAF administrator. Keys are case-sensitive.</td></tr>
+  <tr><td>"That access key was not accepted"</td><td>Check the key with your ActaCert administrator. Keys are case-sensitive.</td></tr>
   <tr><td>Red tabs, or "problems must be fixed in Config Data before building"</td><td>Open each red tab and select each problem to go to the field (section 8).</td></tr>
   <tr><td>"Select Save Configuration Workbook before generating documents"</td><td>You have unsaved edits. Save the workbook, then build.</td></tr>
-  <tr><td>"Could not load &lt;file&gt;" on the Build tab</td><td>The message gives the reason. Make sure the file is an <code>.xlsx</code> configuration workbook saved by ISAF, then open it again. If it keeps failing, send the message to MX Aero.</td></tr>
+  <tr><td>"Could not load &lt;file&gt;" on the Build tab</td><td>The message gives the reason. Make sure the file is an <code>.xlsx</code> configuration workbook saved by ActaCert, then open it again. If it keeps failing, send the message to MX Aero.</td></tr>
   <tr><td>A field shows "(licensed)" and cannot be edited</td><td>It comes from your license. Contact MX Aero to change it.</td></tr>
   <tr><td>An approval path is marked "(not in your license)"</td><td>Choose a path that matches your license, or contact MX Aero.</td></tr>
   <tr><td>A phase is grayed out on the Build tab</td><td>It is not in your license.</td></tr>
@@ -351,8 +366,8 @@
 <h2 id="help">16. Getting help</h2>
 <ul>
   <li>Select the <span class="ui">i</span> button next to any field for guidance on that field.</li>
-  <li>Open <span class="ui">Help → About</span> to find your license ID and ISAF version.</li>
-  <li>Contact your ISAF representative at MX Aero LLC. Include the license ID, the version, what you were doing and the exact message (a screenshot helps).</li>
+  <li>Open <span class="ui">Help → About</span> to find your license ID and ActaCert version.</li>
+  <li>Contact your ActaCert representative at MX Aero LLC. Include the license ID, the version, what you were doing and the exact message (a screenshot helps).</li>
 </ul>
 
 <footer>Copyright © 2026 MX Aero LLC. All rights reserved. Screens show a sample company (Example Avionics Inc.) and sample data.</footer>

@@ -1,14 +1,14 @@
-Current package: ISAF v5.3.0. The build engine, parser and validation bundles are shared by Admin, Customer and Demo packages. Generated Word documents reserve more space below running headers and move the cover title and following content lower on the page. Hosted build downloads are provided by the web service. In Demo editions, only the selected program type/phase and curated preview documents are available, and generated Word files carry the large, light blue-gray diagonal DEMO watermark. See the root User Guide and RELEASE_VERIFICATION.txt.
+Current package: ActaCert v5.3.0. The build engine, parser and validation bundles are shared by Admin, Customer and Demo packages. Generated Word documents reserve more space below running headers and move the cover title and following content lower on the page. Hosted build downloads are provided by the web service. In Demo editions, only the selected program type/phase and curated preview documents are available, and generated Word files carry the large, light blue-gray diagonal DEMO watermark. See the root User Guide and RELEASE_VERIFICATION.txt.
 
-Current release: ISAF v4.0.12. See the main-folder README and Word guides for current behavior. Historical notes below retain their original versions.
+Current release: ActaCert v4.0.12. See the main-folder README and Word guides for current behavior. Historical notes below retain their original versions.
 
-Current release: ISAF v4.0.5. See the main-folder README and the in-app User Guide (Help, top right) for current field controls and ECCN help. Historical notes below retain their original versions.
+Current release: ActaCert v4.0.5. See the main-folder README and the in-app User Guide (Help, top right) for current field controls and ECCN help. Historical notes below retain their original versions.
 
-Current release: ISAF v4.0.4. Use START.command / START.bat for the shared web app and Make_Customer_Edition for customer delivery. Main-folder Word guides describe intake and certification preparation. Historical version references below describe earlier packaging work.
+Current release: ActaCert v4.0.4. Use START.command / START.bat for the shared web app and Make_Customer_Edition for customer delivery. Main-folder Word guides describe intake and certification preparation. Historical version references below describe earlier packaging work.
 
-ISAF v4.0.3 — COMPLETE DEVELOPMENT RELEASE — 2026-09-09
+ActaCert v4.0.3 — COMPLETE DEVELOPMENT RELEASE — 2026-09-09
 Includes the admin banner fix: the blue banner retains Admin and appends the selected customer name. The green customer edition keeps its customer title. The UI now reads the running server version, with its fallback updated to v4.0.3. Server, engine, edition manifest, launchers and packaging version references are synchronized.
-This is the full application and documentation package, including all source, bundles, 194 canonical Word templates, configuration workbooks, demos, framework references, delivery matrix, document catalog, dependencies and packaging files. Current working folder/archive: ISAF_v4.0.3 / ISAF_v4.0.3.zip.
+This is the full application and documentation package, including all source, bundles, 194 canonical Word templates, configuration workbooks, demos, framework references, delivery matrix, document catalog, dependencies and packaging files. Archive and folder name: ActaCert_v<version>.zip / ActaCert_v<version>.
 The admin banner fix is packaged in this release. Earlier entries below describe historical checkpoints, including their former folder names and ZIP status. Existing v3.27.16 archives remain unchanged. Standards-verification and program-evidence limitations remain documented in 00_Docs/Template_Reviews. Further fixes accumulate until another ZIP is requested.
 
 SAFETY SECURITY AND SUPPORTING TEMPLATE UPDATE — 2026-09-09
@@ -39,10 +39,10 @@ Activated eight existing supplemental software templates and CodeReview; correct
 Use blue CCE5FF configuration/derived tags and green C6EFCE customer entries. DO-178C remains the target. Full B plus the B/C differences guide supported this pass; direct full-C objective/applicability/independence verification remains OPEN. Do not claim verified standard completeness or program compliance. Preserve the approved ARP4754A Systems baseline.
 No ZIP or new release was generated. Continue testing the working package; generate the complete development ZIP only when explicitly requested. Earlier archives are older snapshots.
 
-ISAF Build Engine v3.0.0
+ActaCert Build Engine v3.0.0
 ======================
 
-Reads an ISAF Configuration Workbook (.xlsx) and renders the full
+Reads an ActaCert Configuration Workbook (.xlsx) and renders the full
 v2 cert document set as Word documents.
 
 
@@ -126,7 +126,7 @@ Source layout
 -------------
 src/build.js                Main entry point
 src/read_workbook.py        Workbook reader (Python, openpyxl)
-src/validator.js            Validation rules per ISAF-SCH-002
+src/validator.js            Validation rules per SCH-002
 src/deriver.js              Computed field derivation
 src/applicability/          DAL applicability engine
                             (DO-178C Annex A, DO-254 Appendix A,

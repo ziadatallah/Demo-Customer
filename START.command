@@ -1,12 +1,12 @@
 #!/bin/bash
 #
-# ISAF (Integrated Standards Assurance Framework) — Double-click to launch
+# ActaCert — Double-click to launch
 #
 # This opens a Terminal window, starts the web server, and
 # opens your browser to the upload page.
 #
 
-# Navigate to the script's directory (wherever the ISAF package lives)
+# Navigate to the script's directory (wherever the ActaCert package lives)
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Remove the macOS download quarantine flag from the whole package, so the
@@ -17,17 +17,18 @@ if [ "$(uname)" = "Darwin" ]; then
 fi
 clear
 if grep -Eq '"edition"[[:space:]]*:[[:space:]]*"demo"' "$DIR/EDITION.json" 2>/dev/null; then
-    printf '\033]0;Demo ISAF\007'
+    printf '\033]0;Demo ActaCert\007'
     echo ""
+    # printf pads each line to the box width, so the right border stays aligned when the name or version changes.
     echo "  +------------------------------------------+"
-    echo "  |  Demo ISAF v6.0.7                      |"
-    echo "  |  SOI 1 Demonstration App                |"
+    printf '  |  %-40s|\n' "Demo ActaCert v6.0.13"
+    printf '  |  %-40s|\n' "SOI 1 Demonstration App"
     echo "  +------------------------------------------+"
 else
     echo ""
     echo "  +-------------------------------------------------------------+"
-    echo "  |  ISAF (Integrated Standards Assurance Framework) v6.0.7    |"
-    echo "  |  Certification Document Generation Engine                   |"
+    printf '  |  %-59s|\n' "ActaCert v6.0.13"
+    printf '  |  %-59s|\n' "Certification Document Generation Engine"
     echo "  +-------------------------------------------------------------+"
 fi
 echo ""
@@ -45,6 +46,18 @@ fi
 
 echo "  Node.js $(node -v)"
 
+# Python 3 with openpyxl saves configuration workbooks and imports requirements (builds work without it).
+if command -v python3 &> /dev/null && python3 -c "import openpyxl" &> /dev/null; then
+    echo "  Python $(python3 -c 'import sys;print(sys.version.split()[0])') with openpyxl $(python3 -c 'import openpyxl;print(openpyxl.__version__)')"
+else
+    echo ""
+    echo "  ! Python 3 with openpyxl was not found. Builds work, but saving the configuration"
+    echo "    and importing requirements will fail until you install them:"
+    echo "      Python 3 from https://www.python.org, then:  pip3 install openpyxl==3.1.5"
+    echo "    Details: INSTALL.txt in this folder."
+    echo ""
+fi
+
 # Install dependencies if needed (first run only)
 if [ ! -d "node_modules" ]; then
     echo ""
@@ -53,11 +66,11 @@ if [ ! -d "node_modules" ]; then
     echo ""
 fi
 
-# Stop any ISAF server (from this or an older package) already using port 3000,
+# Stop any ActaCert server (from this or an older package) already using port 3000,
 # so the browser always opens this version. Other programs on the port are left alone.
 for PID in $(lsof -ti tcp:3000 -sTCP:LISTEN 2>/dev/null); do
     if ps -p "$PID" -o command= 2>/dev/null | grep -q "server.js"; then
-        echo "  Stopping an ISAF server that was already running (process $PID)..."
+        echo "  Stopping an ActaCert server that was already running (process $PID)..."
         kill "$PID" 2>/dev/null
         sleep 1
     else

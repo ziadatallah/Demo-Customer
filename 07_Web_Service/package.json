@@ -1,12 +1,12 @@
 {
   "name": "isaf-web-service",
-  "version": "6.0.7",
-  "description": "ISAF Document Generation Web Service",
+  "version": "6.0.13",
+  "description": "ActaCert Document Generation Web Service",
   "type": "module",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "ISAF_API_KEY=dev node server.js",
+    "dev": "ACTACERT_API_KEY=dev node server.js",
     "db:migrate": "node persistence/migrate.js",
     "repo:migrate": "node persistence/migrate_repository_cli.js",
     "storage:qualify": "node persistence/qualify_live_cli.js",

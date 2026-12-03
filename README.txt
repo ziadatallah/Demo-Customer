@@ -1,8 +1,8 @@
-ISAF — Certification Document Generation Engine
+ActaCert — Certification Document Generation Engine
 ================================================
-Version 6.0.7
+Version 6.0.13
 
-ISAF generates a structured set of certification document templates from a
+ActaCert generates a structured set of certification document templates from a
 populated configuration workbook. Each document is placed in the milestone
 folder where work should begin (CoDR, SRR, PDR, SOI-1, CDR, etc.).
 
@@ -26,7 +26,7 @@ Download from: https://nodejs.org  (choose the LTS installer)
 
 GETTING STARTED — MAC
 ---------------------
-1. Unzip this package and move the ISAF_Customer_Edition folder anywhere
+1. Unzip this package and move the ActaCert_Customer_Edition folder anywhere
 2. Double-click START.command to launch the web interface
 3. Your browser will open automatically at http://localhost:3000
 4. In Program Intake, start a new Aircraft, System or LRU intake, or load a config
@@ -38,7 +38,7 @@ GETTING STARTED — MAC
 
 GETTING STARTED — WINDOWS
 --------------------------
-1. Unzip this package and move the ISAF_Customer_Edition folder anywhere
+1. Unzip this package and move the ActaCert_Customer_Edition folder anywhere
 2. Double-click START.bat to launch the web interface
 3. Your browser will open automatically at http://localhost:3000
 4. In Program Intake, start a new Aircraft, System or LRU intake, or load a config
@@ -75,4 +75,4 @@ Follow Document_Configuration_Control.docx for editing, release and baselines.
 
 SUPPORT
 -------
-For support, licensing, or technical questions, contact your ISAF representative.
+For support, licensing, or technical questions, contact your ActaCert representative.

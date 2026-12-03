@@ -84,7 +84,7 @@ export function inspectFilesystemRepository(sourceRoot) {
     if (!available.has(hash)) throw new RepositoryMigrationError(`Referenced object ${hash} is missing (${refs[0]}).`);
   }
   const manifestCore = {
-    format: "ISAF repository migration manifest v1",
+    format: "ActaCert repository migration manifest v1",
     programs: programs.map(({state, ...summary}) => summary),
     objects,
   };

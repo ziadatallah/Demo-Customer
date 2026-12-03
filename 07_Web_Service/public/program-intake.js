@@ -16,12 +16,12 @@
  hardware_scope:['Hardware In Scope','Whether airborne electronic hardware lifecycle data are part of this program. Add every applicable hardware item in the next step.'],
  supplier_scope:['External Suppliers In Scope','Whether outside organizations supply development work, hardware, software or lifecycle evidence for this program.'],
  supplier_scope_basis:['Supplier Work Share Definition','Describe whether percentages measure engineering hours, contract value or another quantity. Use the same stated basis when comparing suppliers.'],
- oversight_plan:['Supplier Oversight And Authority Coordination','Record proposed reviews, data access, foreign-site coordination and questions for the certification lead. ISAF does not calculate FAA level of involvement.'],
+ oversight_plan:['Supplier Oversight And Authority Coordination','Record proposed reviews, data access, foreign-site coordination and questions for the certification lead. ActaCert does not calculate FAA level of involvement.'],
  authority_project_reference:['Authority Project Reference','Project identifier assigned by the authority, when available. Retained with the intake planning record.'],
  production_quality_plan:['Production And Quality Arrangements','Identify manufacturing sites, quality-system ownership and the applicable quality manual or planned evidence.'],
  application_records_plan:['Application And Approval Records Plan','Identify the application, conformance and delegated approval records agreed with the certification lead. Issued FAA/designee records must be obtained and imported through the program register.'],
- survey_owner:['Intake Owner','Person who coordinates completing this configuration and resolving its open items. When you mark a field TBD, ISAF records this name as the owner of that open decision, so every TBD has someone accountable. Not an app login or approval signature, and not printed in generated documents.'],
- survey_notes:['Intake Notes','Working notes for this configuration: assumptions, open scope questions and the references used to answer them. When you mark an optional field Not applicable, ISAF adds the field name and your reason here, so the decision stays on record. Not printed in generated documents.'],
+ survey_owner:['Intake Owner','Person who coordinates completing this configuration and resolving its open items. When you mark a field TBD, ActaCert records this name as the owner of that open decision, so every TBD has someone accountable. Not an app login or approval signature, and not printed in generated documents.'],
+ survey_notes:['Intake Notes','Working notes for this configuration: assumptions, open scope questions and the references used to answer them. When you mark an optional field Not applicable, ActaCert adds the field name and your reason here, so the decision stays on record. Not printed in generated documents.'],
  country:['Supplier Home Country','Country where the supplier organization is based. Work locations may differ; record them separately.'],
  work_countries:['Countries Where Work Is Performed','List the actual development, verification, manufacturing and lower-tier work locations relevant to this supplier.'],
  outside_us_percent:['Work Outside The US (%)','Estimate the percentage of this supplier’s scoped work performed outside the United States, from 0 to 100. State the measurement basis and source; this is not an FAA involvement score.'],
@@ -49,6 +49,8 @@
  function field(path){
   const key=path.split('.').at(-1),required=configRequired(path),value=configAt(path),pending=unresolved(path);
   const box=node('div','intake-field');box.dataset.unresolved=String(pending);
+  // Company Address and Company Logo Path take a full row each, so the logo path sits directly under the address (owner, 29 November 2026).
+  if(path==='intake.company_address'||path==='program.logo_path')box.style.gridColumn='1 / -1';
   const heading=node('div','intake-field-heading'),id='intake-field-'+path.replace(/[^a-z0-9]/gi,'_'),label=node('label','',({'program.name':'Program Name','program.short_name':'Program Short Name','program.doc_prefix':'Document Prefix'}[path]||configLabel(key,path)));label.htmlFor=id;
   if(required)heading.appendChild(node('span','required-marker','*'));heading.appendChild(label);
   // Contextual guidance belongs in the field it is about, on demand. It used to be one floating
@@ -108,27 +110,11 @@
   if(path==='program.type'||/^intake\.(software|hardware|supplier)_scope$/.test(path))input.addEventListener('change',render);
   box.append(control);return box;
  }
- // The two brand colors are named-color dropdowns, so each needs only enough width for a color
- // name. They are paired into a single grid cell and sit side by side on one row rather than taking
- // a full column each (owner, 16 November 2026).
- const COLOR_PAIR=['program.brand_color_primary','program.brand_color_accent'];
  function card(title,fields,note){
   const c=node('section','intake-card');c.appendChild(node('h3','',title));
   if(note)c.appendChild(node('p','hint intake-section-note',note));
   const grid=node('div','intake-grid');
-  const pairable=COLOR_PAIR.every(path=>fields.includes(path));
-  let paired=false;
-  fields.forEach(path=>{
-   if(pairable&&COLOR_PAIR.includes(path)){
-    if(paired)return;                       // the second color is drawn inside the pair
-    paired=true;
-    const pair=node('div','intake-color-pair');
-    COLOR_PAIR.forEach(colorPath=>pair.appendChild(field(colorPath)));
-    grid.appendChild(pair);
-    return;
-   }
-   grid.appendChild(field(path));
-  });
+  fields.forEach(path=>grid.appendChild(field(path)));
   c.appendChild(grid);return c;
  }
  function progress(){const all=configFields().filter(f=>configRequired(f.path));const missing=all.filter(f=>unresolved(f.path)||String(configAt(f.path)??'').trim()==='');return {all,missing};}
@@ -234,7 +220,7 @@
  // A browser Save As window creates the file when the name is chosen. If the save then fails, remove that
  // file while it is still empty, so an empty "workbook" is not left on the computer.
  async function discardEmptyDestination(destination){try{if(destination?.handle&&!destination.overwrite&&(await destination.handle.getFile()).size===0)await destination.handle.remove?.();}catch{}}
- // saveAs false (the Save Configuration Workbook buttons): write over the loaded workbook when ISAF knows where it is
+ // saveAs false (the Save Configuration Workbook buttons): write over the loaded workbook when ActaCert knows where it is
  // (workbookTarget, index.html), with no Save As window (owner, 21 November 2026). saveAs true (File → Save
  // Configuration…), or nothing known yet: ask for the name and folder.
  async function chooseWorkbookDestination(saveAs){
@@ -368,7 +354,7 @@
   if(!configData){host.appendChild(node('div','intake-empty','Select Start New Intake to choose Aircraft, System or LRU and start a blank configuration, or load a saved workbook.'));return;}
   configData.intake??={};for(const key of Object.keys(intakeMeta).filter(k=>!['country','work_countries','outside_us_percent','percentage_basis','oversight_notes'].includes(k)))configData.intake[key]??='';
   const nav=node('nav','intake-steps');nav.setAttribute('aria-label','Intake steps');stages.forEach((name,i)=>{const b=button(`${i+1}. ${name}`,()=>{step=i;message='';render();toTop();});if(step===i)b.setAttribute('aria-current','step');nav.appendChild(b);});host.appendChild(nav);const prog=node('p','intake-progress');prog.id='intakeProgress';host.appendChild(prog);
-  if(step===0){host.appendChild(card('Company And Program',['program.customer_name','intake.cage_code','intake.company_address','program.customer_short_name','program.name','program.short_name','program.type','program.doc_prefix','program.doc_revision','intake.survey_owner','intake.product_description','program.no_end_user','program.purchaser_name','program.purchaser_address','program.contract_number','program.export_control_marking','program.distribution_statement','program.document_retention_years']));if(configData.program.type==='AIRCRAFT')host.appendChild(card('Aircraft And Operational Context',['program.mtow_kg','program.passenger_count','program.annual_flight_hours']));host.appendChild(card('Branding',['program.brand_color_primary','program.brand_color_accent','program.logo_path']));}
+  if(step===0){host.appendChild(card('Company And Program',['program.customer_name','intake.cage_code','intake.company_address','program.logo_path','program.customer_short_name','program.name','program.short_name','program.type','program.doc_prefix','program.doc_revision','intake.survey_owner','intake.product_description','program.no_end_user','program.purchaser_name','program.purchaser_address','program.contract_number','program.export_control_marking','program.distribution_statement','program.document_retention_years']));if(configData.program.type==='AIRCRAFT')host.appendChild(card('Aircraft And Operational Context',['program.mtow_kg','program.passenger_count','program.annual_flight_hours']));}
   if(step===1){host.appendChild(card('Approval And Aircraft Integration',['intake.approval_path','intake.separate_cdp','program.cert_basis_type','program.target_authority_primary','program.target_authority_secondary','program.cert_basis_part','program.tso_category','program.cert_regime','intake.authority_project_reference']));if(/TC|STC/.test(configData.intake.approval_path))host.appendChild(card('Aircraft Applicant And Allocations',['intake.installation_applicant','intake.installation_basis']));host.appendChild(card('Technical Scope',['intake.software_scope','intake.hardware_scope','intake.supplier_scope','program.do160_in_scope','program.do160_revision','program.security_assurance_level']));host.appendChild(card('Safety Inputs',Object.keys(configData.safety||{}).map(k=>'safety.'+k),'Enter allocated classifications, scope and counts from your safety work. Leave unfinished assessment results as TBD.'));host.appendChild(card('Authority Coordination',configObjectEntries(configData.authority||{},'authority').filter(f=>!f.path.startsWith('authority.items')).map(f=>f.path)));}
   if(step===2){for(const [role,person] of Object.entries(configData.personnel||{}))if(person&&typeof person==='object')host.appendChild(card(configTitle(role),['name','email','title','signatory'].map(k=>'personnel.'+role+'.'+k)));host.appendChild(card('Assurance Independence',['personnel.independence_mechanism','personnel.independence_description']));host.appendChild(card('Target Dates',CONFIG_DATE_ORDER.map(k=>'program.'+k),'Use YYYY-MM-DD, TBD, or Not applicable: followed by the reason. Milestone timing is agreed by the program.'));host.appendChild(card('Remaining Intake Notes',['intake.survey_notes']));}
   const footer=node('div','intake-footer');footer.appendChild(button('Back',()=>{step=Math.max(0,step-1);render();toTop();}));if(step===stages.length-1){footer.appendChild(button('Save Configuration Workbook',()=>createWorkbook(false)));footer.appendChild(button('Continue to Config Data',()=>{switchMainTab('config');renderConfigTabs();toTop(document.getElementById('panel-config'));},false));}else footer.appendChild(button('Continue',()=>{step++;render();toTop();},false));host.appendChild(footer);updateProgress();if(typeof enhanceDateInputs==='function')enhanceDateInputs(host);

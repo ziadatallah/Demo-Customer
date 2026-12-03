@@ -106,7 +106,7 @@
     {
       "key": "oversight_plan",
       "label": "Supplier Oversight And Authority Coordination",
-      "help": "Record proposed reviews, data access, foreign-site coordination and questions for the certification lead. ISAF does not calculate FAA level of involvement.",
+      "help": "Record proposed reviews, data access, foreign-site coordination and questions for the certification lead. ActaCert does not calculate FAA level of involvement.",
       "required": false
     },
     {

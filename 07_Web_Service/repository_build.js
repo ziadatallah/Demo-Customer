@@ -89,7 +89,7 @@ export const requirementsFingerprint=review=>review?.requirements?.length
  ?digest(Buffer.from(JSON.stringify(stable({requirements:review.requirements,findings:review.findings||[]}))))
  :'';
 
-export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,outputBase,programId,actor,mode,acknowledge,buildScript,parseScript,settingsPath,phaseMap,includeSourceWorkbook=true,signal,allowedProgramTypes=[],previous=[],valueTags,timeZone,requirements=null}){
+export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,outputBase,programId,actor,mode,acknowledge,buildScript,parseScript,settingsPath,phaseMap,includeSourceWorkbook=true,signal,allowedProgramTypes=[],previous=[],valueTags,timeZone,requirements=null,licenseTag=""}){
  if(signal?.aborted)throw new RepositoryError('The build was stopped.',499);
  if(!Object.hasOwn(phaseMap,phaseId))throw new RepositoryError('Unknown program phase.',400);
  actor=String(actor||'').trim();if(!actor)throw new RepositoryError('Enter your name for the repository activity record.',400);
@@ -101,7 +101,7 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
  const started=Date.now(),runId=crypto.randomUUID(),work=path.join(store.root,'work',p.id,runId);fs.mkdirSync(work,{recursive:true});
  try{
   // Each invocation has a fresh generation folder. No prior output is cleared or overwritten.
-  const generated=path.join(work,'generated');const args=[...ENGINE_NODE_OPTIONS,buildScript,'--workbook',workbookPath,'--output',generated];if(logoPath)args.push('--logo',logoPath);if(phaseMap[phaseId])args.push('--milestone',phaseMap[phaseId]);if(fs.existsSync(settingsPath))args.push('--pn-settings',settingsPath);
+  const generated=path.join(work,'generated');const args=[...ENGINE_NODE_OPTIONS,buildScript,'--workbook',workbookPath,'--output',generated];if(logoPath)args.push('--logo',logoPath);if(licenseTag)args.push('--license-tag',licenseTag);if(phaseMap[phaseId])args.push('--milestone',phaseMap[phaseId]);if(fs.existsSync(settingsPath))args.push('--pn-settings',settingsPath);
   // Persist the numbering registry per program, while keeping each rendering run isolated.
   const numberStore=path.join(store.programPath(p.id),'numbering');fs.mkdirSync(numberStore,{recursive:true});args.push('--number-register-dir',numberStore);
   const timeoutMs=BUILD_TIMEOUT_MS;
@@ -138,7 +138,7 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
   // source workbook and reports are kept with the program as a support record that Admins see in Program
   // Documents, together with a copy of every edited document supplied with this build (working folder or Reuse
   // edited documents) that the register does not already hold: those are the files this build replaces in the
-  // user's folder, kept here instead of in an _ISAF_backup folder.
+  // user's folder, kept here instead of in an _ActaCert_backup folder.
   const knownHashes=new Set((await store.read(p.id)).documents.flatMap(d=>d.versions.map(v=>v.hash)));
   const recordFiles=[{name:'Snapshot_Record.json',bytes:Buffer.from(JSON.stringify(snapshot,null,2))}];
   if(includeSourceWorkbook)recordFiles.push({name:'Source_Workbook.xlsx',bytes:await store.bytes(snapshot.workbook.hash)});

@@ -1,11 +1,20 @@
-ISAF v6.0.7 — INSTALLATION
+ActaCert v6.0.13 — INSTALLATION
 ============================
 The full ZIP is the Admin application. Extract it into its own folder and launch START.command (macOS) or START.bat (Windows). Use Make_Customer_Edition.command/.bat only when preparing a separate Customer package. Recipient-specific Demo packages are created from the Admin app.
 
 Demo first run on macOS: the Demo START.command is unsigned and may trigger Gatekeeper. For a trusted Demo ZIP, Control-click START.command and choose Open; if necessary, use System Settings > Privacy & Security > Open Anyway. Windows uses START.bat.
 
-ISAF — Installation Instructions
+ActaCert — Installation Instructions
 =================================
+
+UPDATING AN INSTALLED CUSTOMER APP
+----------------------------------
+Extract the new version into the folder that holds the current ActaCert app folder, so both sit side by side.
+Keep the ActaCert_Configurations and ActaCert_Program_Register folders next to the app folder: they hold the
+program's saved configuration workbooks and its program register (document register, releases, baselines,
+activity log and build records). The app never keeps them inside the app folder, because an update replaces it.
+A register that an earlier version kept inside the app folder (07_Web_Service/repository) is moved out once,
+when the new version starts.
 
 
 HOSTED CUSTOMER INSTALLATION
@@ -22,9 +31,27 @@ To verify Node.js is installed, open a terminal and run:
 You should see something like: v20.x.x
 
 
+PREREQUISITE: Python 3 with openpyxl 3.1.5
+------------------------------------------
+ActaCert uses Python to save configuration workbooks and to import requirements.
+Builds work without it; Save and Import do not.
+
+Python 3 from https://www.python.org (on Windows, tick "Add python.exe to PATH" in the installer;
+macOS and Linux usually have python3 already). Then install the Excel library:
+  macOS / Linux:  pip3 install openpyxl==3.1.5
+  Windows:        python -m pip install openpyxl==3.1.5
+
+To verify, run (Windows: python instead of python3):
+  python3 -c "import openpyxl; print(openpyxl.__version__)"
+
+You should see: 3.1.5
+
+LibreOffice is not needed.
+
+
 MAC — FIRST RUN
 ---------------
-1. Unzip ISAF_Customer_Edition_vX.X.X.zip
+1. Unzip ActaCert_Customer_Edition_vX.X.X.zip
 2. Move the extracted folder anywhere you like (e.g. ~/Documents/)
 3. Double-click START.command
    - If macOS says "cannot be opened because it is from an unidentified developer":
@@ -35,7 +62,7 @@ MAC — FIRST RUN
 
 WINDOWS — FIRST RUN
 --------------------
-1. Unzip ISAF_Customer_Edition_vX.X.X.zip
+1. Unzip ActaCert_Customer_Edition_vX.X.X.zip
 2. Move the extracted folder anywhere you like (e.g. C:\Users\You\Documents\)
 3. Double-click START.bat
 4. A command window opens and your browser launches at http://localhost:3000
@@ -47,13 +74,16 @@ TROUBLESHOOTING
 "node: command not found" or "node is not recognized"
   → Node.js is not installed. Download from https://nodejs.org
 
+Saving the configuration or importing requirements fails ("No module named openpyxl" or "python3 not found")
+  → Install Python 3 and openpyxl 3.1.5 (see PREREQUISITE above), then restart ActaCert.
+
 Browser does not open automatically
   → Open your browser manually and go to http://localhost:3000
 
 Port 3000 already in use
   → Another application is using port 3000. Close it, then try again.
 
-For further assistance, contact your ISAF representative.
+For further assistance, contact your ActaCert representative.
 
 
 Release 4.0.3 — 2026-09-08

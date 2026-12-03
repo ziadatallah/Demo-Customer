@@ -1,5 +1,5 @@
 /**
- * Requirements tool connections (v5.3.29) — one place for every tool ISAF can read requirements from.
+ * Requirements tool connections (v5.3.29) — one place for every tool ActaCert can read requirements from.
  *
  * Each tool (Jama Connect, Siemens Polarion today; DOORS Next later) supplies a client module; this module
  * holds what they share: the list of tools and the sign-in fields each one needs, where a connection is kept,
@@ -36,7 +36,7 @@ export const TOOLS = {
         { key: "password", label: "Password", secret: true },
       ] },
     ],
-    environment: ["ISAF_JAMA_URL", "ISAF_JAMA_CLIENT_ID", "ISAF_JAMA_CLIENT_SECRET", "ISAF_JAMA_USERNAME", "ISAF_JAMA_PASSWORD"],
+    environment: ["ACTACERT_JAMA_URL", "ACTACERT_JAMA_CLIENT_ID", "ACTACERT_JAMA_CLIENT_SECRET", "ACTACERT_JAMA_USERNAME", "ACTACERT_JAMA_PASSWORD"],
     normalizeUrl: jamaUrl, make: createJamaClient,
     groupLabel: "Item type", groupHelp: "Choose the Jama item types that hold requirements or verification cases. Folders and sets can be left out.",
   },
@@ -49,15 +49,15 @@ export const TOOLS = {
         { key: "token", label: "Personal access token", secret: true, help: "Created in Polarion under My Account → Personal Access Tokens. It expires, so note the renewal date." },
       ] },
     ],
-    environment: ["ISAF_POLARION_URL", "ISAF_POLARION_TOKEN"],
+    environment: ["ACTACERT_POLARION_URL", "ACTACERT_POLARION_TOKEN"],
     normalizeUrl: polarionUrl, make: createPolarionClient,
-    groupLabel: "Work item type", groupHelp: "Choose the Polarion work item types that hold requirements or test cases. ISAF finds the types by reading a sample of the project.",
+    groupLabel: "Work item type", groupHelp: "Choose the Polarion work item types that hold requirements or test cases. ActaCert finds the types by reading a sample of the project.",
   },
 };
 
 export const toolOrFail = id => {
   const tool = TOOLS[String(id || "").toLowerCase()];
-  if (!tool) throw Object.assign(new Error("ISAF has no connector for that tool yet."), { status: 404 });
+  if (!tool) throw Object.assign(new Error("ActaCert has no connector for that tool yet."), { status: 404 });
   return tool;
 };
 
@@ -87,9 +87,11 @@ export function createConnectionStore(file, { environment = process.env } = {}) 
   /** A connection a server supplies through environment variables, which beats anything in the file. */
   const fromEnvironment = toolId => {
     const tool = TOOLS[toolId];
-    const baseUrl = environment[`ISAF_${toolId.toUpperCase()}_URL`];
+    // ACTACERT_<TOOL>_<FIELD> (ActaCert name) or the original ISAF_<TOOL>_<FIELD>.
+    const setting = name => environment[`ACTACERT_${name}`] || environment[`ISAF_${name}`] || "";
+    const baseUrl = setting(`${toolId.toUpperCase()}_URL`);
     if (!tool || !baseUrl) return null;
-    const read = key => environment[`ISAF_${toolId.toUpperCase()}_${key.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}`] || "";
+    const read = key => setting(`${toolId.toUpperCase()}_${key.replace(/([a-z])([A-Z])/g, "$1_$2").toUpperCase()}`);
     const mode = tool.modes.find(m => m.fields.every(f => read(f.key))) || tool.modes[0];
     return {
       id: `${toolId}-environment`, tool: toolId, name: `${tool.label} (set on the server)`, baseUrl, mode: mode.id,

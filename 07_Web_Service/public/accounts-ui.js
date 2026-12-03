@@ -21,7 +21,7 @@
   let status = null;
   const customer = () => !!status?.seatCodeRequired;
   const roleName = r => customer() ? (r === 'user' ? 'User' : 'Admin') : ROLE[r] || 'User';
-  const appName = () => customer() ? 'ISAF' : 'ISAF Admin';
+  const appName = () => customer() ? 'ActaCert' : 'ActaCert Admin';
 
   const style = document.createElement('style');
   style.textContent = `
@@ -81,8 +81,8 @@
   function showSetup() {
     if (customer()) {
       gate('Set up login accounts',
-        'Create the first <b>Admin</b> account of this ISAF app. You need the <b>Admin seat code</b> from MX Aero. After this, everyone signs in with their own username and password; the Admin adds accounts within the seats MX Aero has issued, and personal access keys stop working.',
-        field('seatCode', 'Admin seat code from MX Aero', 'text', 'autocomplete="off" spellcheck="false" required', 'Paste the whole code; it starts with ISAF-SEAT.') +
+        'Create the first <b>Admin</b> account of this ActaCert app. You need the <b>Admin seat code</b> from MX Aero. After this, everyone signs in with their own username and password; the Admin adds accounts within the seats MX Aero has issued, and personal access keys stop working.',
+        field('seatCode', 'Admin seat code from MX Aero', 'text', 'autocomplete="off" spellcheck="false" required', 'Paste the whole code; it starts with ACTA-SEAT.') +
         field('username', 'Username', 'text', 'autocomplete="username" required', 'Letters, digits, dots or dashes, for example jsmith.') +
         field('name', 'Full name', 'text', 'autocomplete="name" required') +
         field('email', 'Email (optional)', 'email', 'autocomplete="email"') +
@@ -93,25 +93,25 @@
       return;
     }
     gate('Create the Owner account',
-      'This ISAF Admin has no accounts yet. The first account is the <b>Owner</b>: the Owner signs in to the Admin app and creates the accounts of other Admins.',
+      'This ActaCert Admin has no accounts yet. The first account is the <b>Owner</b>: the Owner signs in to the Admin app and creates the accounts of other Admins.',
       field('username', 'Username', 'text', 'autocomplete="username" required', 'Letters, digits, dots or dashes, for example ziad.') +
       field('name', 'Full name', 'text', 'autocomplete="name" required') +
       field('email', 'Email (optional)', 'email', 'autocomplete="email"') +
       field('password', 'Password', 'password', 'autocomplete="new-password" required', passwordHint()) +
       field('confirm', 'Confirm password', 'password', 'autocomplete="new-password" required') +
-      (status.setupCodeRequired ? field('setupCode', 'Setup code', 'text', 'autocomplete="off" required', 'Shown in the server log when ISAF starts.') : ''),
+      (status.setupCodeRequired ? field('setupCode', 'Setup code', 'text', 'autocomplete="off" required', 'Shown in the server log when ActaCert starts.') : ''),
       'Create Owner account',
       async data => { samePasswords(data); await api('/api/account/setup', {method: 'POST', body: data}); location.reload(); });
   }
 
   function showSignIn() {
     const elsewhere = status.signedInElsewhere ? '<b>You were signed out because your account signed in on another computer.</b> One login can be used on one computer at a time. ' : '';
-    gate(`Sign in to ${appName()}`, elsewhere + 'Enter your ISAF username and password.',
+    gate(`Sign in to ${appName()}`, elsewhere + 'Enter your ActaCert username and password.',
       field('username', 'Username', 'text', 'autocomplete="username" required') +
       field('password', 'Password', 'password', 'autocomplete="current-password" required'),
       'Sign in',
       async data => { await api('/api/account/signin', {method: 'POST', body: data}); location.reload(); },
-      customer() ? 'Forgot your password? Ask your ISAF Admin to reset it.' : 'Forgot your password? Ask an Owner to reset it.');
+      customer() ? 'Forgot your password? Ask your ActaCert Admin to reset it.' : 'Forgot your password? Ask an Owner to reset it.');
   }
 
   function showMustChange() {
@@ -175,7 +175,7 @@
       const seats = await api('/api/account/seats'), host = d.querySelector('#acctSeats');
       host.innerHTML = `<p style="margin:.2rem 0 .4rem"><b>Seats in use: ${seats.used} of ${seats.total}</b>${seats.used >= seats.total ? ' — all seats are in use. Disable an account, or add a seat code from MX Aero.' : ''}</p>
         <details><summary>Seat codes entered (${seats.codes.length})</summary><table class="acct-table"><thead><tr><th>Seats</th><th>Kind</th><th>Issued by MX Aero</th><th>Entered</th><th>By</th></tr></thead><tbody>${seats.codes.map(c => `<tr><td>${c.seats}</td><td>${c.admin ? 'Admin seat code' : 'Seat code'}</td><td>${esc(c.issuedAt)}</td><td>${esc(new Date(c.addedAt).toLocaleDateString())}</td><td>${esc(c.addedBy)}</td></tr>`).join('')}</tbody></table></details>
-        <form class="acct-form acct-seat" novalidate style="display:flex;gap:.6rem;align-items:flex-end;margin:.5rem 0 .8rem"><label style="flex:1;margin:0">Add a seat code from MX Aero<input name="code" autocomplete="off" spellcheck="false" placeholder="ISAF-SEAT.…"></label><button type="submit" style="height:2.4rem;margin:0">Add seat code</button></form>`;
+        <form class="acct-form acct-seat" novalidate style="display:flex;gap:.6rem;align-items:flex-end;margin:.5rem 0 .8rem"><label style="flex:1;margin:0">Add a seat code from MX Aero<input name="code" autocomplete="off" spellcheck="false" placeholder="ACTA-SEAT.…"></label><button type="submit" style="height:2.4rem;margin:0">Add seat code</button></form>`;
       host.querySelector('form').onsubmit = async e => {
         e.preventDefault(); error.textContent = '';
         try { await api('/api/account/seats', {method: 'POST', body: {code: new FormData(e.target).get('code')}}); await renderSeats(); }

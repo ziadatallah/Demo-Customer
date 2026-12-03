@@ -185,7 +185,7 @@
       "condition": "review",
       "kind": "issued",
       "reference": "FAA Form 8110-3 when delegated findings are used",
-      "help": "Import the actual record issued by an authorized designee, with its scope and limitations. ISAF does not issue, sign or authenticate this form. Other delegation arrangements may use different records; explain any not-applicable decision.",
+      "help": "Import the actual record issued by an authorized designee, with its scope and limitations. ActaCert does not issue, sign or authenticate this form. Other delegation arrangements may use different records; explain any not-applicable decision.",
       "sources": [
         "8110-3",
         "order8110"

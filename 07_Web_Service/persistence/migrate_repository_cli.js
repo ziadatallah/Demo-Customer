@@ -1,3 +1,4 @@
+import "../env_aliases.js";
 import path from "node:path";
 import {createPostgresPool} from "./postgres.js";
 import {PostgresRepositoryStore} from "./postgres_repository.js";

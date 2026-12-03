@@ -128,7 +128,7 @@ export function updateDocxRevisionSync(bytes,label,{filename}={}) {
  if(main){
   // The generated Document References block lists other documents with their own revisions; it must not
   // receive this document's revision label.
-  const blocks=[];const shielded=main.asText().replace(/<w:sdt\b[^>]*>(?:(?!<w:sdt\b)[\s\S])*?<w:tag w:val="ISAF\.DocumentReferences"\/>[\s\S]*?<\/w:sdt>/g,m=>{blocks.push(m);return `<!--ISAF-BLOCK-${blocks.length-1}-->`;});
+  const blocks=[];const shielded=main.asText().replace(/<w:sdt\b[^>]*>(?:(?!<w:sdt\b)[\s\S])*?<w:tag w:val="ActaCert\.DocumentReferences"\/>[\s\S]*?<\/w:sdt>/g,m=>{blocks.push(m);return `<!--ISAF-BLOCK-${blocks.length-1}-->`;});
   const plainShielded=updateRevisionXml(shielded,label),plain={...plainShielded,xml:plainShielded.xml.replace(/<!--ISAF-BLOCK-(\d+)-->/g,(m,i)=>blocks[Number(i)])},tagged=updateRunningXml(plain.xml,label,filename);
   if(plain.updated||tagged.updated){zip.file('word/document.xml',tagged.xml,keepDate(zip,'word/document.xml'));parts.push('word/document.xml');previous=plain.previous;}
  }

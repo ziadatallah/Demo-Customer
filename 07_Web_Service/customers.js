@@ -27,6 +27,9 @@ export const CUSTOMER_OPTIONS = Object.freeze({
   requirements_tools: ["doors_reqif", "doors_next", "doors_90", "files", "jama", "polarion"],
   plm_integration: ["None", "3DEXPERIENCE"],
   deployment_model: ["On-premise", "Hosted by MX Aero", "Desktop"],
+  // Hosted by MX Aero only: the hosted app keeps a document register (Program Documents, Roadmap, document
+  // control) on its server instead of keeping nothing (owner, 26 November 2026: the Customer Demo site only).
+  hosted_register: ["No", "Yes"],
 });
 
 /**
@@ -34,7 +37,7 @@ export const CUSTOMER_OPTIONS = Object.freeze({
  *  - kind "files": the ReqIF, Excel and CSV import. DOORS exports ReqIF, so a DOORS customer is licensed
  *    through "DOORS ReqIF"; the entry also records that they are a DOORS shop.
  *  - kind "tool": a live connection (jama.js, polarion.js).
- *  - kind "planned": a live connection ISAF does not have yet. Listed so the licensed scope can be agreed
+ *  - kind "planned": a live connection ActaCert does not have yet. Listed so the licensed scope can be agreed
  *    with the customer now, but not selectable, so a license never records a capability that does not exist.
  */
 export const REQUIREMENTS_IMPORT = Object.freeze([
@@ -50,9 +53,31 @@ export const AVAILABLE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o =
 /** File import is licensed by either file entry; DOORS customers get it through "DOORS ReqIF". */
 export const FILE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o => o.kind === "files").map(o => o.id));
 
-const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible"];
+const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "hosted_register", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible"];
 const LIST_FIELDS = ["program_types", "phases", "requirements_tools"];
 const clean = (v, max = 2000) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
+
+// License IDs: Crockford base 32 (no I, L, O or U, so no characters that can be confused when read aloud or typed).
+export const LICENSE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+/** Check character over the year and random part (Luhn mod 32): one mistyped or swapped character is caught. */
+export function licenseCheckChar(text) {
+  let sum = 0, double = true;
+  for (const ch of String(text).split("").reverse()) {
+    let v = LICENSE_ALPHABET.indexOf(ch); if (v < 0) return "";
+    if (double) { v *= 2; v = Math.floor(v / 32) + (v % 32); }
+    sum += v; double = !double;
+  }
+  return LICENSE_ALPHABET[(32 - (sum % 32)) % 32];
+}
+/** Comparable form of a license ID: upper case, no dashes or spaces, O read as 0 and I or L as 1. */
+export function licenseKey(text) {
+  return String(text || "").toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/O/g, "0").replace(/[IL]/g, "1");
+}
+/** For a new-format ID (ACTA-yy-xxxx-c): whether the check character matches. Older IDs return null. */
+export function licenseIdValid(text) {
+  const key = licenseKey(text), m = key.match(/^ACTA(\d{2})([0-9A-Z]{4})([0-9A-Z])$/);
+  return m ? licenseCheckChar(m[1] + m[2]) === m[3] : null;
+}
 
 export function customerDataDir(environment = process.env) {
   // fileURLToPath decodes the URL, so folder names with spaces (for example "Cert Documents") resolve correctly.
@@ -74,7 +99,7 @@ export function deliveryRow(customer, {event, entry = {}, commit = ""}) {
     "DO-160 in scope": customer.do160_in_scope, "DO-160 revision": customer.do160_revision, "Tool qualification": customer.tool_qualification,
     "Primary authority": customer.primary_authority, "Certification regime": customer.cert_regime, "Certification basis": customer.cert_basis,
     "Requirements integration": customer.requirements_integration, "Requirements tool connections": j(customer.requirements_tools), "PLM integration": customer.plm_integration,
-    "Deployment model": customer.deployment_model, "ISAF version": entry.version || customer.version_deployed, "Admin release commit": commit ? String(commit).slice(0, 12) : "",
+    "Deployment model": customer.deployment_model, "ActaCert version": entry.version || customer.version_deployed, "Admin release commit": commit ? String(commit).slice(0, 12) : "",
     "File / hosted URL": entry.filename, "GitHub repository": entry.repository || "", "Baseline tag": entry.tag, "Package SHA-256": entry.sha256,
     "Watermark": entry.watermark, "Main contact": customer.contact_name, "Contact email": customer.contact_email, "Notes": customer.notes,
   };
@@ -97,7 +122,7 @@ export function starterModifications(customer = {}) {
   set("program.cert_basis_type", customer.cert_basis);
   if (customer.do160_in_scope) set("program.do160_in_scope", customer.do160_in_scope === "Yes" ? "Yes" : "No");
   if (customer.do160_in_scope === "Yes") set("program.do160_revision", customer.do160_revision);
-  // The workbook field names the tool the program uses, so "DOORS ReqIF" (how requirements reach ISAF) maps
+  // The workbook field names the tool the program uses, so "DOORS ReqIF" (how requirements reach ActaCert) maps
   // to nothing, and "DOORS 9.0" to the wording the workbook offers.
   const doors = { "DOORS Next": "DOORS Next", "DOORS 9.0": "DOORS 9.x (classic)" }[customer.requirements_integration || ""];
   if (doors) set("dev_environment.requirements_tool_type", doors);
@@ -145,9 +170,22 @@ export class CustomerRegister {
     fs.renameSync(tmp, this.file);
   }
   nextLicenseId(customers) {
-    const year = new Date().getFullYear(), prefix = `MXA-ISAF-${year}-`;
-    const used = customers.map(c => c.license_id).filter(id => String(id || "").startsWith(prefix)).map(id => Number(String(id).slice(prefix.length)) || 0);
-    return prefix + String(Math.max(0, ...used) + 1).padStart(4, "0");
+    // License IDs (owner, 30 November 2026): ACTA-<yy>-<4 random characters>-<check character>, for example
+    // ACTA-26-7K4P-Q. Random, so an ID reveals nothing about the customer or how many customers there are; the Admin
+    // customer register maps it to the company. Earlier IDs (MXA-ACTA-2026-0001, MXA-ISAF-...) stay valid.
+    const used = new Set(customers.map(c => licenseKey(c.license_id)));
+    const yy = String(new Date().getFullYear()).slice(-2);
+    for (let i = 0; i < 1000; i++) {
+      const body = Array.from(crypto.randomBytes(4), b => LICENSE_ALPHABET[b % 32]).join("");
+      const id = `ACTA-${yy}-${body}-${licenseCheckChar(yy + body)}`;
+      if (!used.has(licenseKey(id))) return id;
+    }
+    throw new Error("A unique license ID could not be made.");
+  }
+  /** The customer whose license ID matches text typed or pasted in any letter case, with or without dashes or spaces. */
+  findByLicense(text) {
+    const key = licenseKey(text);
+    return key ? this.read().find(c => licenseKey(c.license_id) === key) || null : null;
   }
   save(id, input = {}) {
     const customers = this.read();
@@ -155,7 +193,7 @@ export class CustomerRegister {
     const record = existing ? structuredClone(existing) : { id: "cust_" + crypto.randomUUID().slice(0, 8), createdAt: new Date().toISOString(), deployments: [], patches: [] };
     for (const key of TEXT_FIELDS) if (key in input) record[key] = clean(input[key], key === "notes" || key === "address" ? 4000 : 300);
     for (const key of LIST_FIELDS) if (key in input) record[key] = (Array.isArray(input[key]) ? input[key] : []).map(v => clean(v, 40)).filter(v => CUSTOMER_OPTIONS[key].includes(v));
-    // A planned connection can be discussed, not licensed: only what ISAF can actually do is kept.
+    // A planned connection can be discussed, not licensed: only what ActaCert can actually do is kept.
     if ("requirements_tools" in input) record.requirements_tools = (record.requirements_tools || []).filter(v => AVAILABLE_IMPORT_IDS.includes(v));
     if (Array.isArray(input.patches)) record.patches = input.patches.slice(0, 500).map(p => ({ date: clean(p.date, 20), version: clean(p.version, 40), problem: clean(p.problem, 1000), ported: clean(p.ported, 200) })).filter(p => p.date || p.version || p.problem);
     // Display order in the Admin Customers list (owner, 16 November 2026). Kept on the record

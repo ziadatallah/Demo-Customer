@@ -1,8 +1,8 @@
-Current release: ISAF v6.0.7. Hosted builds return an authenticated temporary `/api/download` URL and the Build tab provides a ZIP download action. The web service supports Admin, Customer and Demo editions. See the root User Guide and release verification for workflow and test details.
+Current release: ActaCert v6.0.13. Hosted builds return an authenticated temporary `/api/download` URL and the Build tab provides a ZIP download action. The web service supports Admin, Customer and Demo editions. See the root User Guide and release verification for workflow and test details.
 
-Current release: ISAF v4.0.17. See the main-folder README and Word guides for current behavior. Historical notes below retain their original versions.
+Current release: ActaCert v4.0.17. See the main-folder README and Word guides for current behavior. Historical notes below retain their original versions.
 
-Current release: ISAF v4.0.5. See the main-folder README and the in-app User Guide (Help, top right) for current field controls and ECCN help. Historical notes below retain their original versions.
+Current release: ActaCert v4.0.5. See the main-folder README and the in-app User Guide (Help, top right) for current field controls and ECCN help. Historical notes below retain their original versions.
 
 # v4.0.4 runtime additions
 
@@ -16,11 +16,11 @@ The checklist uses the repository program’s saved config, not unsaved browser 
 
 ---
 
-# ISAF (Integrated Standards Assurance Framework) Web Service — Deployment Guide
+# ActaCert Web Service — Deployment Guide
 
 ## What This Is
 
-A lightweight web service that wraps the ISAF build engine in an HTTP
+A lightweight web service that wraps the ActaCert build engine in an HTTP
 API. Partners upload their program workbook through a browser and
 download a ZIP of generated certification documents. The engine,
 templates, and data files never leave your server.
@@ -30,17 +30,17 @@ templates, and data files never leave your server.
 ```bash
 cd 07_Web_Service
 npm install
-ISAF_API_KEY=yourSecretKey node server.js
+ACTACERT_API_KEY=yourSecretKey node server.js
 ```
 
-Open http://localhost:3000. Program Intake is the first tab. Start a blank program or load a config, save the workbook, then review Config Data and Build. See the root ISAF_User_Guide_v4.docx for the full workflow.
+Open http://localhost:3000. Program Intake is the first tab. Start a blank program or load a config, save the workbook, then review Config Data and Build. The in-app Help (User Guide) describes the full workflow.
 
 ## Quick Start (Docker)
 
 ```bash
-# From the ISAF root directory:
-docker build -t isaf-web .
-docker run -p 3000:3000 -e ISAF_API_KEY=yourSecretKey isaf-web
+# From the ActaCert root directory:
+docker build -t actacert-web .
+docker run -p 3000:3000 -e ACTACERT_API_KEY=yourSecretKey actacert-web
 ```
 
 ## Deploy to a Cloud Server
@@ -52,20 +52,20 @@ docker run -p 3000:3000 -e ISAF_API_KEY=yourSecretKey isaf-web
    ```
    curl -fsSL https://get.docker.com | sh
    ```
-3. Copy the ISAF package to the server:
+3. Copy the ActaCert package to the server:
    ```
-   scp ISAF_v3.20.1.zip root@your-server:/opt/
+   scp ActaCert_v6.0.13.zip root@your-server:/opt/
    ```
 4. Unzip, build, and run:
    ```
-   cd /opt && unzip ISAF_v3.20.1.zip
-   cd ISAF_v3.19.2
-   docker build -t isaf-web .
+   cd /opt && unzip ActaCert_v6.0.13.zip
+   cd ActaCert_v6.0.13
+   docker build -t actacert-web .
    docker run -d --restart unless-stopped \
      -p 443:3000 \
-     -e ISAF_API_KEY=yourSecretKey \
-     --name isaf \
-     isaf-web
+     -e ACTACERT_API_KEY=yourSecretKey \
+     --name actacert \
+     actacert-web
    ```
 
 ### Option B: AWS EC2
@@ -94,7 +94,7 @@ Caddy automatically provisions and renews TLS certificates.
 ## API Key Management
 
 Each partner gets their own API key. Set multiple keys by
-comma-separating them in the ISAF_API_KEY environment variable
+comma-separating them in the ACTACERT_API_KEY environment variable
 (requires a small server.js modification for multi-key support),
 or run separate containers per partner.
 
@@ -107,7 +107,7 @@ Upload a workbook and receive a ZIP of generated documents.
 ```bash
 curl -X POST \
   -H "X-API-Key: yourSecretKey" \
-  -F "workbook=@ISAF_DEMO_Aircraft_eVTOL_do160.xlsx" \
+  -F "workbook=@ActaCert_Demo_Aircraft_eVTOL_do160.xlsx" \
   http://localhost:3000/api/build \
   -o output.zip
 ```

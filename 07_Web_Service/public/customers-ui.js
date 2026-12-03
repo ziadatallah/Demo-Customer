@@ -16,6 +16,22 @@
   if(!response.ok||data.error)throw Error((data.error||`Request failed (${response.status}).`)+reason(data.detail));
   return data;
  }
+ // Find license (owner, 30 November 2026): open the customer a license ID or seat code belongs to.
+ async function findLicense(e){
+  e.preventDefault();const out=$('customerFindResult'),text=$('customerFindInput').value.trim();
+  if(!text){out.textContent='Paste a license ID or a seat code.';return;}
+  out.textContent='Looking…';
+  try{
+   const r=await api('/api/admin/find-license',{method:'POST',body:JSON.stringify({text})});
+   if(!r.found){out.textContent=r.message||'No customer found.';return;}
+   const c=(state.customers||[]).find(x=>x.id===r.customer.id);
+   const seat=r.seat?` Seat code ${r.seat.id}: ${r.seat.seats} seat${r.seat.seats===1?'':'s'}${r.seat.admin?' (Admin)':''}, issued ${r.seat.issued}${r.seat.inRegister?'':' (not in this customer\'s issued codes)'}.`:'';
+   if(c&&privacyOn()&&!inDemoView(c)){out.textContent=`Found ${r.customer.license_id}. Turn off the customer privacy switch to open it.`+seat;return;}
+   out.textContent=`${r.customer.company} · ${r.customer.license_id}${r.customer.license_type?' · '+r.customer.license_type:''}${r.customer.license_end?' · ends '+r.customer.license_end:''}.`+seat;
+   if(c){selected=c;renderList();renderForm();}
+  }catch(error){out.textContent=error.message;}
+ }
+ $('customerFind')?.addEventListener('submit',findLicense);
  async function load(keep){
   try{state=await api('/api/admin/customers');loaded=true;}
   catch(e){status(e.message,true);return;}
@@ -106,7 +122,7 @@
  const sel=(key,label,opts,value)=>`<label>${label}<select data-key="${key}">${opts.map(o=>`<option ${o===value?'selected':''}>${esc(o)}</option>`).join('')}</select></label>`;
  const txt=(key,label,value,type='text',extra='')=>`<label>${label}<input type="${type}" data-key="${key}" value="${esc(value)}" ${extra}></label>`;
  // Requirements import is stored as ids; the catalog from the server carries the names, and which entries
- // are a live connection ISAF does not have yet (listed for the license discussion, but not selectable).
+ // are a live connection ActaCert does not have yet (listed for the license discussion, but not selectable).
  const toolChecks=(values)=>{
   const list=state.importOptions||[];
   if(!list.length)return '';
@@ -139,13 +155,14 @@
     ${sel('requirements_integration','Requirements integration',o.requirements_integration,c.requirements_integration)}${sel('plm_integration','PLM integration',o.plm_integration,c.plm_integration)}
     </div>
     ${toolChecks(c.requirements_tools)}
-    <p class="repo-muted">Only the ticked items appear in this customer's Import tab, and their app refuses the others. With none ticked there is no Import tab at all. <b>DOORS ReqIF</b> and <b>Other ReqIF, Excel and CSV files</b> both switch on the file import; DOORS ReqIF also records that this customer is a DOORS shop. <b>DOORS Next</b> and <b>DOORS 9.0</b> are live connections ISAF does not have yet: they are listed so the scope can be agreed now, and become selectable when each connector is built. Changing this takes effect the next time you create or publish the customer app.</p><p class="repo-muted">Recorded for the license. The tool connections above are enforced in the customer app; enforcement of the rest (signed license file, licensed templates only) comes in a later release.</p></section>
+    <p class="repo-muted">Only the ticked items appear in this customer's Import tab, and their app refuses the others. With none ticked there is no Import tab at all. <b>DOORS ReqIF</b> and <b>Other ReqIF, Excel and CSV files</b> both switch on the file import; DOORS ReqIF also records that this customer is a DOORS shop. <b>DOORS Next</b> and <b>DOORS 9.0</b> are live connections ActaCert does not have yet: they are listed so the scope can be agreed now, and become selectable when each connector is built. Changing this takes effect the next time you create or publish the customer app.</p><p class="repo-muted">Recorded for the license. The tool connections above are enforced in the customer app; enforcement of the rest (signed license file, licensed templates only) comes in a later release.</p></section>
    <section class="customer-section"><h3>Deployment</h3><div class="customer-grid">
     ${sel('deployment_model','Deployment model',o.deployment_model,c.deployment_model)}
+    ${sel('hosted_register','Keep the document register on the hosted site (Hosted by MX Aero only)',o.hosted_register||['No','Yes'],c.hosted_register||'No')}
     ${sel('version_deployed','Version deployed',['',...versions],c.version_deployed)}
     ${txt('deployed_date','Deployed on',c.deployed_date,'date')}<label>Hosted URL (if hosted)<input type="url" data-key="hosted_url" value="${esc(c.hosted_url)}"><a id="customerSiteLink" class="customer-site hidden" target="_blank" rel="noopener"></a></label></div>
     <div class="customer-access-key"><b>Access key</b> <span class="repo-muted">${c.access_key_sha256?`Set on ${esc(c.access_key_set||'')}. Only a fingerprint is kept; the key itself is not stored.`:'Not set. The Customer app asks for this key when it opens (hosted or installed).'}</span>
-     <div class="customer-access-row"><input type="password" id="customerAccessKeyInput" placeholder="Your own key for testing (at least 8 characters), or the Render ISAF_API_KEY" autocomplete="off"><button type="button" class="secondary" id="customerAccessKeySet">Set key</button><button type="button" class="secondary" id="customerAccessKeyGenerate">Generate new key</button></div>
+     <div class="customer-access-row"><input type="password" id="customerAccessKeyInput" placeholder="Your own key for testing (at least 8 characters), or the Render ACTACERT_API_KEY" autocomplete="off"><button type="button" class="secondary" id="customerAccessKeySet">Set key</button><button type="button" class="secondary" id="customerAccessKeyGenerate">Generate new key</button></div>
      <div id="customerAccessKeyResult" class="hidden"></div></div>
     <div class="customer-grid customer-publish">${txt('publish_repository',"GitHub repository for this customer's hosted app",c.publish_repository,'text','placeholder="Blank = shared Customer site (Customer_GitHub_Deploy.json)"')}</div>
     <div class="watermark-control customer-watermark"><label><input type="checkbox" id="customerWatermark" ${c.watermark_documents==='Yes'?'checked':''}> Add Watermark</label><input type="text" id="customerWatermarkText" maxlength="40" value="${esc(c.watermark_text||'DEMO')}" aria-label="Watermark text"><span class="repo-muted">The customer app adds this watermark to every document it generates (evaluation or trial use).</span></div>
@@ -185,7 +202,7 @@
    if(selected.access_key_sha256&&!confirm('Replace the access key for '+selected.company+'? The current key stops working in the next Customer app you create or publish.'))return;
    try{await saveDraftQuietly();const data=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/access-key',{method:'POST',body:JSON.stringify(generate?{}:{key:entered})});
     await load(selected);
-    if(data.key){const box=$('customerAccessKeyResult');box.classList.remove('hidden');box.innerHTML=`<p><b>New access key for ${esc(selected.company)}:</b> <code id="customerNewKey">${esc(data.key)}</code> <button type="button" class="secondary" id="customerCopyKey">Copy</button></p><p class="repo-muted">Copy it now: it is shown only once and is not stored. Send it to the customer separately from the app address. For a hosted app, set the same value as ISAF_API_KEY in the Render service. Create or publish the Customer app again for the new key to take effect.</p>`;$('customerCopyKey').onclick=()=>navigator.clipboard?.writeText(data.key).then(()=>status('Access key copied.'));}
+    if(data.key){const box=$('customerAccessKeyResult');box.classList.remove('hidden');box.innerHTML=`<p><b>New access key for ${esc(selected.company)}:</b> <code id="customerNewKey">${esc(data.key)}</code> <button type="button" class="secondary" id="customerCopyKey">Copy</button></p><p class="repo-muted">Copy it now: it is shown only once and is not stored. Send it to the customer separately from the app address. For a hosted app, set the same value as ACTACERT_API_KEY in the Render service. Create or publish the Customer app again for the new key to take effect.</p>`;$('customerCopyKey').onclick=()=>navigator.clipboard?.writeText(data.key).then(()=>status('Access key copied.'));}
     else status('Access key set for '+selected.company+'. Create or publish the Customer app again for it to take effect.');
    }catch(e){status(e.message,true);}
   };
@@ -225,7 +242,7 @@
   if(selected?.id!==id)return;
   const s=u.summary,collector=u.collector.configured?'New Customer apps send usage to the MX Aero usage collector.':'The usage collector is not set up yet: Customer apps record usage in their own log only. Set it up with Usage Tracking Setup (button at the top of this tab) and Usage collector settings below.';
   host.innerHTML=`<p class="repo-muted">${esc(collector)} ${u.total} event${u.total===1?'':'s'} recorded.</p>
-   <div class="customer-access-row"><button type="button" class="secondary" id="customerUsageSync" ${u.collector.sync?'':'disabled title="Set ISAF_USAGE_ENDPOINT and ISAF_USAGE_COLLECTOR_KEY first"'}>Sync usage from collector</button><button type="button" class="secondary" id="customerUsageImport">Import usage report…</button><input type="file" id="customerUsageFile" accept=".jsonl,.json,.txt" hidden><button type="button" class="secondary" id="customerUsageCsv" ${u.total?'':'disabled'}>Export (CSV for Excel)</button></div>
+   <div class="customer-access-row"><button type="button" class="secondary" id="customerUsageSync" ${u.collector.sync?'':'disabled title="Set ACTACERT_USAGE_ENDPOINT and ACTACERT_USAGE_COLLECTOR_KEY first"'}>Sync usage from collector</button><button type="button" class="secondary" id="customerUsageImport">Import usage report…</button><input type="file" id="customerUsageFile" accept=".jsonl,.json,.txt" hidden><button type="button" class="secondary" id="customerUsageCsv" ${u.total?'':'disabled'}>Export (CSV for Excel)</button></div>
    <details class="customer-usage-settings" id="customerUsageSettings"><summary>Usage collector settings (all customers)</summary><div id="customerUsageSettingsBody"><p class="repo-muted">Loading…</p></div></details>
    <h4>Programs</h4>${s.programs.length?`<table class="customer-table"><thead><tr><th>Program</th><th>Prefix</th><th>Type</th><th>First used</th><th>Last used</th><th>Builds</th><th>Documents</th><th>Phases</th><th>Users</th></tr></thead><tbody>${s.programs.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.doc_prefix)}</td><td>${esc(p.type)}</td><td>${esc(day(p.first))}</td><td>${esc(day(p.last))}</td><td>${p.builds}</td><td>${p.documents}</td><td>${esc(phases(p.phases))}</td><td>${esc(p.users.join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p class="repo-muted">No builds recorded yet.</p>'}
    <h4>Users</h4>${s.users.length?`<table class="customer-table"><thead><tr><th>User</th><th>First seen</th><th>Last active</th><th>App opened</th><th>Builds</th><th>Programs</th></tr></thead><tbody>${s.users.map(x=>`<tr><td>${esc(x.user)}</td><td>${esc(day(x.first))}</td><td>${esc(day(x.last))}</td><td>${x.opens}</td><td>${x.builds}</td><td>${esc(x.programs.join(', '))}</td></tr>`).join('')}</tbody></table>`:'<p class="repo-muted">No activity recorded yet.</p>'}
@@ -235,7 +252,7 @@
   $('customerUsageSync').onclick=async()=>{try{const r=await api('/api/admin/usage/sync',{method:'POST'});status(`Usage synced: ${r.added} new event${r.added===1?'':'s'}.`);loadUsage();}catch(e){status(e.message,true);}};
   $('customerUsageImport').onclick=()=>$('customerUsageFile').click();
   $('customerUsageFile').onchange=async e=>{const f=e.target.files?.[0];e.target.value='';if(!f)return;try{const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/usage/import',{method:'POST',headers:{...authHeaders(),'Content-Type':'text/plain'},body:await f.text()});const d=await r.json();if(!r.ok)throw Error(d.error||'Import failed.');status(`Usage report imported: ${d.added} new event${d.added===1?'':'s'}${d.skipped?`, ${d.skipped} already recorded or not valid`:''}${d.otherLicence?` (${d.otherLicence} belong to another license and were not imported)`:''}.`);loadUsage();}catch(err){status(err.message,true);}};
-  $('customerUsageCsv').onclick=async()=>{try{const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/usage.csv',{headers:authHeaders()});if(!r.ok)throw Error('Export failed.');const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'ISAF_Usage.csv',url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){status(e.message,true);}};
+  $('customerUsageCsv').onclick=async()=>{try{const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/usage.csv',{headers:authHeaders()});if(!r.ok)throw Error('Export failed.');const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'ActaCert_Usage.csv',url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}catch(e){status(e.message,true);}};
  }
  // Usage collector settings: the collector address, secret and key, saved on this computer (ISAF_Usage_Settings.json
  // in the Admin data folder). Generated values are shown once so they can be copied into Render.
@@ -247,12 +264,12 @@
    <label>Collector address<input type="url" id="usageSetEndpoint" placeholder="https://isaf-usage.onrender.com" value="${esc(st.endpoint)}"></label>
    <div class="customer-access-row"><span><b>Collector secret</b> <span class="repo-muted">${st.secretSet?'Set.':'Not set.'}</span></span><button type="button" class="secondary" id="usageGenSecret">Generate new secret</button></div>
    <div class="customer-access-row"><span><b>Collector key</b> <span class="repo-muted">${st.keySet?'Set.':'Not set.'}</span></span><button type="button" class="secondary" id="usageGenKey">Generate new key</button></div>
-   <div class="customer-access-row"><span><b>Collector site access key</b> <span class="repo-muted">For ISAF_API_KEY on the collector (locks its web pages). Not saved here.</span></span><button type="button" class="secondary" id="usageGenSite">Generate</button></div>
+   <div class="customer-access-row"><span><b>Collector site access key</b> <span class="repo-muted">For ACTACERT_API_KEY on the collector (locks its web pages). Not saved here.</span></span><button type="button" class="secondary" id="usageGenSite">Generate</button></div>
    <div id="usageGenerated"></div>
    <div class="customer-access-row"><button type="button" id="usageSettingsSave">Save collector settings</button><span class="repo-muted" id="usageSettingsStatus" role="status"></span></div>
    <p class="repo-muted">Saved on this computer in ${esc(st.file)}, outside the repository.</p>`;
   const pending={};
-  const shown={};const show=()=>{$('usageGenerated').innerHTML=Object.entries({...pending,...shown}).map(([k,v])=>`<p><b>${k==='secret'?'ISAF_USAGE_COLLECTOR_SECRET':k==='key'?'ISAF_USAGE_COLLECTOR_KEY':'ISAF_API_KEY'}:</b> <code>${esc(v)}</code> <button type="button" class="secondary" data-copy="${esc(v)}">Copy</button></p>`).join('')+(Object.keys({...pending,...shown}).length?'<p class="repo-muted">Copy each value into the collector\'s Environment on Render now, then click Save collector settings. They are not shown again. A new secret changes every app\'s token: publish or create the Customer apps again afterwards.</p>':'');};
+  const shown={};const show=()=>{$('usageGenerated').innerHTML=Object.entries({...pending,...shown}).map(([k,v])=>`<p><b>${k==='secret'?'ACTACERT_USAGE_COLLECTOR_SECRET':k==='key'?'ACTACERT_USAGE_COLLECTOR_KEY':'ACTACERT_API_KEY'}:</b> <code>${esc(v)}</code> <button type="button" class="secondary" data-copy="${esc(v)}">Copy</button></p>`).join('')+(Object.keys({...pending,...shown}).length?'<p class="repo-muted">Copy each value into the collector\'s Environment on Render now, then click Save collector settings. They are not shown again. A new secret changes every app\'s token: publish or create the Customer apps again afterwards.</p>':'');};
   $('usageGenerated').addEventListener('click',e=>{const b=e.target.closest('[data-copy]');if(b)navigator.clipboard?.writeText(b.dataset.copy).then(()=>status('Copied.'));});
   $('usageGenSecret').onclick=()=>{if(st.secretSet&&!confirm('Generate a new collector secret? Customer apps keep sending with the old one until they are published or created again.'))return;pending.secret=randomSecret();show();};
   $('usageGenKey').onclick=()=>{pending.key=randomSecret();show();};
@@ -313,7 +330,7 @@
    await saveDraftQuietly();
    const response=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/create-app'+watermarkQuery(),{method:'POST',headers:authHeaders()});
    if(!response.ok){const data=await response.json().catch(()=>({}));throw Error((data.error||'Could not create the Customer app.')+(data.detail?' '+data.detail.slice(-300):''));}
-   const name=(/filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition')||'')||[])[1]||'ISAF_Customer_Edition.zip';
+   const name=(/filename="?([^";]+)"?/.exec(response.headers.get('Content-Disposition')||'')||[])[1]||'ActaCert_Customer_Edition.zip';
    const url=URL.createObjectURL(await response.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
    const warn=decodeURIComponent(response.headers.get('X-ISAF-Register-Warning')||'');
    status('Created and downloaded '+name+'. Recorded in '+selected.company+"'s history and the delivery register."+warn,!!warn);await load(selected);
@@ -332,7 +349,7 @@
   if(shared){
    const site=String(draft?.hosted_url||selected.hosted_url||'').trim();
    const lines=[
-    `${selected.company} has no GitHub repository set, so ISAF cannot publish to an app of its own.`,
+    `${selected.company} has no GitHub repository set, so ActaCert cannot publish to an app of its own.`,
     '',
     'TO PUBLISH THIS CUSTOMER\u2019S OWN APP (what you almost certainly want):',
     'Choose Cancel, then fill in Deployment \u2192 \u201cGitHub repository for this customer\u2019s hosted app\u201d',
@@ -415,11 +432,11 @@
    catch(e){$('updStatus').textContent=e.message;status(e.message,true);}};
   const fill=r=>{$('updVersion').value=r.version;$('updDate').value=r.date;$('updGrace').value=r.grace_days||14;$('updDownload').value=r.download||'';$('updNotes').value=r.notes_url||'';$('updSummary').value=r.summary||'';$('updCritical').checked=!!r.critical;$('updOffered').checked=r.offered!==false;};
   body.querySelectorAll('[data-update-edit]').forEach(b=>b.onclick=()=>{const r=st.releases.find(x=>x.version===b.dataset.updateEdit);if(r)fill(r);});
-  body.querySelectorAll('[data-update-remove]').forEach(b=>b.onclick=async()=>{if(!confirm(`Remove ISAF ${b.dataset.updateRemove} from the list offered to customers?`))return;try{await api('/api/admin/updates/'+encodeURIComponent(b.dataset.updateRemove),{method:'DELETE'});status('Release removed. Publish to the update service to apply it.');renderUpdates();}catch(e){status(e.message,true);}});
+  body.querySelectorAll('[data-update-remove]').forEach(b=>b.onclick=async()=>{if(!confirm(`Remove ActaCert ${b.dataset.updateRemove} from the list offered to customers?`))return;try{await api('/api/admin/updates/'+encodeURIComponent(b.dataset.updateRemove),{method:'DELETE'});status('Release removed. Publish to the update service to apply it.');renderUpdates();}catch(e){status(e.message,true);}});
   $('updSave').onclick=async()=>{
    const release={version:$('updVersion').value.trim(),date:$('updDate').value,critical:$('updCritical').checked,grace_days:Number($('updGrace').value||14),summary:$('updSummary').value.trim(),download:$('updDownload').value.trim(),notes_url:$('updNotes').value.trim(),offered:$('updOffered').checked};
-   if(release.critical&&!confirm(`Mark ISAF ${release.version||'(no version)'} as a Critical Update? Customers cannot dismiss it, and their apps stop building ${release.grace_days} day${release.grace_days===1?'':'s'} after ${release.date} until it is installed.`))return;
-   try{await api('/api/admin/updates',{method:'PUT',body:JSON.stringify({release,contact:$('updContact').value.trim()})});$('updStatus').textContent='Saved.';status(`ISAF ${release.version} recorded. Click Publish to update service so Customer apps can see it.`);renderUpdates();}
+   if(release.critical&&!confirm(`Mark ActaCert ${release.version||'(no version)'} as a Critical Update? Customers cannot dismiss it, and their apps stop building ${release.grace_days} day${release.grace_days===1?'':'s'} after ${release.date} until it is installed.`))return;
+   try{await api('/api/admin/updates',{method:'PUT',body:JSON.stringify({release,contact:$('updContact').value.trim()})});$('updStatus').textContent='Saved.';status(`ActaCert ${release.version} recorded. Click Publish to update service so Customer apps can see it.`);renderUpdates();}
    catch(e){$('updStatus').textContent=e.message;status(e.message,true);}};
   $('updPublish').onclick=async()=>{try{const r=await api('/api/admin/updates/publish',{method:'POST'});$('updStatus').textContent='Published.';status(`Published ${r.published} release${r.published===1?'':'s'} to ${r.endpoint}. Customer apps see it within six hours, or at once when a user chooses Check for Updates.`);}catch(e){$('updStatus').textContent=e.message;status(e.message,true);}};
  }
@@ -442,6 +459,6 @@
  window.customersUI={refresh:()=>loaded?renderList():load()};
  document.addEventListener('DOMContentLoaded',()=>{});
  $('customerNew').onclick=()=>{selected=blank();renderList();renderForm();status('');};
- $('customerExport').onclick=async()=>{if(!selected||selected.id==='new')return;try{await saveDraftQuietly();const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/record.xlsx',{headers:authHeaders()});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Could not export the record.');}const name=(/filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition')||'')||[])[1]||'ISAF_Customer_Record.xlsx';const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Exported '+name+'.');}catch(e){status(e.message,true);}};
+ $('customerExport').onclick=async()=>{if(!selected||selected.id==='new')return;try{await saveDraftQuietly();const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/record.xlsx',{headers:authHeaders()});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Could not export the record.');}const name=(/filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition')||'')||[])[1]||'ActaCert_Customer_Record.xlsx';const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Exported '+name+'.');}catch(e){status(e.message,true);}};
  $('customerSave').onclick=save;$('customerDelete').onclick=remove;$('customerCreateApp').onclick=createApp;$('customerPublishApp').onclick=publishApp;$('customerPublishAll').onclick=publishAll;$('customerOpenApp').onclick=()=>{const url=hostedUrl();if(/^https?:\/\//i.test(url))window.open(url,'_blank','noopener');};
 })();

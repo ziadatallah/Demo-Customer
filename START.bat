@@ -1,15 +1,15 @@
 @echo off
 findstr /C:"edition" "%~dp0EDITION.json" | findstr /C:"demo" >nul 2>&1
 if not errorlevel 1 (
-    title Demo ISAF
+    title Demo ActaCert
     echo.
-    echo   Demo ISAF v6.0.7
+    echo   Demo ActaCert v6.0.13
     echo   SOI 1 Demonstration App
     echo.
 ) else (
-    title ISAF (Integrated Standards Assurance Framework)
+    title ActaCert
     echo.
-    echo   ISAF (Integrated Standards Assurance Framework) v6.0.7
+    echo   ActaCert v6.0.13
     echo   Certification Document Generation Engine
     echo.
 )
@@ -26,6 +26,20 @@ if %errorlevel% neq 0 (
 )
 
 for /f "tokens=*" %%i in ('node -v') do echo   Node.js %%i
+
+rem Python 3 with openpyxl saves configuration workbooks and imports requirements (builds work without it).
+python -c "import openpyxl" >nul 2>&1
+if %errorlevel% neq 0 (
+    echo.
+    echo   ! Python 3 with openpyxl was not found. Builds work, but saving the configuration
+    echo     and importing requirements will fail until you install them:
+    echo       Python 3 from https://www.python.org ^(tick "Add python.exe to PATH"^), then:
+    echo       python -m pip install openpyxl==3.1.5
+    echo     Details: INSTALL.txt in this folder.
+    echo.
+) else (
+    for /f "tokens=*" %%i in ('python -c "import openpyxl;print(openpyxl.__version__)"') do echo   Python with openpyxl %%i
+)
 
 if not exist "node_modules" (
     echo.

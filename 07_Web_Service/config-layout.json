@@ -126,16 +126,8 @@
     ],
     [
       35,
-      "Branding",
+      "Company Logo",
       [
-        [
-          36,
-          "brand_color_primary"
-        ],
-        [
-          37,
-          "brand_color_accent"
-        ],
         [
           38,
           "logo_path"
@@ -255,8 +247,6 @@
     "target_soi2_date": "C25",
     "target_soi3_date": "C26",
     "target_soi4_date": "C27",
-    "brand_color_primary": "C30",
-    "brand_color_accent": "C31",
     "logo_path": "C32",
     "do160_in_scope": "C33",
     "do160_revision": "C34",

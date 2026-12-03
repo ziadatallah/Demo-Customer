@@ -22,7 +22,7 @@ def supplier_headers(wb):
     for f in SCHEMA['suppliers']:
         key=f['key'];col=SUPPLIER_EXTRA[key];cell=ws[col+'4']
         cell.value=f['label'];cell.font=Font(name='Arial',size=11,bold=True,color='FFFFFF');cell.fill=PatternFill('solid',fgColor='1F3A5F');cell.alignment=Alignment(wrap_text=True,vertical='center')
-        cell.comment=Comment(f['help'],'ISAF');ws[col+'5']='suppliers.'+key;ws.column_dimensions[col].width=32 if key!='outside_us_percent' else 24
+        cell.comment=Comment(f['help'],'ActaCert');ws[col+'5']='suppliers.'+key;ws.column_dimensions[col].width=32 if key!='outside_us_percent' else 24
         for r in range(6,51):
             c=ws[f'{col}{r}'];c.font=Font(name='Arial',size=11);c.fill=PatternFill('solid',fgColor='E2EFD9');c.alignment=Alignment(wrap_text=True,vertical='center')
     ws.row_dimensions[4].height=max(ws.row_dimensions[4].height or 0,34)
@@ -63,7 +63,7 @@ def save_intake(wb,values):
         for c,value in enumerate(vals,1):text_cell(ws.cell(r,c),value)
         helptext=f['help']
         if f.get('optionLabels'):helptext+='\n\n'+'\n'.join(k+': '+label for k,label in f['optionLabels'].items())
-        ws.cell(r,3).comment=Comment(helptext,'ISAF')
+        ws.cell(r,3).comment=Comment(helptext,'ActaCert')
         if f.get('options'):
             dv=DataValidation(type='list',formula1='"'+','.join(f['options'])+'"',allow_blank=True);ws.add_data_validation(dv);dv.add('C'+str(r))
         ws.row_dimensions[r].height=max(42,14*(max((len(str(v))+48)//49,(len(f['help'])+64)//65)+1))
@@ -141,8 +141,8 @@ def blank_workbook(kind):
     for key in ['approval_path','software_scope','hardware_scope','supplier_scope']:unknown('intake.'+key)
     ws=wb['1. Program']
     for row in ws:
-        if row[1].value in ['program.type','program.doc_revision','program.do160_revision','program.brand_color_primary','program.brand_color_accent']:
-            row[2].value={'program.type':kind,'program.doc_revision':'A','program.do160_revision':'G','program.brand_color_primary':'Navy','program.brand_color_accent':'Light Blue'}[row[1].value]
+        if row[1].value in ['program.type','program.doc_revision','program.do160_revision']:
+            row[2].value={'program.type':kind,'program.doc_revision':'A','program.do160_revision':'G'}[row[1].value]
     save_intake(wb,{k:('No' if k=='separate_cdp' else '') for k in INTAKE_FIELDS});supplier_headers(wb)
     from engineering_workbook import ensure_engineering
     ensure_engineering(wb)

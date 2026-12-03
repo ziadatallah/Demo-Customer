@@ -10,7 +10,7 @@
  * the current configuration and templates, and returns the customer's document with:
  *  - every tagged value the customer has not changed replaced by the new value;
  *  - every tagged value the customer typed over kept as typed. When the configuration value also changed,
- *    the value is flagged with a Word comment ("ISAF refresh") and listed in the report. Earlier refresh
+ *    the value is flagged with a Word comment ("Configuration update") and listed in the report. Earlier refresh
  *    comments stay until the customer deletes them; a value kept again with an unchanged configuration is
  *    not flagged again;
  *  - the stored values and identity updated to the fresh document's, so the next refresh compares against
@@ -32,7 +32,7 @@ const VAR_PREFIX = 'ISAF_V_';
 const FORMAT_VAR = 'ISAF_VALUES_FORMAT';
 const IDENTITY_VAR = 'ISAF_DOC_IDENTITY';
 const FINGERPRINT_VAR = 'ISAF_DOC_FINGERPRINT';
-const COMMENT_AUTHOR = 'ISAF refresh';
+const COMMENT_AUTHOR = 'Configuration update';
 const PARTS = /^word\/(document|header\d*|footer\d*|footnotes|endnotes)\.xml$/;
 // Generated blocks: block-level controls the engine writes (stored as "#block:<tag>", see value_tags.js).
 const BLOCK_TAGS = ['ISAF.DocumentReferences'];
@@ -325,8 +325,8 @@ export function refreshDocx(edited, fresh, { comments = true, date = new Date().
   const editedSettings = zip.file('word/settings.xml')?.asText() || '';
   const freshSettings = freshZip.file('word/settings.xml')?.asText() || '';
   const before = readVars(editedSettings), after = readVars(freshSettings);
-  if (before.format !== '1') throw new Error('This document was not generated with ISAF value tags (ISAF 5.3.26 or later), so its values cannot be refreshed.');
-  if (after.format !== '1') throw new Error('The newly generated document has no ISAF value tags.');
+  if (before.format !== '1') throw new Error('This document was not generated with value tags (version 5.3.26 or later), so its values cannot be refreshed.');
+  if (after.format !== '1') throw new Error('The newly generated document has no value tags.');
   const oldValues = before.values, newValues = after.values;
   const report = { identity: after.identity, previousIdentity: before.identity, updated: 0, unchanged: 0, kept: [], conflicts: [], filled: [], removed: [], notInDocument: [] };
   const seen = new Set(), flagged = [];
@@ -418,9 +418,9 @@ export function refreshDocx(edited, fresh, { comments = true, date = new Date().
     for (const c of flagged) {
       const was = c.previous === null ? 'was not recorded' : `was "${c.previous}"`;
       const text = c.block
-        ? 'ISAF refresh: the configuration changes this generated section (for example document numbers or revisions), but you edited it, so your version was kept. Compare it with a new template draft and update it if needed, then delete this comment.'
-        : `ISAF refresh: the configuration value for this field is now "${c.generated}" (it ${was}). Your text was kept. Update it if needed, then delete this comment.`;
-      added.push(`<w:comment w:id="${c.id}" w:author="${COMMENT_AUTHOR}" w:date="${date}" w:initials="ISAF"><w:p><w:r><w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r></w:p></w:comment>`);
+        ? 'Configuration update: the configuration changes this section (for example document numbers or revisions), but you edited it, so your version was kept. Compare it with a fresh draft and update it if needed, then delete this comment.'
+        : `Configuration update: the configuration value for this field is now "${c.generated}" (it ${was}). Your text was kept. Update it if needed, then delete this comment.`;
+      added.push(`<w:comment w:id="${c.id}" w:author="${COMMENT_AUTHOR}" w:date="${date}" w:initials="CU"><w:p><w:r><w:t xml:space="preserve">${xmlEsc(text)}</w:t></w:r></w:p></w:comment>`);
     }
     commentsXml = commentsXml.replace(/<\/w:comments>\s*$/, `${added.join('')}</w:comments>`);
     zip.file('word/comments.xml', commentsXml);
@@ -456,7 +456,7 @@ export function matchPrevious(previous, artifacts) {
   for (const file of previous || []) {
     try {
       const info = inspectDocx(file.bytes);
-      if (!info.tagged || !info.identity?.doc) { unmatched.push({ name: file.name, reason: 'No ISAF value tags (generated before ISAF 5.3.26, or not an ISAF document).' }); continue; }
+      if (!info.tagged || !info.identity?.doc) { unmatched.push({ name: file.name, reason: 'No value tags (made before version 5.3.26, or not an ActaCert document).' }); continue; }
       pool.push({ ...file, identity: info.identity });
     } catch (e) { unmatched.push({ name: file.name, reason: e.message || 'Could not be read as a Word document.' }); }
   }
@@ -486,13 +486,13 @@ const short = (s, n = 70) => { const t = String(s ?? '').replace(/\s+/g, ' '); r
  * entries: [{ pn, name, how, label, candidate, reused, summary: { updated, kept, flagged, notPlaced }, flagged: [{ key, text, generated }], notPlaced: [key] }].
  */
 export function refreshReportText(entries, unmatched = []) {
-  const lines = ['ISAF document refresh report', '', 'Your edited documents were refreshed with the current configuration. Values you had not changed were', 'updated. Values you had changed were kept; where the configuration value also changed, the value is', 'flagged with a Word comment from "ISAF refresh" and listed below. Other text in the body is not changed;', 'headers and footers are taken from the current template. Documents you had not edited are replaced', 'with the newly generated document.', ''];
+  const lines = ['ActaCert document refresh report', '', 'Your edited documents were refreshed with the current configuration. Values you had not changed were', 'updated. Values you had changed were kept; where the configuration value also changed, the value is', 'flagged with a Word comment from "Configuration update" and listed below. Other text in the body is not changed;', 'headers and footers are taken from the current template. Documents you had not edited are replaced', 'with the newly generated document.', ''];
   for (const e of entries) {
     const s = e.summary || {};
     lines.push(`${e.pn}  ${e.label ? 'Rev ' + e.label + '  ' : ''}(from ${e.name}${e.how ? ', matched by ' + e.how : ''})`);
     if (e.reused) lines.push('  Already refreshed from this document with this configuration; the earlier refreshed version is used.');
     if (e.candidate) lines.push('  Saved for review (Pending review): accept or reject it in Program Documents.');
-    if (s.replaced) { lines.push('  Not edited since ISAF generated it: replaced with the newly generated document.', ''); continue; }
+    if (s.replaced) { lines.push('  Not edited since it was generated: replaced with the newly generated document.', ''); continue; }
     lines.push(`  ${s.updated || 0} values updated, ${s.kept || 0} of your changes kept, ${s.flagged || 0} flagged.${s.headersFooters ? ' Header and footer taken from the current template.' : ''}`);
     for (const c of e.flagged || []) lines.push(`  FLAGGED ${c.key}: your text "${short(c.text)}"; configuration now "${short(c.generated)}"`);
     if (s.notPlaced) lines.push(`  ${s.notPlaced} new values have no place in your document (for example rows for a new item). Compare with a new template draft: ${(e.notPlaced || []).join(', ')}${s.notPlaced > (e.notPlaced || []).length ? ', …' : ''}`);

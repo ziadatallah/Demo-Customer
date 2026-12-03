@@ -7,7 +7,7 @@
  *    counts, app version and hosting. Only metadata: never workbook or document contents.
  *  - Each event is appended to a monthly ledger (usage-YYYY-MM.jsonl). Installed apps keep it in
  *    07_Web_Service/usage (or ISAF_USAGE_DIR); hosted sites keep it in a temporary folder, so the collector is
- *    their record. A "[ISAF usage]" line is also written to the server log.
+ *    their record. A "[ActaCert usage]" line is also written to the server log.
  *  - When EDITION.json has usage {endpoint, token}, events are sent to the MX Aero usage collector. Unsent events
  *    wait in outbox.jsonl and are resent with the next event and every 10 minutes.
  *  - The customer can download the ledger (usage report) from the Administration tab for an offline install.
@@ -88,7 +88,7 @@ export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version
         const rest = readLines(outbox).filter(e => !sentIds.has(e.id));
         fs.writeFileSync(outbox, rest.map(e => JSON.stringify(e)).join("\n") + (rest.length ? "\n" : ""));
         return { sent: sentIds.size };
-      } catch (error) { log(`[ISAF usage] not sent yet (${error.message}); will retry.`); return { sent: 0, error: error.message }; }
+      } catch (error) { log(`[ActaCert usage] not sent yet (${error.message}); will retry.`); return { sent: 0, error: error.message }; }
     })().finally(() => { flushing = null; });
     return flushing;
   }
@@ -109,8 +109,8 @@ export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version
       ensureDir();
       fs.appendFileSync(monthFile(dir), JSON.stringify(event) + "\n");
       if (collector) fs.appendFileSync(outbox, JSON.stringify(event) + "\n");
-    } catch (error) { log(`[ISAF usage] could not write the usage log: ${error.message}`); }
-    log(`[ISAF usage] ${event.time.replace("T", " ").slice(0, 19)} UTC | ${event.event} | ${event.company} | user: ${event.user || "-"}${event.account ? ` | account: ${event.account.name} (${event.account.username}) | seats: ${event.seats.used}/${event.seats.total}` : ` | program: ${event.program.name || "-"}`}${event.phases.length ? " | phases: " + event.phases.join(",") : ""}${event.event === "build" ? ` | documents: ${event.documents}` : ""}`);
+    } catch (error) { log(`[ActaCert usage] could not write the usage log: ${error.message}`); }
+    log(`[ActaCert usage] ${event.time.replace("T", " ").slice(0, 19)} UTC | ${event.event} | ${event.company} | user: ${event.user || "-"}${event.account ? ` | account: ${event.account.name} (${event.account.username}) | seats: ${event.seats.used}/${event.seats.total}` : ` | program: ${event.program.name || "-"}`}${event.phases.length ? " | phases: " + event.phases.join(",") : ""}${event.event === "build" ? ` | documents: ${event.documents}` : ""}`);
     if (collector) flush();
     return event;
   }

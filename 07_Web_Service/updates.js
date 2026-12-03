@@ -1,5 +1,5 @@
 /**
- * App updates (v5.3.29): telling a Customer app that a newer ISAF version exists, and letting each user
+ * App updates (v5.3.29): telling a Customer app that a newer ActaCert version exists, and letting each user
  * accept it, postpone it or skip it — except for a Critical Update, which must be installed.
  *
  * MX Aero side (Admin app, createReleaseRegister):
@@ -153,7 +153,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
       choices: raw.choices && typeof raw.choices === "object" ? raw.choices : {},
     };
   };
-  const put = next => { try { writeJson(file, next); } catch (error) { log(`[ISAF updates] could not save the update state (${error.message}).`); } return next; };
+  const put = next => { try { writeJson(file, next); } catch (error) { log(`[ActaCert updates] could not save the update state (${error.message}).`); } return next; };
 
   /** Ask the collector. Keeps the cached answer when it cannot be reached. */
   async function check({ force = false } = {}) {
@@ -172,7 +172,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
         if (update && !first_seen[update.version]) first_seen[update.version] = new Date(now()).toISOString();
         return put({ ...before, update, contact: text(body?.contact, 200), checked_at: new Date(now()).toISOString(), reachable: true, first_seen });
       } catch (error) {
-        log(`[ISAF updates] no answer from the update service (${error.message}); the last answer is kept.`);
+        log(`[ActaCert updates] no answer from the update service (${error.message}); the last answer is kept.`);
         return put({ ...before, reachable: false });
       }
     })().finally(() => { checking = null; });
@@ -221,7 +221,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
     if (!s.blocked) return "";
     const where = s.download ? ` Download it from ${s.download}.` : "";
     const who = s.contact ? ` For help, contact ${s.contact}.` : "";
-    return `This ISAF app must be updated before it can build again. ISAF ${s.available} is a critical update and the period for installing it ended on ${s.due.slice(0, 10)}.${where}${who} Reading the configuration, Config Data and Documents still work.`;
+    return `This ActaCert app must be updated before it can build again. ActaCert ${s.available} is a critical update and the period for installing it ended on ${s.due.slice(0, 10)}.${where}${who} Reading the configuration, Config Data and Documents still work.`;
   }
 
   return { enabled, dir, file, current, check, status, choose, buildBlockedMessage, state };

@@ -140,7 +140,7 @@ export class PostgresRepositoryStore {
 
   async archiveQualificationProgram(programId, expectedName) {
     requireUuid(programId, "Program ID");
-    if (!String(expectedName || "").startsWith("ISAF Storage Qualification ")) {
+    if (!String(expectedName || "").startsWith("ActaCert Storage Qualification ")) {
       throw new RepositoryError("Qualification archive requires the generated qualification program name.", 400);
     }
     return this.metadata.withTenant(this.organizationId, async client => {

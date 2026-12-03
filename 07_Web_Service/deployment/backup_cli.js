@@ -1,3 +1,4 @@
+import "../env_aliases.js";
 import {execFileSync} from "node:child_process";import fs from "node:fs";import path from "node:path";import {createBackup,restoreBackup,verifyBackup} from "./backup.js";import {environmentIdentity} from "./environment.js";
 const [action,folderArg]=process.argv.slice(2),folder=path.resolve(folderArg||"");if(!["create","verify","restore"].includes(action)||!folderArg)throw Error("Usage: node backup_cli.js create|verify|restore <folder>");
 const env=process.env,identity=environmentIdentity(env),s3=`s3://${env.ISAF_S3_BUCKET}/${String(env.ISAF_S3_PREFIX||"isaf/objects").replace(/^\/+|\/+$/g,"")}`;

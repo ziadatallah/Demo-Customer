@@ -1,7 +1,7 @@
 /**
  * Siemens Polarion requirements import — v5.3.29.
  *
- * Reads work items and their links out of Polarion so the Import tab can review them and put them into ISAF
+ * Reads work items and their links out of Polarion so the Import tab can review them and put them into ActaCert
  * documents. Read-only: nothing is written back to Polarion.
  *
  * Like the Jama import (jama.js), what it produces is the same shape as a requirements file read by
@@ -13,14 +13,14 @@
  *  - Base address <polarion site>/polarion/rest/v1. Polarion is normally hosted by the customer.
  *  - Sign-in: a personal access token, sent as "Authorization: Bearer <token>". The person creates it in
  *    Polarion (My Account → Personal Access Tokens); it expires, so it has to be renewed. Polarion also
- *    accepts JWT and Teamcenter tokens, which ISAF does not use.
+ *    accepts JWT and Teamcenter tokens, which ActaCert does not use.
  *  - JSON:API: answers carry data[] with {type, id, attributes, relationships}, optional included[], and
  *    meta.totalCount. Paging is page[size] and page[number] (page numbers start at 1; the default size is 100
  *    and a site can cap it). Fields are chosen with fields[workitems]=..., and work items are filtered with
  *    Polarion's own query syntax, as in query=type:systemRequirement.
  *  - GET /projects, GET /projects/{projectId}/workitems, and the links of one work item at
  *    GET /projects/{projectId}/workitems/{workItemId}/linkedworkitems. A link resource's id carries the whole
- *    link: project/WI-1/role/targetProject/WI-2. ISAF first asks for the links alongside the list
+ *    link: project/WI-1/role/targetProject/WI-2. ActaCert first asks for the links alongside the list
  *    (include=linkedWorkItems), and only if a site does not answer that way does it ask per work item.
  */
 import { htmlToText } from "./jama.js";
@@ -73,11 +73,11 @@ export function createPolarionClient({ baseUrl, auth = {}, fetchImpl = globalThi
       try {
         response = await fetchImpl(url, { headers: { Accept: "application/json", Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       } catch (error) {
-        if (attempt < RETRY_WAITS.length) { log(`[ISAF Polarion] ${route}: ${error.message}; waiting ${RETRY_WAITS[attempt] / 1000}s`); await sleep(RETRY_WAITS[attempt]); continue; }
-        throw fail(`ISAF could not reach Polarion at ${origin} (${error.message}). A Polarion inside the company network is only reachable from a server on that network.`, 504);
+        if (attempt < RETRY_WAITS.length) { log(`[ActaCert Polarion] ${route}: ${error.message}; waiting ${RETRY_WAITS[attempt] / 1000}s`); await sleep(RETRY_WAITS[attempt]); continue; }
+        throw fail(`ActaCert could not reach Polarion at ${origin} (${error.message}). A Polarion inside the company network is only reachable from a server on that network.`, 504);
       }
       if ((response.status === 429 || response.status >= 500) && attempt < RETRY_WAITS.length) {
-        log(`[ISAF Polarion] ${route}: Polarion answered ${response.status}; waiting ${RETRY_WAITS[attempt] / 1000}s`);
+        log(`[ActaCert Polarion] ${route}: Polarion answered ${response.status}; waiting ${RETRY_WAITS[attempt] / 1000}s`);
         await sleep(RETRY_WAITS[attempt]);
         continue;
       }
@@ -157,7 +157,7 @@ export function createPolarionClient({ baseUrl, auth = {}, fetchImpl = globalThi
     },
 
     /**
-     * Polarion has no list of the work item types a project uses, so ISAF reads a sample of the project and
+     * Polarion has no list of the work item types a project uses, so ActaCert reads a sample of the project and
      * reports the types it finds, with how many of each. The pull then asks for whole types by query.
      */
     async itemTypes(projectId) {
@@ -230,7 +230,7 @@ export function createPolarionClient({ baseUrl, auth = {}, fetchImpl = globalThi
               if (index % 25 === 0) onProgress({ stage: "links", read: index + 2, of: every.length });
             }
           }
-        } catch (error) { log(`[ISAF Polarion] links not read (${error.message}); the import continues without them`); }
+        } catch (error) { log(`[ActaCert Polarion] links not read (${error.message}); the import continues without them`); }
       }
 
       // The link id carries both ends and the role, so no further request is needed to build the trace.

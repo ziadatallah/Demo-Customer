@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import "../env_aliases.js";
 import {createPostgresPool, migratePostgres} from "./postgres.js";
 
 let pool;

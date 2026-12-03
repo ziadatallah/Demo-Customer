@@ -31,7 +31,7 @@ export function accountRoutes({store, enabled, required, setupCode, log = consol
   const signedIn = req => store.session(sessionToken(req));
   const needOwner = req => {
     const me = signedIn(req);
-    if (!me) throw new AccountError("Sign in to ISAF.", 401);
+    if (!me) throw new AccountError("Sign in to ActaCert.", 401);
     if (me.mustChange) throw new AccountError("Change your temporary password first.", 403, {mustChange: true});
     if (me.role !== "owner") throw new AccountError(seats() ? "Only an Admin can manage accounts." : "Only an Owner can manage accounts.", 403);
     return me;
@@ -50,10 +50,10 @@ export function accountRoutes({store, enabled, required, setupCode, log = consol
     if (!seats() && !loopback(req)) {
       const given = String(req.body?.setupCode || "").trim().toUpperCase(), expected = String(setupCode || "");
       const ok = expected && given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
-      if (!ok) throw new AccountError("The setup code is not correct. It is shown in the server log when ISAF starts.", 403);
+      if (!ok) throw new AccountError("The setup code is not correct. It is shown in the server log when ActaCert starts.", 403);
     }
     const {token, account} = store.setup(req.body || {});
-    log(`ISAF accounts: ${seats() ? "Admin" : "Owner"} account "${account.username}" created.`);
+    log(`ActaCert accounts: ${seats() ? "Admin" : "Owner"} account "${account.username}" created.`);
     res.setHeader("Set-Cookie", sessionCookie(token, {secure: secureRequest(req)}));
     res.json({user: account});
   }));
@@ -77,7 +77,7 @@ export function accountRoutes({store, enabled, required, setupCode, log = consol
 
   router.post("/password", run((req, res) => {
     const me = signedIn(req);
-    if (!me) throw new AccountError("Sign in to ISAF.", 401);
+    if (!me) throw new AccountError("Sign in to ActaCert.", 401);
     res.json({user: store.changePassword(me.id, {current: req.body?.current, password: req.body?.password})});
   }));
 

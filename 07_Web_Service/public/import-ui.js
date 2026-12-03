@@ -66,7 +66,7 @@
 
   // A worked example written from the file actually loaded, because an abstract one explains
   // the words without explaining the decision. It names this file's own specifications, their
-  // real counts, what ISAF will do with each, and what goes wrong if the level is set wrongly.
+  // real counts, what ActaCert will do with each, and what goes wrong if the level is set wrongly.
   const PARENT_OF = { hlr: 'a system requirement', llr: 'a high-level requirement', hw: 'a system requirement', test: 'the requirement it verifies' };
   function specExample(f, levels) {
     const entries = Object.entries(f.specLevels || {});
@@ -77,11 +77,11 @@
     const sentence = ([sp, lv]) => {
       const where = lv === 'system' ? 'they describe the unit as a whole, so Item can stay empty'
         : `Item names the ${lv === 'hw' ? 'hardware' : 'software'} item they belong to${sample ? `, for example <code>${esc(sample)}</code>` : ''}`;
-      const checked = PARENT_OF[lv] ? `, and ISAF will expect each one to trace up to ${PARENT_OF[lv]}` : '';
+      const checked = PARENT_OF[lv] ? `, and ActaCert will expect each one to trace up to ${PARENT_OF[lv]}` : '';
       return `“${esc(sp)}” holds ${rows(sp)} requirement${rows(sp) === 1 ? '' : 's'}, so Level is <b>${esc(name(lv))}</b>${checked}; ${where}.`;
     };
     const wrong = entries.find(([, lv]) => lv === 'hlr');
-    const warning = wrong ? ` If you set “${esc(wrong[0])}” to <b>${esc(name('llr'))}</b> instead, ISAF would expect every one of those to trace to a high-level requirement rather than a system one, and nearly all of them would come back as findings — same file, different answer.` : '';
+    const warning = wrong ? ` If you set “${esc(wrong[0])}” to <b>${esc(name('llr'))}</b> instead, ActaCert would expect every one of those to trace to a high-level requirement rather than a system one, and nearly all of them would come back as findings — same file, different answer.` : '';
     return `<b>For this file:</b> ${entries.slice(0, 2).map(sentence).join(' ')}${warning}`;
   }
 
@@ -102,7 +102,7 @@
     }
     return m;
   }
-  // Bookkeeping a DOORS export always carries and ISAF deliberately leaves alone: audit
+  // Bookkeeping a DOORS export always carries and ActaCert deliberately leaves alone: audit
   // metadata and the columns the importer synthesizes itself. Everything else that is filled
   // but unmapped is shown to the user, because an unrecognized column is either something to
   // map or something MX Aero should be told about - never something to swallow silently.
@@ -184,7 +184,7 @@
       .imp-status-Findings{color:#b3261e;font-weight:600}.imp-status-No\\ findings{color:#1e6b34;font-weight:600}.imp-status-Reviewer{color:#5a6b7e;font-weight:600}
     </style>
     <section class="build-section"><span class="build-section-title">Import requirements</span>
-      <p class="hint">Add the requirements files exported from your requirements tool (ReqIF from DOORS, Polarion or Jama) or kept in Excel/CSV: system requirements, software high-level and low-level requirements, hardware requirements and verification cases. ISAF checks them against common requirements-standard rules and the DO-178C review criteria, builds the trace, and prepares the evidence for the review checklist. It eases the manual work; the reviewer performs and signs the review. Files are read and deleted; nothing is kept on the server. <a href="help/connect-requirements-tool.html" target="_blank" rel="noopener">What the file should look like, and connecting a requirements tool</a>.</p>
+      <p class="hint">Add the requirements files exported from your requirements tool (ReqIF from DOORS, Polarion or Jama) or kept in Excel/CSV: system requirements, software high-level and low-level requirements, hardware requirements and verification cases. ActaCert checks them against common requirements-standard rules and the DO-178C review criteria, builds the trace, and prepares the evidence for the review checklist. It eases the manual work; the reviewer performs and signs the review. Files are read and deleted; nothing is kept on the server. <a href="help/connect-requirements-tool.html" target="_blank" rel="noopener">What the file should look like, and connecting a requirements tool</a>.</p>
       <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;"><button type="button" id="impAdd">Add requirements files…</button><input type="file" id="impFile" accept=".reqif,.reqifz,.xml,.xlsx,.xlsm,.csv" multiple hidden><span class="hint" id="impStatus" role="status"></span></div>
       <div id="impTools"></div>
       <div id="impFiles"></div>
@@ -200,7 +200,7 @@
       </div>
       <p class="hint" id="impLinkStatus" role="status"></p>
       ${adminEdition() ? `<details class="imp-card" id="impDocsManual"><summary><b>Documents that were already generated</b></summary>
-        <p class="hint">For documents you already have, when you want to change <b>only</b> the requirements tables in them. A build regenerates the whole document from the current configuration, so everything else in it moves on too; this edits the blocks marked "ISAF import" and leaves the rest of the document exactly as it was issued. It is also the only route for documents that are not in a repository to rebuild into.</p>
+        <p class="hint">For documents you already have, when you want to change <b>only</b> the requirements tables in them. A build regenerates the whole document from the current configuration, so everything else in it moves on too; this edits the blocks marked "ActaCert import" and leaves the rest of the document exactly as it was issued. It is also the only route for documents that are not in a repository to rebuild into.</p>
         <p class="hint" id="impDocsMode" style="margin-top:.55rem;font-weight:600;"></p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
           <button type="button" id="impDocsFolder" class="hidden">Update documents in working folder</button>
@@ -219,7 +219,7 @@
     const caps=window.isafImportCapabilities;
     if(Array.isArray(caps)&&caps.length&&window.isafFileImport!==true){
       $('impAdd').classList.add('hidden');
-      $('impAdd').insertAdjacentHTML('afterend','<p class="hint">Importing requirements from a ReqIF, Excel or CSV file is not part of this ISAF license. MX Aero can add it.</p>');
+      $('impAdd').insertAdjacentHTML('afterend','<p class="hint">Importing requirements from a ReqIF, Excel or CSV file is not part of this ActaCert license. MX Aero can add it.</p>');
     }
     loadTools();
     $('impRun').onclick = run;
@@ -295,7 +295,7 @@
   // Jama Connect and Siemens Polarion are read straight into the list above: each item type (Jama) or work
   // item type (Polarion) becomes one source, with the tool's own field names as its columns and the tool's
   // links as its trace links, so everything below (level, mapping, review, report, Update documents) works
-  // exactly as it does for a file. Read-only: ISAF writes nothing back. The connection is kept by the server
+  // exactly as it does for a file. Read-only: ActaCert writes nothing back. The connection is kept by the server
   // and the secret never comes back to this page. One panel serves every tool, from /api/tools.
   let tools = [], conns = [], connFile = '';
   const tState = {};   // per tool: {connection, projects, project, types, chosen, query}
@@ -334,7 +334,7 @@
     const mode = modeOf(tool, c?.mode);
     const tested = c?.lastTest ? `Last test ${new Date(c.lastTest.at).toLocaleString()}: ${c.lastTest.ok ? `worked, ${c.lastTest.projects} project${c.lastTest.projects === 1 ? '' : 's'} visible` : 'failed'}.` : '';
     body.innerHTML = `<h4 class="imp-tool-heading">${esc(tool.label)}</h4>
-      <p class="hint">ISAF reads the requirements of a ${esc(tool.label)} project through its API, with the credentials your ${esc(tool.label)} administrator provides. It only reads: nothing in ${esc(tool.label)} is changed. A large project takes a few minutes. <a href="help/connect-requirements-tool.html" target="_blank" rel="noopener">What you need, step by step</a>.</p>
+      <p class="hint">ActaCert reads the requirements of a ${esc(tool.label)} project through its API, with the credentials your ${esc(tool.label)} administrator provides. It only reads: nothing in ${esc(tool.label)} is changed. A large project takes a few minutes. <a href="help/connect-requirements-tool.html" target="_blank" rel="noopener">What you need, step by step</a>.</p>
       ${mine.length ? `<div class="imp-map">
         <label>Connection<select data-t="conn" data-tool="${id}">${mine.map(x => `<option value="${esc(x.id)}" ${x.id === s.connection ? 'selected' : ''}>${esc(x.name)}${x.fromEnvironment ? ' (set on the server)' : ''}</option>`).join('')}</select></label>
         <label>Project<select data-t="project" data-tool="${id}">${s.projects.length ? s.projects.map(p => `<option value="${esc(String(p.id))}" ${String(p.id) === String(s.project) ? 'selected' : ''}>${esc(p.name)}${p.key && p.key !== p.name ? ` (${esc(p.key)})` : ''}</option>`).join('') : '<option value="">— load the projects first —</option>'}</select></label>
@@ -347,7 +347,7 @@
          <span class="hint" id="impTool_${id}_status" role="status"></span>
        </div>
        ${s.types.length ? `<div class="imp-map">${s.types.map(t => `<label style="flex-direction:row;align-items:center;gap:.4rem;"><input type="checkbox" value="${esc(String(t.id))}" data-t="type" data-tool="${id}" ${s.chosen.map(String).includes(String(t.id)) ? 'checked' : ''}> ${esc(t.name)} <span class="hint">${esc(t.key && t.key !== t.name ? t.key : '')}${t.seen ? ` ${t.seen} seen` : ''}</span></label>`).join('')}</div>
-       <p class="hint">${esc(tool.groupHelp || '')}${s.types[0]?.sampled ? ` ISAF read the first ${s.types[0].sampled} work items of ${s.types[0].projectTotal} to find these types; a type used only further down may be missing, and the search below can reach it.` : ''}</p>
+       <p class="hint">${esc(tool.groupHelp || '')}${s.types[0]?.sampled ? ` ActaCert read the first ${s.types[0].sampled} work items of ${s.types[0].projectTotal} to find these types; a type used only further down may be missing, and the search below can reach it.` : ''}</p>
        <label>Extra search (optional)<input data-t="query" data-tool="${id}" value="${esc(s.query)}" placeholder="${id === 'polarion' ? 'status:approved AND severity:must_have' : 'not used for this tool'}" ${id === 'polarion' ? '' : 'disabled'}></label>` : ''}`
       : `<p class="hint">No ${esc(tool.label)} connection is set up yet. Add one below.</p>`}
       <details class="imp-card" data-t="setup" ${mine.length ? '' : 'open'}><summary>${esc(tool.label)} connection settings</summary>
@@ -357,7 +357,7 @@
           ${tool.modes.length > 1 ? `<label>Sign in with<select data-t="mode" data-tool="${id}">${tool.modes.map(m => `<option value="${esc(m.id)}" ${m.id === mode.id ? 'selected' : ''}>${esc(m.label)}</option>`).join('')}</select></label>` : ''}
           ${mode.fields.map(f => `<label>${esc(f.label)}<input data-t="field" data-field="${esc(f.key)}" data-tool="${id}" ${f.secret ? 'type="password"' : ''} autocomplete="off" value="${esc(f.secret ? '' : c?.values?.[f.key] || '')}" placeholder="${esc(f.secret && c?.hasSecret ? 'kept on this server — leave empty to keep it' : f.help || '')}"></label>`).join('')}
         </div>
-        <p class="hint">${esc(tool.addressHelp || '')} ${mode.help ? esc(mode.help) : ''} Kept by this ISAF server only (${esc(connFile)}, readable by its owner), outside the app folder so an app update does not lose it, and never sent back to this page. A server can supply it instead through ${esc((tool.environment || []).slice(0, 2).join(', '))}, which a hosted site should use.</p>
+        <p class="hint">${esc(tool.addressHelp || '')} ${mode.help ? esc(mode.help) : ''} Kept by this ActaCert server only (${esc(connFile)}, readable by its owner), outside the app folder so an app update does not lose it, and never sent back to this page. A server can supply it instead through ${esc((tool.environment || []).slice(0, 2).join(', '))}, which a hosted site should use.</p>
         <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;"><button type="button" data-t="save" data-tool="${id}">Save connection</button>${c && !c.fromEnvironment ? `<button type="button" class="secondary" data-t="remove" data-tool="${id}">Remove</button>` : ''}<span class="hint" data-t="setupStatus" data-tool="${id}" role="status"></span></div>
       </details>`;
     wireTool(id);
@@ -462,10 +462,10 @@
         ${f.specLevels ? `<div class="imp-map"><span class="hint" style="grid-column:1/-1;">This file holds several specifications, so each one gets its own level and item instead of one setting for the whole file. <b>Level</b> decides which trace checks run against that specification: high-level requirements (DO-178C 5.1) are expected to trace up to system requirements, low-level requirements (DO-178C 5.2) to high-level ones, hardware requirements (DO-254) to system requirements, and verification cases to whatever they verify. <b>Item</b> is the LRU, software item or hardware item whose documents those requirements belong in. Set a specification to “not imported” to leave it out.</span>
           <span class="hint imp-example" style="grid-column:1/-1;">${specExample(f, levels)}</span>
           ${Object.entries(f.specLevels).map(([sp, lv]) => `<div class="imp-spec"><div class="imp-spec-name">${esc(sp)} <span class="hint">${f.objects.filter(o => o['(Specification)'] === sp).length} requirements</span></div><label>Level <select data-spec="${esc(sp)}">${Object.entries(levels).map(([k, v]) => `<option value="${k}" ${lv === k ? 'selected' : ''}>${esc(v)}</option>`).join('')}<option value="" ${lv === '' ? 'selected' : ''}>— not imported —</option></select></label><label>Item <input data-spec-item="${esc(sp)}" list="impItemList" placeholder="All items" value="${esc(f.specItems?.[sp] || '')}" title="The software or hardware item of this specification; its requirements go into that item's documents."></label></div>`).join('')}</div>` : ''}
-        <div class="imp-map"><span class="hint" style="grid-column:1/-1;">Each box asks <b>which column of your file</b> holds that field, so every list shows the same ${f.attributes.length} columns with one of their values beside each. ISAF fills in the names it recognizes; leave a field on <i>not used</i> when your file has no column for it. Only ID and Requirement text are required.</span>
+        <div class="imp-map"><span class="hint" style="grid-column:1/-1;">Each box asks <b>which column of your file</b> holds that field, so every list shows the same ${f.attributes.length} columns with one of their values beside each. ActaCert fills in the names it recognizes; leave a field on <i>not used</i> when your file has no column for it. Only ID and Requirement text are required.</span>
         ${FIELDS.map(([k, label, req]) => `<label>${esc(label)}${req ? ' *' : ''}<select data-map="${k}">${opts}</select></label>`).join('')}
         ${tv.length ? `<label>Keep only these object types<select data-map="typeValues" multiple size="${Math.min(5, tv.length)}">${tv.map(v => `<option value="${esc(v)}" ${(f.mapping.typeValues || []).includes(v) ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>` : ''}</div>
-        ${(u => u.length ? `<div class="imp-unrecognized"><b>Columns ISAF did not recognize.</b> <span class="hint">They feed no check and no document. If one belongs in a field above, pick it there; otherwise tell MX Aero what it is, so a future version can map it automatically.</span><ul>${u.map(c => `<li><code>${esc(c.name)}</code> <span class="hint">${c.filled} of ${f.objects.length} filled${c.samples.length ? ` — e.g. ${c.samples.map(s => `“${esc(s.length > 42 ? s.slice(0, 42) + '…' : s)}”`).join(', ')}` : ''}</span></li>`).join('')}</ul></div>` : '')(unrecognizedColumns(f))}
+        ${(u => u.length ? `<div class="imp-unrecognized"><b>Columns ActaCert did not recognize.</b> <span class="hint">They feed no check and no document. If one belongs in a field above, pick it there; otherwise tell MX Aero what it is, so a future version can map it automatically.</span><ul>${u.map(c => `<li><code>${esc(c.name)}</code> <span class="hint">${c.filled} of ${f.objects.length} filled${c.samples.length ? ` — e.g. ${c.samples.map(s => `“${esc(s.length > 42 ? s.slice(0, 42) + '…' : s)}”`).join(', ')}` : ''}</span></li>`).join('')}</ul></div>` : '')(unrecognizedColumns(f))}
         <p class="hint" data-f="preview"></p></div>`;
     }).join('');
     for (const card of document.querySelectorAll('#impFiles .imp-card')) {
@@ -540,7 +540,7 @@
     try {
       const r = await fetch('/api/import/report', { method: 'POST', headers: { ...auth(), 'Content-Type': 'application/json' }, body: JSON.stringify(result) });
       if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The report could not be prepared.');
-      const name = (r.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'ISAF_Requirements_Check.xlsx';
+      const name = (r.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'ActaCert_Requirements_Check.xlsx';
       const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     } catch (e) { $('impStatus').textContent = e.message; }
     finally { b.disabled = false; b.textContent = label; }
@@ -626,7 +626,7 @@
   function renderDocsMode() {
     const line = $('impDocsMode'); if (!line) return;
     const wf = window.workingFolder, name = wf?.name?.() || '';
-    if (name) line.textContent = `Working folder "${name}": one click rewrites the documents in that folder in place. The previous copies and the import report are kept with the program on the ISAF server (Admins see them in Program Documents → Support records), so the folder holds documents only.`;
+    if (name) line.textContent = `Working folder "${name}": one click rewrites the documents in that folder in place. The previous copies and the import report are kept with the program on the ActaCert server (Admins see them in Program Documents → Support records), so the folder holds documents only.`;
     else if (wf?.supported?.()) line.textContent = 'Choose a working folder and this becomes one click, with the documents rewritten where they are. Without one the updated documents come back as a ZIP that you unpack and put back yourself.';
     else line.textContent = 'This browser cannot write into a folder (Chrome or Edge can), so the updated documents come back as a ZIP that you unpack and put back yourself. Where a rebuild is possible, it is less work.';
   }
@@ -655,18 +655,18 @@
   async function updateFolder() {
     const wf = window.workingFolder, st = $('impDocsStatus'), b = $('impDocsFolder');
     if (!result || !wf?.handle) return;
-    if (!(await wf.ready())) { st.textContent = 'ISAF needs your permission to use the working folder. Select the button again and allow access.'; return; }
+    if (!(await wf.ready())) { st.textContent = 'ActaCert needs your permission to use the working folder. Select the button again and allow access.'; return; }
     b.disabled = true;
     try {
-      st.textContent = `Looking for ISAF documents in "${wf.name()}"…`;
+      st.textContent = `Looking for ActaCert documents in "${wf.name()}"…`;
       const want = targets(), found = [];
       for (const d of await wf.documents()) { const id = await wf.identity(d.file); if (id && want.has(id.doc)) found.push({ path: d.path, file: await d.file.arrayBuffer().then(buf => new File([buf], d.file.name)) }); }
-      if (!found.length) { st.textContent = `No ISAF documents that take requirements (${[...want].join(', ')}) were found in "${wf.name()}". Build SOI 2 and SOI 3 into the working folder first.`; return; }
+      if (!found.length) { st.textContent = `No ActaCert documents that take requirements (${[...want].join(', ')}) were found in "${wf.name()}". Build SOI 2 and SOI 3 into the working folder first.`; return; }
       const results = []; let report = '', kept = true;
       for (const [i, group] of batches(found).entries()) { st.textContent = `Updating documents (${Math.min((i + 1) * 40, found.length)} of ${found.length})…`; const r = await applyBatch(group, false); results.push(...r.results); report += (report ? '\n' : '') + r.report; if (!r.recordKept && r.results.some(x => x.changed)) kept = false; }
       const changed = results.filter(r => r.changed);
       const bin = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
-      // Kept on the server: no _ISAF_backup copy and no report in the folder. Otherwise (no program register) as before.
+      // Kept on the server: no _ActaCert_backup copy and no report in the folder. Otherwise (no program register) as before.
       const saved = await wf.writeFiles([...changed.map(r => ({ path: r.name, data: bin(r.data) })), ...(kept ? [] : [{ path: 'Import_Report.txt', data: report }])], { kept: kept || null });
       const skipped = results.filter(r => !r.changed);
       st.innerHTML = `${esc(changed.length)} document${changed.length === 1 ? '' : 's'} updated in "${esc(wf.name())}"${saved.backup ? `; previous versions in ${esc(saved.backup)}` : ''}.${kept ? ' The previous copies and the report are kept with the program (Program Documents → Support records).' : ' Details: Import_Report.txt in the folder.'}${skipped.length ? ` ${skipped.length} not changed (${esc([...new Set(skipped.map(r => r.skipped))].slice(0, 3).join('; '))}).` : ''}${saved.failed.length ? ` <b>${saved.failed.length} could not be written</b> (close them in Word and try again): ${esc(saved.failed.map(f => f.path).join(', '))}.` : ''}`;
@@ -676,7 +676,7 @@
   async function updateZip(list) {
     const st = $('impDocsStatus');
     const docs = list.filter(f => /\.docx$/i.test(f.name) && !f.name.startsWith('~$')).map(f => ({ path: f.webkitRelativePath || f.name, file: f }));
-    if (!result || !docs.length) { st.textContent = 'Choose Word documents (.docx) generated by ISAF.'; return; }
+    if (!result || !docs.length) { st.textContent = 'Choose Word documents (.docx) generated by ActaCert.'; return; }
     try {
       st.textContent = 'Reading the documents…';
       const copies = await Promise.all(docs.map(async d => ({ path: d.path, file: new File([await d.file.arrayBuffer()], d.file.name) })));
@@ -686,7 +686,7 @@
       if (filtered.length > 300) filtered = filtered.slice(0, 300);
       st.textContent = `Updating ${filtered.length} document${filtered.length === 1 ? '' : 's'}…`;
       const r = await applyBatch(filtered, true);
-      const name = (r.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'ISAF_Import_Documents.zip';
+      const name = (r.headers.get('Content-Disposition') || '').match(/filename="?([^";]+)"?/)?.[1] || 'ActaCert_Import_Documents.zip';
       const url = URL.createObjectURL(await r.blob()), a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
       st.textContent = r.headers.get('X-ISAF-Record-Kept') === 'yes' ? `The updated documents are downloading as ${name}. The original copies and the report are kept with the program (Program Documents → Support records).` : `The updated documents are downloading as ${name}, with Import_Report.txt.`;
     } catch (e) { st.textContent = e.message; }

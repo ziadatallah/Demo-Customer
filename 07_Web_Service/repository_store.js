@@ -102,7 +102,7 @@ export class RepositoryStore {
    const base=d.head?this.version(d,d.head):null;
    const fingerprint=digest(Buffer.from(JSON.stringify([inputHash,engineHash,a.templateHash,a.pn])));
    let v,reused=false;
-   // Refresh customer content with the new configuration values (documents with ISAF value tags): an edited
+   // Refresh customer content with the new configuration values (documents with ActaCert value tags): an edited
    // document supplied with this build, or the program's own edited working version when its inputs changed.
    const refreshed=mode==='normal'?await this.refreshSource(d,base,a,{previous,fingerprint,build,controlled:p.underDocumentControl,useRegister:!(p.underDocumentControl&&acknowledge)}):null;
    if(refreshed){
@@ -117,7 +117,7 @@ export class RepositoryStore {
     }
     build.refresh.push({pn:d.pn,documentId:d.id,versionId:v.id,label:v.label,candidate:v.status==='Candidate',reused,origin:v.source.origin,summary:v.source.summary,flagged:v.source.flagged,notPlaced:v.source.notPlaced});
    }else if(mode==='normal'&&base&&base.source.kind!=='generated'&&base.fingerprint===fingerprint&&!d.checkout&&await this.taggedVersion(base)){
-    // An edited document with ISAF value tags that already reflects these inputs (refreshed before, or
+    // An edited document with ActaCert value tags that already reflects these inputs (refreshed before, or
     // checked in after a refresh): keep using it.
     v=base;reused=true;
    }else if(base&&p.underDocumentControl&&mode==='normal'){
@@ -129,7 +129,7 @@ export class RepositoryStore {
     const prior=d.versions.findLast(v=>v.fingerprint===fingerprint&&(!needsCandidate||v.status==='Candidate')&&['generated','template-candidate'].includes(v.source.kind)&&!d.candidateDecisions[v.id]);
     if(prior){v=prior;reused=true;}else{
      const isCandidate=!!base&&(mode==='template-candidates'||p.everControlled||d.checkout||base.source.kind!=='generated');
-     v=await this.addVersion(d,a.bytes,{actor,filename:a.filename,comment:isCandidate?'Generated from the template for review; compare with the working version, which may hold customer content':'Generated from ISAF master and workbook',source:{kind:isCandidate?'template-candidate':'generated',buildId:build.id},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:isCandidate?'Candidate':'Draft',fingerprint});
+     v=await this.addVersion(d,a.bytes,{actor,filename:a.filename,comment:isCandidate?'Generated from the template for review; compare with the working version, which may hold customer content':'Generated from ActaCert master and workbook',source:{kind:isCandidate?'template-candidate':'generated',buildId:build.id},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:isCandidate?'Candidate':'Draft',fingerprint});
      if(!isCandidate){d.head=v.id;d.workflow='In preparation';}
     }
    }

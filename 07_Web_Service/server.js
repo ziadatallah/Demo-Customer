@@ -1,3 +1,4 @@
+import "./env_aliases.js";
 import {intakeRoutes} from "./intake_routes.js";
 import {createRepositoryProviderAsync} from "./persistence/provider.js";
 import {RepositoryStore} from "./repository_store.js";
@@ -22,14 +23,14 @@ import {createReleaseRegister,createUpdateClient} from "./updates.js";
 import {DEFAULT_MAX_ITEMS} from "./jama.js";
 import {createConnectionStore,TOOLS} from "./tool_connections.js";
 import {customerDataDir} from "./customers.js";
-import {seatSigner as createSeatSigner} from "./auth/seats.js";
+import {seatSigner as createSeatSigner,readSeatCode} from "./auth/seats.js";
 import {createAccountStore, sessionToken} from "./auth/accounts.js";
 import {accountRoutes} from "./auth/account_routes.js";
-import {CustomerRegister,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
+import {CustomerRegister,licenseIdValid,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
 import {postprocessOutput, findSoffice} from "./output_postprocess.js";
 import {watermarkText} from "./demo_watermark.js";
 /**
- * ISAF Web Service — thin HTTP wrapper around the build engine.
+ * ActaCert Web Service — thin HTTP wrapper around the build engine.
  *
  * Endpoints:
  *   GET  /                  → Upload page (static HTML)
@@ -39,11 +40,11 @@ import {watermarkText} from "./demo_watermark.js";
  *   GET  /api/download?id=  → Download a completed build as a ZIP
  *   GET  /api/health        → Health check
  *
- * Auth: API-key based. Set ISAF_API_KEY env var; clients pass it
+ * Auth: API-key based. Set ACTACERT_API_KEY (or ISAF_API_KEY) env var; clients pass it
  *       as the X-API-Key header or as ?key= query param.
  *
  * Usage:
- *   ISAF_API_KEY=mySecret node server.js
+ *   ACTACERT_API_KEY=mySecret node server.js
  *   curl -H "X-API-Key: mySecret" -F "workbook=@input.xlsx" \
  *        http://localhost:3000/api/build -o output.zip
  *   curl -H "X-API-Key: mySecret" -F "workbook=@input.xlsx" \
@@ -118,7 +119,7 @@ const BUILD_DOWNLOAD_TTL_MS = Math.max(60_000, Number.parseInt(process.env.ISAF_
 const buildDownloads = new Map();
 
 if (AUTH_MODE === "api-key" && !API_KEY && !API_KEY_HASH && !ACCESS_KEYS.length) {
-  console.warn("WARNING: ISAF_API_KEY not set — authentication disabled (dev mode)");
+  console.warn("WARNING: ACTACERT_API_KEY not set — authentication disabled (dev mode)");
 }
 
 // Ensure working directories exist
@@ -169,20 +170,37 @@ app.use((req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json({ limit: "10mb" }));
+// Installed Customer app: the program register (document register, versions, baselines, issued document PNs, activity
+// log and build records) is kept outside the app folder, in ActaCert_Program_Register beside it (or ACTACERT_DATA_DIR),
+// so an update that replaces the app folder keeps it (owner, 29 November 2026). A register left inside the app folder
+// by an earlier version is moved out once, at start. ACTACERT_REPOSITORY_DIR set by the administrator wins.
+let registerMovedFrom="";
+if(appEdition()==="customer"&&!HOSTED_SERVICE&&editionManifest().hosted_trial!==true&&!process.env.ISAF_REPOSITORY_DIR){
+  const outside=path.join(customerDataDir(),"ActaCert_Program_Register"),inside=path.join(__dirname,"repository");
+  try{
+    if(fs.existsSync(inside)&&fs.readdirSync(inside).length&&!fs.existsSync(outside)){
+      try{fs.renameSync(inside,outside);}catch{fs.cpSync(inside,outside,{recursive:true});fs.rmSync(inside,{recursive:true,force:true});}
+      registerMovedFrom=inside;console.log(`Program register moved out of the app folder: ${inside} -> ${outside}`);
+    }else if(fs.existsSync(inside)&&fs.readdirSync(inside).length&&fs.existsSync(outside)){
+      console.warn(`A program register is still inside the app folder (${inside}); ActaCert uses ${outside}.`);
+    }
+    fs.mkdirSync(outside,{recursive:true});process.env.ISAF_REPOSITORY_DIR=outside;
+  }catch(error){console.error("The program register could not be placed outside the app folder:",error.message);}
+}
 const repository = await createRepositoryProviderAsync({
   root: process.env.ISAF_REPOSITORY_DIR || path.join(__dirname,"repository"),
   demoEdition: appEdition() === "demo",
 });
 // Access log (owner request): opening a key-protected app and wrong-key attempts are written to the server log
-// (Render: Logs). Lines start with "[ISAF access]". Wrong-key lines are limited to one per address per minute.
+// (Render: Logs). Lines start with "[ActaCert access]". Wrong-key lines are limited to one per address per minute.
 function accessClient(req){const ip=String(req.headers["x-forwarded-for"]||req.ip||req.socket?.remoteAddress||"").split(",")[0].trim()||"unknown";const ua=String(req.headers["user-agent"]||"").replace(/\s+/g," ").slice(0,120);return {ip,ua};}
-function accessLog(event,req){const {ip,ua}=accessClient(req),m=editionManifest();console.log(`[ISAF access] ${new Date().toISOString().replace("T"," ").slice(0,19)} UTC | ${event} | app: ${m.customer_name||m.edition||"ISAF"} v${m.version||""}${req?.auth?.user?.name?` | user: ${req.auth.user.name}`:""} | address: ${ip} | browser: ${ua}`);}
+function accessLog(event,req){const {ip,ua}=accessClient(req),m=editionManifest();console.log(`[ActaCert access] ${new Date().toISOString().replace("T"," ").slice(0,19)} UTC | ${event} | app: ${m.customer_name||m.edition||"ActaCert"} v${m.version||""}${req?.auth?.user?.name?` | user: ${req.auth.user.name}`:""} | address: ${ip} | browser: ${ua}`);}
 // Usage records of a Customer app: who used it, when, and for which program (usage.js).
 // A hosted app given a persistent data folder (ISAF_DATA_DIR) keeps its usage ledger there instead of a temporary folder.
 const DATA_DIR_SET=Boolean(process.env.ISAF_DATA_DIR||process.env.ISAF_ADMIN_DATA_DIR);
 const usageRecorder=createUsageRecorder({serviceDir:__dirname,hosted:HOSTED_SERVICE,manifest:editionManifest(),version:editionManifest().version||"",dir:HOSTED_SERVICE&&DATA_DIR_SET&&!process.env.ISAF_USAGE_DIR?path.join(customerDataDir(),"usage"):undefined});
 const recordBuildUsage=(req,result,phase)=>{try{usageRecorder.record("build",req.auth,{program:result?.program,phases:[String(phase||"all")],documents:result?.docCount,failures:result?.failCount});}catch(error){console.warn("Usage record failed:",error.message);}};
-// App updates of a Customer app (updates.js): the app asks the MX Aero update service whether a newer ISAF
+// App updates of a Customer app (updates.js): the app asks the MX Aero update service whether a newer ActaCert
 // version is offered, each user accepts, postpones or skips it, and a critical update stops builds once its
 // grace period has passed.
 const updateClient=createUpdateClient({serviceDir:__dirname,hosted:HOSTED_SERVICE,manifest:editionManifest(),version:editionManifest().version||""});
@@ -233,17 +251,17 @@ const authentication = createAuthentication({
 const requireAuth = authentication.requireAuth;
 const authorize = authentication.authorize;
 app.use("/api/account", accountRoutes({store: accountStore, enabled: accountsEnabled, required: accountsRequired, setupCode: ACCOUNT_SETUP_CODE}));
-if (CUSTOMER_ACCOUNTS && !accountStore.hasAccounts()) console.log("ISAF accounts: no account yet. Create the Admin account in the app with an Admin seat code from MX Aero.");
-else if (accountsEnabled() && !accountStore.hasAccounts()) console.log(`ISAF accounts: no account yet. Create the Owner account in the app${HOSTED_SERVICE ? ` with setup code ${ACCOUNT_SETUP_CODE}` : " (on this computer no setup code is needed; from another computer use setup code " + ACCOUNT_SETUP_CODE + ")"}.`);
+if (CUSTOMER_ACCOUNTS && !accountStore.hasAccounts()) console.log("ActaCert accounts: no account yet. Create the Admin account in the app with an Admin seat code from MX Aero.");
+else if (accountsEnabled() && !accountStore.hasAccounts()) console.log(`ActaCert accounts: no account yet. Create the Owner account in the app${HOSTED_SERVICE ? ` with setup code ${ACCOUNT_SETUP_CODE}` : " (on this computer no setup code is needed; from another computer use setup code " + ACCOUNT_SETUP_CODE + ")"}.`);
 const buildJobs = createBuildJobStore(repository, {
   root: path.join(process.env.ISAF_REPOSITORY_DIR || path.join(__dirname,"repository"), "build-jobs"),
   organizationId: process.env.ISAF_ORGANIZATION_ID,
 });
 const connectors=createConnectorService({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository")});
-const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.7",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.13",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 
 app.get("/api/session",requireAuth,(req,res)=>res.json({
-  edition:appEdition(), version:"6.0.7", authentication:authentication.mode,
+  edition:appEdition(), version:"6.0.13", authentication:authentication.mode,
   user:{id:req.auth.id||null,subject:req.auth.subject,displayName:req.auth.displayName,email:req.auth.email||null,role:req.auth.role},
   organizationId:req.auth.organizationId||process.env.ISAF_ORGANIZATION_ID||null,
   capabilities:{teamAdministration:authentication.mode==="oidc"&&hasPermission(req.auth.role,"organization.manage"),durableBuilds:!!repository?.metadata?.withTenant,integrationAdministration:hasPermission(req.auth.role,"integration.manage"),hosted:HOSTED_SERVICE},
@@ -277,15 +295,15 @@ const licensedTools=()=>{
 };
 // A DOORS customer is licensed for the file import through "DOORS ReqIF"; either file entry switches it on.
 const fileImportLicensed=()=>licensedTools().some(t=>FILE_IMPORT_IDS.includes(t));
-const requireFileImport=(req,res,next)=>fileImportLicensed()?next():res.status(403).json({error:"Importing requirements from a file is not part of this ISAF license. MX Aero can add it."});
+const requireFileImport=(req,res,next)=>fileImportLicensed()?next():res.status(403).json({error:"Importing requirements from a file is not part of this ActaCert license. MX Aero can add it."});
 const toolAllowed=(res,tool)=>{
   if(licensedTools().includes(String(tool)))return true;
-  res.status(403).json({error:`${TOOLS[tool]?.label||"That tool"} is not part of this ISAF license. Requirements can still be imported as ReqIF, Excel or CSV files, and MX Aero can add the connection to your license.`});
+  res.status(403).json({error:`${TOOLS[tool]?.label||"That tool"} is not part of this ActaCert license. Requirements can still be imported as ReqIF, Excel or CSV files, and MX Aero can add the connection to your license.`});
   return false;
 };
 const toolClient=req=>{
   const connection=toolStore.get(String(req.params.id||""));
-  if(!licensedTools().includes(String(connection.tool)))throw Object.assign(new Error(`${TOOLS[connection.tool]?.label||"That tool"} is not part of this ISAF license.`),{status:403});
+  if(!licensedTools().includes(String(connection.tool)))throw Object.assign(new Error(`${TOOLS[connection.tool]?.label||"That tool"} is not part of this ActaCert license.`),{status:403});
   return toolStore.client(String(req.params.id||""),{log:console.log});
 };
 app.get("/api/tools",requireAuth,authorize("build.run"),(req,res)=>{
@@ -299,7 +317,7 @@ app.put("/api/tools/connections",requireAuth,authorize("integration.manage"),exp
 app.delete("/api/tools/connections/:id",requireAuth,authorize("integration.manage"),(req,res)=>{try{res.json(toolStore.remove(req.params.id));}catch(error){toolFail(res,error);}});
 app.post("/api/tools/connections/:id/test",requireAuth,authorize("integration.manage"),async(req,res)=>{
   try{const result=await toolClient(req).testConnection();res.json(toolStore.recordTest(req.params.id,result));}
-  catch(error){console.warn(`[ISAF tools] connection test failed: ${error.message}`);toolFail(res,error);}
+  catch(error){console.warn(`[ActaCert tools] connection test failed: ${error.message}`);toolFail(res,error);}
 });
 app.get("/api/tools/connections/:id/projects",requireAuth,authorize("build.run"),async(req,res)=>{
   try{res.json({projects:await toolClient(req).projects()});}catch(error){toolFail(res,error);}
@@ -337,7 +355,7 @@ function registerBuildDownload(result, identity = {}) {
   }
   const id = crypto.randomUUID();
   const phase = demoFilenamePart(String(result.phase || "build").toUpperCase(), "Build");
-  const filename = `ISAF_${phase}_${String(result.buildId).slice(0, 8)}.zip`;
+  const filename = `ActaCert_${phase}_${String(result.buildId).slice(0, 8)}.zip`;
   const record = { directory, filename, expiresAt: Date.now() + BUILD_DOWNLOAD_TTL_MS, organizationId: identity.organizationId || null };
   buildDownloads.set(id, record);
   const timer = setTimeout(() => {
@@ -368,7 +386,7 @@ app.get("/api/download", requireAuth, authorize("repository.read"), (req, res) =
     records.push(record);
   }
   const several = records.length > 1;
-  res.attachment(several ? `ISAF_All_Phases_${new Date().toISOString().slice(0, 10)}.zip` : records[0].filename);
+  res.attachment(several ? `ActaCert_All_Phases_${new Date().toISOString().slice(0, 10)}.zip` : records[0].filename);
   const archive = archiver("zip", { zlib: { level: 6 } });
   archive.on("warning", error => console.warn("Build ZIP warning:", error.message));
   archive.on("error", error => {
@@ -389,12 +407,12 @@ app.post("/api/jobs", requireAuth, authorize("build.run"), requireUpToDate, uplo
     const programId=String(req.body.programId||"").trim();
     if(!programId)return res.status(400).json({error:"Select a repository program before submitting a durable build."});
     const unlicensed=phaseNotLicensed(req.body.phase);if(unlicensed)return res.status(403).json({error:unlicensed});
-    if(hostedTrial())return res.status(403).json({error:TRIAL_NO_DOCUMENT_CONTROL});
+    if(noRegister())return res.status(403).json({error:TRIAL_NO_DOCUMENT_CONTROL});
     await enforceLicensedWorkbook(req.file.path);
     const job=await buildJobs.submit({
       organizationId:req.auth.organizationId||null,programId,requestedBy:req.auth.id||null,
       actor:requestActor(req,req.body.actor),phase:String(req.body.phase||"all").toLowerCase(),
-      engineVersion:"6.0.7",filename:req.file.originalname,
+      engineVersion:"6.0.13",filename:req.file.originalname,
       // The imported requirements are resolved here rather than in the worker: a Postgres-backed
       // repository has no program folder to read a link from, and the job must build with the
       // requirements as they were when it was submitted. They are part of the idempotency key
@@ -412,11 +430,11 @@ app.post("/api/jobs/:jobId/retry",requireAuth,authorize("build.run"),requireUpTo
 app.get("/api/jobs/:jobId/package",requireAuth,authorize("repository.read"),async(req,res)=>{
   const job=await buildJobs.read(req.params.jobId);if(!job?.id)return res.status(404).json({error:"Build job not found."});
   if(job.status!=="succeeded"||!job.result?.package?.hash)return res.status(409).json({error:"The build package is not available yet."});
-  res.attachment(`ISAF_${String(job.phase||"Build").toUpperCase()}_${job.id.slice(0,8)}.zip`);res.type("application/zip").send(await buildJobs.objectStore.get(job.result.package.hash));
+  res.attachment(`ActaCert_${String(job.phase||"Build").toUpperCase()}_${job.id.slice(0,8)}.zip`);res.type("application/zip").send(await buildJobs.objectStore.get(job.result.package.hash));
 });
 
-const TRIAL_NO_DOCUMENT_CONTROL="Document Control is not available in the hosted trial: no documents are kept on this server. Download each build. Install ISAF on your company network to keep controlled documents.";
-app.use("/api/repository",(req,res,next)=>hostedTrial()?res.status(403).json({error:TRIAL_NO_DOCUMENT_CONTROL}):next());
+const TRIAL_NO_DOCUMENT_CONTROL="Document Control is not available in the hosted trial: no documents are kept on this server. Download each build. Install ActaCert on your company network to keep controlled documents.";
+app.use("/api/repository",(req,res,next)=>noRegister()?res.status(403).json({error:TRIAL_NO_DOCUMENT_CONTROL}):next());
 app.use("/api/repository",repositoryRoutes(repository,requireAuth,{
  authorize,
  includeSourceWorkbook:appEdition()!=="demo",
@@ -460,6 +478,13 @@ app.get("/api/demos", requireAuth, authorize("repository.read"), (_req, res) => 
       }
     }
   } catch { /* no demos dir */ }
+  // Installed Customer app: the configurations saved in ActaCert_Configurations, newest first, before the starter.
+  if(configurationsOutsideApp()){
+    try{
+      const dir=configurationsDir(),saved=fs.readdirSync(dir).filter(f=>/\.xls[xm]$/i.test(f)&&!f.startsWith("~$")).map(f=>({f,t:fs.statSync(path.join(dir,f)).mtimeMs})).sort((a,b)=>b.t-a.t);
+      demos.unshift(...saved.map(({f})=>({name:"Saved: "+f,variant:"",file:f,path:"ActaCert_Configurations/"+f,saved:true,target:rememberConfigTarget(path.join(dir,f))})));
+    }catch{/* no saved configurations yet */}
+  }
   res.json(demos);
 });
 
@@ -484,12 +509,14 @@ app.put('/api/document-pns', requireAuth, authorize('settings.manage'), express.
  catch(e){res.status(500).json({error:'Could not save document numbering settings.'});}
 });
 
-// Default output base: ~/Documents/ISAF_Output/
+// Default output base: ~/Documents/ActaCert_Output/
 function defaultOutputBase() {
   const settings = loadSettings();
   if (settings.outputBase) return settings.outputBase;
-  const docs = path.join(os.homedir(), "Documents");
-  return fs.existsSync(docs) ? path.join(docs, "ISAF_Output") : path.join(os.homedir(), "ISAF_Output");
+  const docs = path.join(os.homedir(), "Documents"),parent=fs.existsSync(docs)?docs:os.homedir();
+  // ActaCert_Output; a computer that already has the output folder of earlier versions (ISAF_Output) keeps using it.
+  const legacy=path.join(parent,"ISAF_Output");
+  return fs.existsSync(legacy)&&!fs.existsSync(path.join(parent,"ActaCert_Output"))?legacy:path.join(parent,"ActaCert_Output");
 }
 
 // Map UI phase IDs → engine --milestone keys
@@ -544,11 +571,27 @@ async function enforceLicensedWorkbook(file){
 }
 // Hosted trial (customer-specific app hosted by MX Aero, EDITION.json hosted_trial): no customer data is
 // kept on the server. Document Control is off; each build uses a temporary register that is deleted after
-// the build, and its ZIP is deleted when the download expires. Paying customers install ISAF on their network.
+// the build, and its ZIP is deleted when the download expires. Paying customers install ActaCert on their network.
 function hostedTrial(){return appEdition()==="customer"&&editionManifest().hosted_trial===true;}
+// Installed Customer app: configuration workbooks are saved outside the app folder, in ActaCert_Configurations
+// beside it (or in ACTACERT_DATA_DIR), so replacing the app folder with an update never removes them (owner, 29 November 2026).
+const APP_ROOT=path.resolve(__dirname,"..");
+function configurationsOutsideApp(){return appEdition()==="customer"&&!HOSTED_SERVICE&&!hostedTrial();}
+function configurationsDir(){return path.join(customerDataDir(),"ActaCert_Configurations");}
+function ensureConfigurationsDir(){const dir=configurationsDir();fs.mkdirSync(dir,{recursive:true});return dir;}
+function insideAppFolder(file){const resolved=path.resolve(file);return resolved===APP_ROOT||resolved.startsWith(APP_ROOT+path.sep);}
+const INSIDE_APP_MESSAGE="Save the configuration outside the ActaCert app folder: an app update replaces that folder. Choose another folder, for example ActaCert_Configurations next to the app folder.";
+// A hosted site may keep the document register (EDITION.json hosted_register, set from the customer record;
+// owner, 26 November 2026, for the Customer Demo site). It then records builds, and Program Documents, Roadmap
+// and document control work as in an installed app; the generated files themselves still expire with the
+// download. Without it a hosted trial keeps nothing.
+function hostedRegister(){return hostedTrial()&&editionManifest().hosted_register===true;}
+function noRegister(){return hostedTrial()&&!hostedRegister();}
 function trialBuildStorage(req){
   if(!hostedTrial())return {store:repository,outputBase:req.body.outputDir||defaultOutputBase(),programId:req.body.programId,actor:requestActor(req,req.body.actor),cleanup:()=>{}};
   const root=fs.mkdtempSync(path.join(os.tmpdir(),"isaf-trial-")),outputBase=path.join(root,"output");fs.mkdirSync(outputBase);
+  // Hosted site with a register: the build is recorded in the site's register; the output folder is temporary.
+  if(hostedRegister()){const later=()=>{setTimeout(()=>fs.rm(root,{recursive:true,force:true},()=>{}),BUILD_DOWNLOAD_TTL_MS+60000).unref?.();};return {store:repository,outputBase,programId:req.body.programId,actor:requestActor(req,req.body.actor),cleanup:later,fail:later};}
   return {store:new RepositoryStore(path.join(root,"register")),outputBase,programId:"",actor:"Hosted trial user",cleanup:()=>{fs.rmSync(path.join(root,"register"),{recursive:true,force:true});setTimeout(()=>fs.rm(root,{recursive:true,force:true},()=>{}),BUILD_DOWNLOAD_TTL_MS+60000).unref?.();},fail:()=>fs.rmSync(root,{recursive:true,force:true})};
 }
 // Imported requirements for one build. A hosted trial keeps nothing between sessions, so there the
@@ -574,7 +617,9 @@ function clientDemoProfile(){
   const previewMatrix=Object.fromEntries(Object.entries(profile.previewMatrix||{}).map(([key,entry])=>[key,{programType:entry.programType,phaseId:entry.phaseId,milestone:entry.milestone}]));
   return {generic:true,user:profile.user,company:profile.company,allowedProgramTypes:profile.allowedProgramTypes||[],samples:(profile.samples||[]).map(({programType,sampleLabel})=>({programType,sampleLabel})),previewMatrix};
 }
-const DEMO_REGISTER_PATH=path.resolve(__dirname,"..","09-User Demos","ISAF_Demo_Register.xlsx");
+const DEMO_REGISTER_PATH=path.resolve(__dirname,"..","09-User Demos","ActaCert_Demo_Register.xlsx");
+// The register was named ISAF_Demo_Register.xlsx before v6.0.10; move an older copy to the new name once.
+(()=>{const legacy=path.resolve(__dirname,"..","09-User Demos","ISAF_Demo_Register.xlsx");try{if(fs.existsSync(legacy)&&!fs.existsSync(DEMO_REGISTER_PATH))fs.renameSync(legacy,DEMO_REGISTER_PATH);}catch{}})();
 const DEMO_REGISTER_SCRIPT=path.resolve(__dirname,"..","scripts","demo_register.py");
 const HOSTED_DEMO_CONFIG=path.resolve(__dirname,"..","Hosted_Demo_GitHub_Deploy.json");
 const EDITION_PUBLISHER=path.resolve(__dirname,"..","scripts","publish_customer_github.py");
@@ -639,11 +684,11 @@ app.post("/api/build-demo", requireAuth, authorize("build.run"), requireUpToDate
     const fullPath=path.resolve(__dirname,'..',demoPath);
     if(!fullPath.startsWith(base+path.sep)||!fs.existsSync(fullPath))return res.status(400).json({error:'Invalid demo workbook path.'});
     const storage=trialBuildStorage(req);let result;
-    try{result = await runRepositoryBuild({store:storage.store,workbookPath:fullPath,phaseId:req.body.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage)});}
+    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),store:storage.store,workbookPath:fullPath,phaseId:req.body.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage)});}
     catch(error){storage.fail?.();throw error;}
     storage.cleanup();
-    // A hosted trial keeps nothing on the server, so a working folder keeps its own _ISAF_backup copies there.
-    if(hostedTrial())result.recordKept=false;
+    // A hosted trial keeps nothing on the server, so a working folder keeps its own _ActaCert_backup copies there.
+    if(noRegister())result.recordKept=false;
     await applyOutputOptions(result,req);
     recordBuildUsage(req,result,result.phase||req.body?.phase||req.query?.phase);
     res.json(registerBuildDownload(result,req.auth));
@@ -708,16 +753,25 @@ app.post("/api/save-config", requireAuth, authorize("configuration.write"), expr
     // Save As: the user chose the exact file name and folder. Otherwise keep the versioned copy beside the original.
     // saveTarget: the workbook already loaded, saved over in place (Save Configuration Workbook).
     const knownTarget=!HOSTED_SERVICE&&req.body?.saveTarget?configTargetPath(req.body.saveTarget):null;
-    if(req.body?.saveTarget&&!knownTarget)return res.status(400).json({error:"ISAF no longer knows where the loaded workbook is. Use File → Save Configuration… to choose where to save it."});
-    const saveTarget=knownTarget?{path:knownTarget}:req.body?.saveToken?pendingConfigSaveTargets.get(req.body.saveToken):null;
+    if(req.body?.saveTarget&&!knownTarget)return res.status(400).json({error:"ActaCert no longer knows where the loaded workbook is. Use File → Save Configuration… to choose where to save it."});
+    let saveTarget=knownTarget?{path:knownTarget}:req.body?.saveToken?pendingConfigSaveTargets.get(req.body.saveToken):null;
     if(!knownTarget&&req.body?.saveToken){pendingConfigSaveTargets.delete(req.body.saveToken);if(!saveTarget||saveTarget.expires<Date.now())return res.status(400).json({error:"The Save As selection expired. Select Save Configuration Workbook again."});}
+    // Installed Customer app: a workbook in the app folder (the starter configuration, or one opened from there)
+    // is saved to ActaCert_Configurations outside the app folder; a Save As choice inside the app folder is refused.
+    let outsideApp=false;
+    if(configurationsOutsideApp()){
+      if(saveTarget&&insideAppFolder(saveTarget.path)){
+        if(!knownTarget)return res.status(400).json({error:INSIDE_APP_MESSAGE});
+        saveTarget={path:path.join(ensureConfigurationsDir(),path.basename(saveTarget.path))};
+      }else if(!saveTarget&&!req.file&&insideAppFolder(fullSource))outsideApp=true;
+    }
     // Hosted sites: the saved copy goes to a temporary folder and is downloaded by the browser; nothing is kept.
-    const destination=saveTarget?path.dirname(saveTarget.path):HOSTED_SERVICE?fs.mkdtempSync(path.join(os.tmpdir(),"isaf-save-")):req.file?req.body.outputDir:path.dirname(path.resolve(fullSource));
+    const destination=saveTarget?path.dirname(saveTarget.path):outsideApp?ensureConfigurationsDir():HOSTED_SERVICE?fs.mkdtempSync(path.join(os.tmpdir(),"isaf-save-")):req.file?req.body.outputDir:path.dirname(path.resolve(fullSource));
     if(!destination||!path.isAbsolute(destination)||!fs.existsSync(destination)||!fs.statSync(destination).isDirectory()) {
       return res.status(400).json({error:saveTarget?'The selected save folder is no longer available.':'Select the original workbook folder before saving.'});
     }
     const input = JSON.stringify({source:fullSource, modifications, output_dir:destination, output_name:saveTarget?path.basename(saveTarget.path):path.basename(req.file?req.file.originalname:fullSource), exact_name:!!saveTarget});
-    const saveJob = execFileAsync("python3", [SAVE_SCRIPT], {
+    const saveJob = execFileAsync(PYTHON_COMMAND, [SAVE_SCRIPT], { // "python" on Windows, as every other Python step
       timeout: 30_000,
       maxBuffer: 10 * 1024 * 1024,
     });
@@ -802,7 +856,7 @@ let lastConfigFolder="";
 // Native Open window for a configuration workbook (installed app). A browser's file window does not tell the page
 // where the file is, so without this the loaded workbook could not be saved over.
 app.get("/api/config-open",requireAuth,authorize("filesystem.local"),(req,res)=>{
-  const start=lastConfigFolder&&fs.existsSync(lastConfigFolder)?lastConfigFolder:path.resolve(__dirname,"..");
+  const start=lastConfigFolder&&fs.existsSync(lastConfigFolder)?lastConfigFolder:configurationsOutsideApp()?ensureConfigurationsDir():path.resolve(__dirname,"..");
   let selectedPath=null;
   try{
     if(process.platform==="darwin"){
@@ -840,10 +894,10 @@ app.get("/api/config-open-file",requireAuth,authorize("filesystem.local"),(req,r
   res.sendFile(file,{headers:{"Cache-Control":"no-store"}});
 });
 
-// Native workbook Save As picker. It starts in the folder of the running ISAF package,
+// Native workbook Save As picker. It starts in the folder of the running ActaCert package,
 // so a newly extracted release does not inherit an older browser download directory.
 app.get("/api/config-save-as",requireAuth,authorize("filesystem.local"),(req,res)=>{
-  const suggested=safeWorkbookName(req.query.name),packageRoot=path.resolve(__dirname,"..");
+  const suggested=safeWorkbookName(req.query.name),packageRoot=configurationsOutsideApp()?ensureConfigurationsDir():path.resolve(__dirname,"..");
   let selectedPath=null;
   try{
     if(process.platform==="darwin"){
@@ -868,7 +922,9 @@ app.get("/api/config-save-as",requireAuth,authorize("filesystem.local"),(req,res
     }
   }catch(error){return res.status(500).json({error:"Save As could not be opened: "+error.message});}
   if(!selectedPath)return res.json({cancelled:true});
-  selectedPath=path.resolve(path.dirname(selectedPath),safeWorkbookName(path.basename(selectedPath)));lastConfigFolder=path.dirname(selectedPath);
+  selectedPath=path.resolve(path.dirname(selectedPath),safeWorkbookName(path.basename(selectedPath)));
+  if(configurationsOutsideApp()&&insideAppFolder(selectedPath))return res.status(400).json({error:INSIDE_APP_MESSAGE});
+  lastConfigFolder=path.dirname(selectedPath);
   const token=crypto.randomUUID();pendingConfigSaveTargets.set(token,{path:selectedPath,expires:Date.now()+5*60*1000});
   setTimeout(()=>pendingConfigSaveTargets.delete(token),5*60*1000).unref?.();
   res.json({token,filename:path.basename(selectedPath)});
@@ -876,9 +932,13 @@ app.get("/api/config-save-as",requireAuth,authorize("filesystem.local"),(req,res
 app.post("/api/config-save-file",requireAuth,authorize("filesystem.local"),upload.single("workbook"),(req,res)=>{
   // A Save As selection (token, used once) or the workbook already loaded (target: Save Configuration Workbook).
   const known=req.body?.target?configTargetPath(req.body.target):null;
-  const target=known?{path:known,expires:Infinity}:pendingConfigSaveTargets.get(req.body?.token);pendingConfigSaveTargets.delete(req.body?.token);
+  let target=known?{path:known,expires:Infinity}:pendingConfigSaveTargets.get(req.body?.token);pendingConfigSaveTargets.delete(req.body?.token);
+  if(configurationsOutsideApp()&&target&&insideAppFolder(target.path)){
+    if(!known){if(req.file)fs.rm(req.file.path,{force:true},()=>{});return res.status(400).json({error:INSIDE_APP_MESSAGE});}
+    target={path:path.join(ensureConfigurationsDir(),path.basename(target.path)),expires:Infinity};
+  }
   try{
-    if(req.body?.target&&!known)return res.status(400).json({error:"ISAF no longer knows where the loaded workbook is. Use File → Save Configuration… to choose where to save it."});
+    if(req.body?.target&&!known)return res.status(400).json({error:"ActaCert no longer knows where the loaded workbook is. Use File → Save Configuration… to choose where to save it."});
     if(!req.file||!target||target.expires<Date.now())return res.status(400).json({error:"The Save As selection expired. Select Save Configuration Workbook again."});
     if(!fs.existsSync(path.dirname(target.path))||!fs.statSync(path.dirname(target.path)).isDirectory())return res.status(400).json({error:"The selected save folder is no longer available."});
     const partial=target.path+".isaf-saving";
@@ -1004,28 +1064,51 @@ app.post("/api/validate-logo", requireAuth, authorize("intake.write"), express.j
 });
 
 // Customer-specific app details shown in the UI: licensed company, licensed phases, starter configuration.
-function customerEditionInfo(){const m=editionManifest(),info={};if(m.customer_name)info.customerName=String(m.customer_name);if(m.license_id)info.licenseId=String(m.license_id);if(licensedPhases().length)info.licensedPhases=licensedPhases();if(m.starter_workbook)info.starterWorkbook=String(m.starter_workbook);if(licensedValues())info.licensedValues=licensedValues();if(hostedTrial())info.hostedTrial=true;if(licensedProgramTypesFromEdition().length)info.licensedProgramTypes=licensedProgramTypesFromEdition();info.importCapabilities=licensedTools();info.fileImport=fileImportLicensed();return info;}
+function customerEditionInfo(){const m=editionManifest(),info={};if(m.customer_name)info.customerName=String(m.customer_name);if(m.license_id)info.licenseId=String(m.license_id);if(licensedPhases().length)info.licensedPhases=licensedPhases();if(m.starter_workbook)info.starterWorkbook=String(m.starter_workbook);if(licensedValues())info.licensedValues=licensedValues();if(hostedTrial())info.hostedTrial=true;if(m.hosted_register===true)info.hostedRegister=true;if(licensedProgramTypesFromEdition().length)info.licensedProgramTypes=licensedProgramTypesFromEdition();info.importCapabilities=licensedTools();info.fileImport=fileImportLicensed();return info;}
+// Where an installed Customer app keeps the program register and saved configurations (shown once after the key).
+app.get("/api/storage-locations",requireAuth,(_req,res)=>{
+  if(!configurationsOutsideApp())return res.json({outsideApp:false});
+  res.json({outsideApp:true,register:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),configurations:ensureConfigurationsDir(),movedFrom:registerMovedFrom});
+});
+// License ID in generated documents (owner, 30 November 2026): a Customer app setting that the customer's Admin
+// turns on or off; off by default. When on, each Word document carries the license ID as a hidden document variable.
+const DOCUMENT_SETTINGS_FILE=()=>path.join(customerDataDir(),"ActaCert_Document_Settings.json");
+function documentSettings(){try{return JSON.parse(fs.readFileSync(DOCUMENT_SETTINGS_FILE(),"utf8"))||{};}catch{return {};}}
+function licenseTagAvailable(){return appEdition()==="customer"&&!!String(editionManifest().license_id||"").trim();}
+function licenseTagFor(){return licenseTagAvailable()&&documentSettings().licenseTag===true?String(editionManifest().license_id).trim():"";}
+function documentSettingsAdmin(req){if(!accountsRequired())return true;const account=accountStore.session(sessionToken(req));return !!account&&account.role==="owner";}
+app.get("/api/document-settings",requireAuth,(req,res)=>{
+  res.json({available:licenseTagAvailable(),licenseTag:documentSettings().licenseTag===true,licenseId:licenseTagAvailable()?String(editionManifest().license_id):"",canChange:documentSettingsAdmin(req)});
+});
+app.put("/api/document-settings",requireAuth,(req,res)=>{
+  if(!licenseTagAvailable())return res.status(404).json({error:"This setting is in Customer apps with a license ID."});
+  if(!documentSettingsAdmin(req))return res.status(403).json({error:"Only an Admin can change this setting."});
+  const next={...documentSettings(),licenseTag:req.body?.licenseTag===true,changed:new Date().toISOString()};
+  try{fs.mkdirSync(path.dirname(DOCUMENT_SETTINGS_FILE()),{recursive:true});fs.writeFileSync(DOCUMENT_SETTINGS_FILE(),JSON.stringify(next,null,2));}
+  catch(error){return res.status(500).json({error:"The setting could not be saved: "+error.message});}
+  res.json({available:true,licenseTag:next.licenseTag,licenseId:String(editionManifest().license_id),canChange:true});
+});
 // Health check
 app.get("/api/health", (_req, res) => {
   const edition=appEdition();
   // pdfAvailable lets the Build tab say LibreOffice is missing BEFORE a build rather than after
   // one: the conversion runs on the exported folder, so without this the user waits out a full
   // build (1312 documents on an aircraft program) to be told the box they ticked could not run.
-  res.json({ status: "ok", version: "6.0.7", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
+  res.json({ status: "ok", version: "6.0.13", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
 });
 
 app.get("/api/demo-register", requireAuth, authorize("demo.manage"), async(_req,res)=>{
   if(appEdition()!=="full")return res.status(403).json({error:"The Demo Register is available in the Admin app only."});
   try{
     const {stdout}=await runDemoRegister(["list"]),data=JSON.parse(stdout);
-    res.json({...data,path:"09-User Demos/ISAF_Demo_Register.xlsx"});
+    res.json({...data,path:"09-User Demos/ActaCert_Demo_Register.xlsx"});
   }catch(error){res.status(500).json({error:"Could not read the Demo Register.",detail:String(error.stderr||error.message).slice(-2000)});}
 });
 
 app.get("/api/demo-register.xlsx", requireAuth, authorize("demo.manage"), (req,res)=>{
   if(appEdition()!=="full")return res.status(403).json({error:"The Demo Register is available in the Admin app only."});
   if(!fs.existsSync(DEMO_REGISTER_PATH))return res.status(404).json({error:"No Demo Register exists yet. Create a Demo App first."});
-  res.download(DEMO_REGISTER_PATH,"ISAF_Demo_Register.xlsx");
+  res.download(DEMO_REGISTER_PATH,"ActaCert_Demo_Register.xlsx");
 });
 
 function requestedDemo(body){
@@ -1050,7 +1133,7 @@ async function createDemoArchive(profile,{hostedGeneric=false}={}){
     if(hostedGeneric)args.push("--hosted-generic-demo");
     else args.push("--demo-user",profile.user,"--demo-company",profile.company,"--demo-milestone",profile.milestone,"--demo-program-type",profile.programType);
     const {stdout,stderr}=await execFileAsync(PYTHON_COMMAND,args,{cwd:source,timeout:600000,maxBuffer:20*1024*1024});
-    const filename=hostedGeneric?"ISAF_Hosted_Demo.zip":`ISAF_Demo_App_${demoFilenamePart(profile.user,"User")}_${demoFilenamePart(profile.company,"Company")}.zip`,archive=path.join(tmp,filename);
+    const filename=hostedGeneric?"ActaCert_Hosted_Demo.zip":`ActaCert_Demo_App_${demoFilenamePart(profile.user,"User")}_${demoFilenamePart(profile.company,"Company")}.zip`,archive=path.join(tmp,filename);
     if(!fs.existsSync(archive))throw new Error((stderr||stdout||"The Demo App archive was not created.").slice(-4000));
     return {source,tmp,filename,archive};
   }catch(error){
@@ -1190,7 +1273,7 @@ app.get("/api/admin/customers/:id/usage",requireAuth,authorize("demo.manage"),(r
 });
 app.get("/api/admin/customers/:id/usage.csv",requireAuth,authorize("demo.manage"),(req,res)=>{
   if(!adminOnly(res))return;const c=customerById(req.params.id);if(!c)return res.status(404).json({error:"Customer not found."});
-  res.attachment(`ISAF_Usage_${String(c.company).replace(/[^A-Za-z0-9_-]+/g,"_")}_${new Date().toISOString().slice(0,10)}.csv`).type("text/csv");res.send("﻿"+usageCsv(usageStore.list(c.license_id)));
+  res.attachment(`ActaCert_Usage_${String(c.company).replace(/[^A-Za-z0-9_-]+/g,"_")}_${new Date().toISOString().slice(0,10)}.csv`).type("text/csv");res.send("﻿"+usageCsv(usageStore.list(c.license_id)));
 });
 app.post("/api/admin/customers/:id/usage/import",requireAuth,authorize("demo.manage"),express.text({type:"*/*",limit:"20mb"}),(req,res)=>{
   if(!adminOnly(res))return;const c=customerById(req.params.id);if(!c)return res.status(404).json({error:"Customer not found."});
@@ -1298,6 +1381,29 @@ app.post("/api/admin/customers/:id/access-key",requireAuth,authorize("demo.manag
 // customer needs is an Admin seat code (it creates the Customer Admin account and counts as seats too).
 const seatSigner=createSeatSigner(customerDataDir());
 const issuedSeats=c=>(c.seat_codes||[]).reduce((n,x)=>n+(Number(x.seats)||0),0);
+// Find license (owner, 30 November 2026): which customer a license ID, or a seat code, belongs to. A license ID is
+// matched in any letter case, with or without dashes; a seat code is checked against the MX Aero signing key first.
+app.post("/api/admin/find-license",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  const text=String(req.body?.text||"").trim();
+  if(!text)return res.status(400).json({error:"Paste a license ID or a seat code."});
+  const summary=c=>({id:c.id,company:c.company,license_id:c.license_id,license_type:c.license_type||"",seats:c.seats||"",license_end:c.license_end||""});
+  if(/^(ACTA|ISAF)-SEAT\./i.test(text.replace(/\s+/g,""))){
+    const code=text.replace(/\s+/g,""),body=code.split(".")[1]||"";let payload=null;
+    try{payload=JSON.parse(Buffer.from(body,"base64url").toString("utf8"));}catch{}
+    if(!payload?.lic)return res.json({found:false,kind:"seat",message:"This is not a readable seat code."});
+    let seat;
+    try{seat=seatSigner.exists()?readSeatCode(code,{publicKey:seatSigner.publicKey(),licenseId:String(payload.lic)}):null;}catch(error){return res.json({found:false,kind:"seat",message:`Not a seat code signed by this Admin (${error.message})`});}
+    if(!seat)return res.json({found:false,kind:"seat",message:"This Admin has no signing key, so it cannot check seat codes."});
+    const customer=customerRegister.findByLicense(payload.lic),issued=(customer?.seat_codes||[]).find(x=>x.id===seat.id);
+    return res.json({found:!!customer,kind:"seat",customer:customer?summary(customer):null,licenseId:String(payload.lic),
+      seat:{id:seat.id,seats:seat.seats,admin:seat.admin,issued:seat.issuedAt,company:seat.company,inRegister:!!issued,note:issued?.note||""},
+      message:customer?"":`Signed by this Admin for license ${payload.lic} (${seat.company||"no company"}), but no customer in the register has that license ID.`});
+  }
+  const customer=customerRegister.findByLicense(text),valid=licenseIdValid(text);
+  res.json({found:!!customer,kind:"license",customer:customer?summary(customer):null,checkCharacter:valid,
+    message:customer?"":valid===false?"No customer has this license ID, and its last character does not match: check it for a typing error.":"No customer in the register has this license ID."});
+});
 app.post("/api/admin/customers/:id/seat-codes",requireAuth,authorize("demo.manage"),(req,res)=>{
   if(!adminOnly(res))return;
   try{
@@ -1318,12 +1424,14 @@ async function buildCustomerArchive(customer,{watermark,text}){
   const source=path.resolve(__dirname,".."),builder=path.join(source,"scripts","make_edition.py"),tmp=fs.mkdtempSync(path.join(os.tmpdir(),"isaf-customer-app-"));
   try{
     // Starter configuration from the customer record (preloaded in the app) and licensed phases.
-    const starterName=`ISAF_${demoFilenamePart(customer.company,"Customer")}_Starter_Configuration.xlsx`,starterDir=path.join(tmp,"starter");fs.mkdirSync(starterDir);
+    const starterName=`ActaCert_${demoFilenamePart(customer.company,"Customer")}_Starter_Configuration.xlsx`,starterDir=path.join(tmp,"starter");fs.mkdirSync(starterDir);
     const starterJob=execFileAsync(PYTHON_COMMAND,[SAVE_SCRIPT],{timeout:60000,maxBuffer:10*1024*1024});
-    starterJob.child.stdin.on("error",()=>{});starterJob.child.stdin.end(JSON.stringify({source:path.join(source,"02_Configuration_Workbook","ISAF_WBK-001_Configuration_Workbook.xlsx"),modifications:{...CUSTOMER_DEFAULTS,...starterModifications(customer)},output_dir:starterDir,output_name:starterName,exact_name:true}));
+    starterJob.child.stdin.on("error",()=>{});starterJob.child.stdin.end(JSON.stringify({source:path.join(source,"02_Configuration_Workbook","ActaCert_Configuration_Workbook.xlsx"),modifications:{...CUSTOMER_DEFAULTS,...starterModifications(customer)},output_dir:starterDir,output_name:starterName,exact_name:true}));
     const starter=JSON.parse((await starterJob).stdout||"{}");if(starter.error||!starter.output)throw new Error("The starter configuration could not be created: "+(starter.error||"no output"));
     const builderArgs=[builder,"--source",source,"--out",tmp,"--edition","customer","--skip-bundle","--no-github","--customer-name",customer.company,"--license-id",String(customer.license_id||""),"--starter-workbook",starter.output,"--licensed-phases",licensedPhaseIds(customer).join(","),"--licensed-values-file",path.join(starterDir,"licensed_values.json")];
     if(customer.deployment_model==="Hosted by MX Aero")builderArgs.push("--hosted-trial");
+    // Hosted site that keeps the document register (Customer Demo site, owner 26 November 2026).
+    if(customer.deployment_model==="Hosted by MX Aero"&&customer.hosted_register==="Yes")builderArgs.push("--hosted-register");
     if(customer.access_key_sha256)builderArgs.push("--access-key-sha256",customer.access_key_sha256);
     // Named users and the usage collector (see usage.js). The collector token lets the app add usage records for this license only.
     fs.writeFileSync(path.join(starterDir,"app_settings.json"),JSON.stringify({access_keys:appAccessKeys(customer),usage:usageAppSettings(customer),updates:updateAppSettings(customer),tools:toolsAppSettings(customer),...(customer.license_id?{seat_public_key:seatSigner.publicKey(),license_type:customer.license_type||"",seats:customer.seats||""}:{})}));builderArgs.push("--app-settings-file",path.join(starterDir,"app_settings.json"));
@@ -1331,10 +1439,10 @@ async function buildCustomerArchive(customer,{watermark,text}){
     if(licensedProgramTypes(customer).length)builderArgs.push("--licensed-program-types",licensedProgramTypes(customer).join(","));
     if(watermark)builderArgs.push("--watermark-documents","--watermark-text",text);
     const {stdout,stderr}=await execFileAsync(PYTHON_COMMAND,builderArgs,{cwd:source,timeout:600000,maxBuffer:20*1024*1024});
-    const built=fs.readdirSync(tmp).find(f=>/^ISAF_Customer_Edition.*\.zip$/.test(f));
+    const built=fs.readdirSync(tmp).find(f=>/^ActaCert_Customer_Edition.*\.zip$/.test(f));
     if(!built)throw new Error((stderr||stdout||"The Customer Edition archive was not created.").slice(-4000));
     const version=editionManifest().version||"";
-    return {source,tmp,archive:path.join(tmp,built),version,filename:`ISAF_Customer_Edition_v${version}_${demoFilenamePart(customer.company,"Customer")}.zip`};
+    return {source,tmp,archive:path.join(tmp,built),version,filename:`ActaCert_Customer_Edition_v${version}_${demoFilenamePart(customer.company,"Customer")}.zip`};
   }catch(error){fs.rm(tmp,{recursive:true,force:true},()=>{});throw error;}
 }
 const customerWatermark=req=>{const watermark=wantFlag(req.query.watermark);return {watermark,text:watermarkText(req.query.text)};};
@@ -1342,7 +1450,7 @@ app.post("/api/admin/customers/:id/create-app",requireAuth,authorize("demo.manag
   if(!adminOnly(res))return;
   const customer=customerRegister.read().find(c=>c.id===req.params.id);
   if(!customer)return res.status(404).json({error:"Save the customer before creating its app."});
-  if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the app would open for anyone. Set one first: Deployment → Access key → type a key of at least 8 characters and press Set key, or press Generate new key and copy what ISAF shows — it is shown once and never stored. Adding a user under Users gives that person their own key instead."});
+  if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the app would open for anyone. Set one first: Deployment → Access key → type a key of at least 8 characters and press Set key, or press Generate new key and copy what ActaCert shows — it is shown once and never stored. Adding a user under Users gives that person their own key instead."});
   let built;
   try{
     const mark=customerWatermark(req);built=await buildCustomerArchive(customer,mark);
@@ -1365,7 +1473,7 @@ app.get("/api/admin/customers/:id/record.xlsx",requireAuth,authorize("demo.manag
     const job=execFileAsync(PYTHON_COMMAND,[path.join(__dirname,"customer_record_xlsx.py"),out],{timeout:60000,maxBuffer:10*1024*1024});
     job.child.stdin.on("error",()=>{});job.child.stdin.end(JSON.stringify({customer,version:editionManifest().version||"",releases:releaseVersions(path.resolve(__dirname,".."))}));
     await job;
-    res.download(out,`ISAF_Customer_Record_${demoFilenamePart(customer.company,"Customer")}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(tmp,{recursive:true,force:true},()=>{}));
+    res.download(out,`ActaCert_Customer_Record_${demoFilenamePart(customer.company,"Customer")}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(tmp,{recursive:true,force:true},()=>{}));
   }catch(error){fs.rm(tmp,{recursive:true,force:true},()=>{});res.status(500).json({error:"Could not create the customer record workbook.",detail:String(error.stderr||error.message).slice(-2000)});}
 });
 
@@ -1377,7 +1485,7 @@ app.post("/api/admin/customers/:id/publish-app",requireAuth,authorize("demo.mana
   if(!adminOnly(res))return;
   const customer=customerRegister.read().find(c=>c.id===req.params.id);
   if(!customer)return res.status(404).json({error:"Save the customer before publishing its app."});
-  if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the published app would open for anyone. Set one first: Deployment → Access key. If the Render service already has ISAF_API_KEY, type that same value and press Set key — the two must match or the app will not open. Otherwise press Generate new key, copy what ISAF shows (it is shown once and never stored) and set it as ISAF_API_KEY in Render. Adding a user under Users gives that person their own key instead."});
+  if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the published app would open for anyone. Set one first: Deployment → Access key. If the Render service already has ISAF_API_KEY, type that same value and press Set key — the two must match or the app will not open. Otherwise press Generate new key, copy what ActaCert shows (it is shown once and never stored) and set it as ISAF_API_KEY in Render. Adding a user under Users gives that person their own key instead."});
   if(!fs.existsSync(CUSTOMER_GITHUB_CONFIG))return res.status(409).json({error:"Customer publishing is not configured. Create Customer_GitHub_Deploy.json using the supplied example."});
   if(!fs.existsSync(EDITION_PUBLISHER))return res.status(500).json({error:"The Customer publisher is missing."});
   let built,configDir;
@@ -1387,7 +1495,7 @@ app.post("/api/admin/customers/:id/publish-app",requireAuth,authorize("demo.mana
     const config={...base,enabled:true};
     if(own){config.repository_url=own;config.local_checkout=path.join(adminParent,`ISAF_Customer_${demoFilenamePart(customer.company,"Customer")}_Repository`);config.hosted_url=String(customer.hosted_url||"").trim();}
     else{const checkout=String(base.local_checkout||"../ISAF_Customer_Edition_Repository");config.local_checkout=path.isAbsolute(checkout)?checkout:path.resolve(path.dirname(CUSTOMER_GITHUB_CONFIG),checkout);}
-    config.commit_message=`Publish ISAF Customer Edition v{version} for ${customer.company}`;
+    config.commit_message=`Publish ActaCert Customer Edition v{version} for ${customer.company}`;
     config.tag_label=demoFilenamePart(customer.company,"customer");
     configDir=fs.mkdtempSync(path.join(os.tmpdir(),"isaf-customer-publish-"));
     const configFile=path.join(configDir,"Customer_GitHub_Deploy.json");fs.writeFileSync(configFile,JSON.stringify(config,null,2));
@@ -1494,10 +1602,10 @@ app.post("/api/import/report",requireAuth,authorize("build.run"),express.json({l
   try{fs.writeFileSync(input,JSON.stringify(req.body||{}));
     await execFileAsync(PYTHON_COMMAND,[IMPORT_SCRIPT,"report",input,out],{timeout:120000,maxBuffer:20*1024*1024});
     const program=String(req.body?.meta?.program||"Program").replace(/[^A-Za-z0-9_-]+/g,"_").slice(0,60);
-    res.download(out,`ISAF_Requirements_Check_${program}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(dir,{recursive:true,force:true},()=>{}));
+    res.download(out,`ActaCert_Requirements_Check_${program}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(dir,{recursive:true,force:true},()=>{}));
   }catch(error){fs.rm(dir,{recursive:true,force:true},()=>{});res.status(500).json({error:`The report could not be written: ${error.message}`});}
 });
-// Put an import review into ISAF documents (Import tab → Update documents). Files are processed in memory and
+// Put an import review into ActaCert documents (Import tab → Update documents). Files are processed in memory and
 // not kept. format=zip returns the updated documents and Import_Report.txt as a ZIP; otherwise JSON with the
 // updated documents (base64) for the browser to write into the working folder.
 const importDocsUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:25*1024*1024,files:300,fieldSize:100*1024*1024}});
@@ -1508,27 +1616,27 @@ const importDocsUpload=multer({storage:multer.memoryStorage(),limits:{fileSize:2
 const documentUpdateEdition=()=>appEdition()==="full";
 app.post("/api/import/apply",requireAuth,authorize("build.run"),requireUpToDate,importDocsUpload.array("documents",300),async(req,res)=>{
   try{
-    if(!documentUpdateEdition())return res.status(403).json({error:"Updating documents that were already generated is not part of this ISAF app. Attach the requirements in the Import tab and build: the build writes them into the documents it generates."});
+    if(!documentUpdateEdition())return res.status(403).json({error:"Updating documents that were already generated is not part of this ActaCert app. Attach the requirements in the Import tab and build: the build writes them into the documents it generates."});
     let review;try{review=JSON.parse(String(req.body?.review||""));}catch{return res.status(400).json({error:"Run the review first."});}
     if(!Array.isArray(review?.requirements))return res.status(400).json({error:"Run the review first."});
     const files=req.files||[];
-    if(!files.length)return res.status(400).json({error:"Add the ISAF documents to update."});
+    if(!files.length)return res.status(400).json({error:"Add the ActaCert documents to update."});
     let paths=[];try{paths=JSON.parse(String(req.body?.paths||"[]"));}catch{}
     const results=files.map((f,i)=>{const name=String((Array.isArray(paths)&&typeof paths[i]==="string"&&paths[i])||f.originalname||"document.docx");try{return {name,...applyRequirementsImport(f.buffer,review)};}catch(error){return {name,changed:false,bytes:f.buffer,report:{blocks:[],edited:[],skipped:""},error:`could not be read (${error.message})`};}});
     const report=importReportText(results,review);
     // The copies of the documents this update replaces, and its report, are kept with the program as a support
-    // record (owner, 22 November 2026) instead of an _ISAF_backup folder and Import_Report.txt in the user's folder.
+    // record (owner, 22 November 2026) instead of an _ActaCert_backup folder and Import_Report.txt in the user's folder.
     // Without a program register (hosted trial, or none loaded) the browser keeps its local copies as before.
     let recordKept=false;
     const programId=String(req.body?.programId||"");
     if(programId&&!hostedTrial()){
       try{
         const changed=results.filter(r=>r.changed),original=new Map(files.map((f,i)=>[results[i],f.buffer]));
-        if(changed.length){await repository.addRecord(programId,{kind:"import",title:String(req.body?.title||"Import update").slice(0,200),actor:requestActor(req,req.body?.actor)||"ISAF user",files:[{name:"Import_Report.txt",bytes:Buffer.from(report)},...changed.map(r=>({name:`Replaced documents/${r.name}`,bytes:original.get(r),role:"replaced"}))]});recordKept=true;}
+        if(changed.length){await repository.addRecord(programId,{kind:"import",title:String(req.body?.title||"Import update").slice(0,200),actor:requestActor(req,req.body?.actor)||"ActaCert user",files:[{name:"Import_Report.txt",bytes:Buffer.from(report)},...changed.map(r=>({name:`Replaced documents/${r.name}`,bytes:original.get(r),role:"replaced"}))]});recordKept=true;}
       }catch(error){accessLog(`Import update record not kept: ${error.message}`,req);}
     }
     if(String(req.query.format||req.body?.format||"")==="zip"){
-      res.attachment(`ISAF_Import_Documents_${new Date().toISOString().slice(0,10)}.zip`);res.set("X-ISAF-Record-Kept",recordKept?"yes":"no");
+      res.attachment(`ActaCert_Import_Documents_${new Date().toISOString().slice(0,10)}.zip`);res.set("X-ISAF-Record-Kept",recordKept?"yes":"no");
       const archive=archiver("zip",{zlib:{level:6}});archive.on("error",error=>{if(!res.headersSent)res.status(500).json({error:error.message});else res.destroy(error);});
       archive.pipe(res);
       for(const r of results)if(r.changed)archive.append(r.bytes,{name:r.name.replace(/\\/g,"/").split("/").filter(p=>p&&p!=="."&&p!=="..").join("/")||"document.docx"});
@@ -1554,7 +1662,7 @@ app.get("/api/whoami", requireAuth, (req, res) => res.json(whoami(req)));
 app.get("/api/usage/report", requireAuth, (req, res) => {
   if (!usageRecorder.enabled) return res.status(404).json({ error: "Usage records are kept in Customer apps only." });
   const m = editionManifest(), events = usageRecorder.report();
-  res.attachment(`ISAF_Usage_Report_${String(m.customer_name || "Customer").replace(/[^A-Za-z0-9_-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.jsonl`).type("application/x-ndjson");
+  res.attachment(`ActaCert_Usage_Report_${String(m.customer_name || "Customer").replace(/[^A-Za-z0-9_-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.jsonl`).type("application/x-ndjson");
   res.send(events.map(e => JSON.stringify(e)).join("\n") + (events.length ? "\n" : ""));
 });
 
@@ -1576,10 +1684,10 @@ app.post("/api/check-config", requireAuth, authorize("intake.write"), express.js
   if (!data || typeof data !== "object") return res.status(400).json({ error: "No configuration data supplied." });
   try {
     let findings = validateConfiguration(structuredClone(data)).map(({ id, severity, message, hint }) => ({ id, severity, message, hint: hint || "" }));
-    // Program logo: the build uses the logo file chosen on the Build tab instead of the workbook's Program Logo Path,
+    // Program logo: the build uses the logo file chosen on the Build tab instead of the workbook's Company Logo Path,
     // and a hosted site can never read a path on the user's computer. Match the build, and on a hosted site say what to do.
     if (req.body?.logoSelected) findings = findings.filter(f => f.id !== "V141");
-    else if (HOSTED_SERVICE) findings = findings.map(f => f.id !== "V141" ? f : { ...f, message: "Program Logo Path is set in the workbook, but this hosted site cannot read files on your computer.", hint: "On the Build tab, under Program logo, select Choose File and pick the logo (or clear Program Logo Path in Config Data)." });
+    else if (HOSTED_SERVICE) findings = findings.map(f => f.id !== "V141" ? f : { ...f, message: "Company Logo Path is set in the workbook, but this hosted site cannot read files on your computer.", hint: "On the Build tab, under Program logo, select Choose File and pick the logo (or clear Company Logo Path in Config Data)." });
     res.json({ findings });
   } catch (err) {
     res.status(500).json({ error: "The configuration check could not run.", detail: err.message });
@@ -1793,11 +1901,11 @@ app.post("/api/build", requireAuth, authorize("build.run"), requireUpToDate, upl
   try{
     await enforceLicensedWorkbook(workbookFile.path);
     const storage=trialBuildStorage(req);let result;
-    try{result = await runRepositoryBuild({store:storage.store,workbookPath:workbookFile.path,logoPath:logoFile?.path,phaseId:req.body.phase||req.query.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage),previous:previousFiles.map(f=>({name:path.basename(f.originalname),bytes:fs.readFileSync(f.path)}))});}
+    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),store:storage.store,workbookPath:workbookFile.path,logoPath:logoFile?.path,phaseId:req.body.phase||req.query.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage),previous:previousFiles.map(f=>({name:path.basename(f.originalname),bytes:fs.readFileSync(f.path)}))});}
     catch(error){storage.fail?.();throw error;}
     storage.cleanup();
-    // A hosted trial keeps nothing on the server, so a working folder keeps its own _ISAF_backup copies there.
-    if(hostedTrial())result.recordKept=false;
+    // A hosted trial keeps nothing on the server, so a working folder keeps its own _ActaCert_backup copies there.
+    if(noRegister())result.recordKept=false;
     await applyOutputOptions(result,req);
     recordBuildUsage(req,result,result.phase||req.body?.phase||req.query?.phase);
     res.json(registerBuildDownload(result,req.auth));
@@ -1819,6 +1927,6 @@ app.use((err, _req, res, _next) => {
 // Start
 // ---------------------------------------------------------------------------
 app.listen(PORT, process.env.HOST || "0.0.0.0", () => {
-  console.log(`ISAF Web Service running on http://localhost:${PORT}`);
+  console.log(`ActaCert Web Service running on http://localhost:${PORT}`);
   console.log(`Auth: ${authentication.mode === "oidc" ? "OIDC" : (ACCESS_KEYS.length ? `named user keys (${ACCESS_KEYS.length})${API_KEY_HASH?" and company key":""}` : API_KEY_HASH ? "customer access key" : API_KEY ? "API key" : "DISABLED (dev mode)")}`);
 });

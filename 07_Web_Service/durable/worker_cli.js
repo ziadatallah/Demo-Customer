@@ -1,3 +1,4 @@
+import "../env_aliases.js";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -11,7 +12,7 @@ const here=path.dirname(fileURLToPath(import.meta.url)),service=path.resolve(her
 const repositoryRoot=process.env.ISAF_REPOSITORY_DIR||path.join(service,"repository");
 const repository=await createRepositoryProviderAsync({root:repositoryRoot});
 const jobs=createBuildJobStore(repository,{root:path.join(repositoryRoot,"build-jobs"),organizationId:process.env.ISAF_ORGANIZATION_ID});
-const operations=createOperationsCenter({root:repositoryRoot,environment:process.env,version:"6.0.7",edition:process.env.ISAF_EDITION||"full",metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:repositoryRoot,environment:process.env,version:"6.0.13",edition:process.env.ISAF_EDITION||"full",metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 const bundle=path.resolve(service,"../03_Build_Engine/build.bundle.js"),source=path.resolve(service,"../03_Build_Engine/src/build.js");
 const worker=new DurableBuildWorker({jobStore:jobs,repository,operations,workerId:`${os.hostname()}-${process.pid}`,buildOptions:{
   buildScript:fs.existsSync(bundle)?bundle:source,
@@ -21,5 +22,5 @@ const worker=new DurableBuildWorker({jobStore:jobs,repository,operations,workerI
   includeSourceWorkbook:process.env.ISAF_EDITION!=="demo",
 }});
 const controller=new AbortController();process.on("SIGTERM",()=>controller.abort());process.on("SIGINT",()=>controller.abort());
-console.log(`ISAF durable build worker ${os.hostname()} starting.`);
+console.log(`ActaCert durable build worker ${os.hostname()} starting.`);
 await runWorkerLoop(worker,{intervalMs:Number(process.env.ISAF_WORKER_POLL_MS||1000),signal:controller.signal});

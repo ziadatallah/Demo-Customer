@@ -37,7 +37,7 @@ export function createAuthentication({
         const account = accounts?.session(sessionToken(req));
         if (account) {
           if (account.mustChange) return res.status(403).json({error: "Change your temporary password first.", mustChange: true});
-          if (account.role === "user" && accountAdminOnly(req)) return res.status(403).json({error: "This needs an Admin account. Ask the ISAF owner."});
+          if (account.role === "user" && accountAdminOnly(req)) return res.status(403).json({error: "This needs an Admin account. Ask the ActaCert owner."});
           req.auth = {mode: "account", subject: "account:" + account.id, role: account.role === "user" ? "program_manager" : "organization_admin", displayName: account.name,
             user: {id: account.id, name: account.name}, account};
           return next();
@@ -49,10 +49,10 @@ export function createAuthentication({
         if (mustSignIn && !req.headers["x-api-key"] && !req.query.key) {
           // One session per login (Customer apps): say why when this session ended because the login signed in elsewhere.
           if (accounts?.replacedSession?.(sessionToken(req))) return res.status(401).json({error: "You were signed out because your account signed in on another computer.", signIn: true, signedInElsewhere: true});
-          return res.status(401).json({error: "Sign in to ISAF.", signIn: true});
+          return res.status(401).json({error: "Sign in to ActaCert.", signIn: true});
         }
         if (!apiKey && !apiKeyHash && !userKeys.length) {
-          if (mustSignIn) return res.status(401).json({error: "Sign in to ISAF.", signIn: true});
+          if (mustSignIn) return res.status(401).json({error: "Sign in to ActaCert.", signIn: true});
           req.auth = {mode: "development", subject: "local-development", role: "organization_admin", displayName: "Local user"};
           return next();
         }
@@ -68,7 +68,7 @@ export function createAuthentication({
         if (!provided || !matches) throw new AuthenticationError("Invalid or missing API key.");
         req.auth = user
           ? {mode: "api-key", subject: "user:" + user.id, role: "service_account", displayName: user.name, user: {id: user.id, name: user.name}}
-          : {mode: "api-key", subject: "legacy-api-key", role: "service_account", displayName: "ISAF service account", user: {id: "company-key", name: ""}};
+          : {mode: "api-key", subject: "legacy-api-key", role: "service_account", displayName: "ActaCert service account", user: {id: "company-key", name: ""}};
         return next();
       }
       const header = String(req.headers.authorization || "");

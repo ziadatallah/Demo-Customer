@@ -1,3 +1,4 @@
+import "../env_aliases.js";
 import crypto from "node:crypto";
 import path from "node:path";
 import {createPostgresPool, migratePostgres, PostgresMetadataStore} from "./postgres.js";
@@ -19,7 +20,7 @@ try {
 
   const objectStore = createS3ObjectStoreFromEnv(env);
   const marker = crypto.randomUUID();
-  const objectBytes = Buffer.from(`ISAF live storage qualification ${marker}`);
+  const objectBytes = Buffer.from(`ActaCert live storage qualification ${marker}`);
   const stored = await objectStore.put(objectBytes);
   if (!(await objectStore.get(stored.hash)).equals(objectBytes)) throw new Error("Cloud object round trip did not preserve bytes.");
   checks.push({name: "object storage round trip", status: "passed", sha256: stored.hash});
@@ -27,26 +28,26 @@ try {
   const repository = new PostgresRepositoryStore({
     pool, organizationId: env.ISAF_ORGANIZATION_ID, objectStore,
   });
-  const name = `ISAF Storage Qualification ${marker}`;
-  program = await repository.create({name, company: "ISAF Qualification", prefix: "QUAL"}, "ISAF qualification runner");
+  const name = `ActaCert Storage Qualification ${marker}`;
+  program = await repository.create({name, company: "ActaCert Qualification", prefix: "QUAL"}, "ActaCert qualification runner");
   await repository.saveConfiguration(program.id, {
-    data: {program: {name, customer_name: "ISAF Qualification", doc_prefix: "QUAL"}},
-    filename: "qualification.xlsx", actor: "ISAF qualification runner",
+    data: {program: {name, customer_name: "ActaCert Qualification", doc_prefix: "QUAL"}},
+    filename: "qualification.xlsx", actor: "ActaCert qualification runner",
   }, Buffer.from(`qualification-config-${marker}`));
   const document = await repository.import(program.id, {
     pn: "QUAL-001", title: "Storage Qualification Record", filename: "qualification.txt",
-  }, Buffer.from("initial qualification document"), "ISAF qualification runner");
-  const checkout = await repository.checkout(program.id, document.id, "ISAF qualification runner", document.head);
+  }, Buffer.from("initial qualification document"), "ActaCert qualification runner");
+  const checkout = await repository.checkout(program.id, document.id, "ActaCert qualification runner", document.head);
   const draft = await repository.checkin(program.id, document.id, {
-    token: checkout.token, actor: "ISAF qualification runner", filename: "qualification.txt", comment: "Qualified update",
+    token: checkout.token, actor: "ActaCert qualification runner", filename: "qualification.txt", comment: "Qualified update",
   }, Buffer.from("qualified cloud document"));
-  await repository.updateDocument(program.id, document.id, {workflow: "Ready for release"}, "ISAF qualification runner");
+  await repository.updateDocument(program.id, document.id, {workflow: "Ready for release"}, "ActaCert qualification runner");
   const release = await repository.release(program.id, document.id, {
-    actor: "ISAF qualification runner", comment: "Qualified release", expectedVersion: draft.id,
+    actor: "ActaCert qualification runner", comment: "Qualified release", expectedVersion: draft.id,
   });
-  await repository.control(program.id, {enabled: true, actor: "ISAF qualification runner", confirm: true, reason: "Qualification"});
+  await repository.control(program.id, {enabled: true, actor: "ActaCert qualification runner", confirm: true, reason: "Qualification"});
   await repository.baseline(program.id, {
-    name: `QUAL-${marker.slice(0, 8)}`, actor: "ISAF qualification runner", comment: "Qualified baseline",
+    name: `QUAL-${marker.slice(0, 8)}`, actor: "ActaCert qualification runner", comment: "Qualified baseline",
     entries: [{documentId: document.id, versionId: release.id}],
   });
   if ((await repository.bytes(release.hash)).toString() !== "qualified cloud document") throw new Error("Repository byte verification failed.");

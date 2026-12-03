@@ -9,7 +9,7 @@
                          Requirements, Trace and Checklist evidence sheets.
 
 ReqIF is the OMG Requirements Interchange Format exported by IBM DOORS / DOORS Next, Siemens Polarion, Jama Connect
-and others. Only the standard library is used for ReqIF and CSV; Excel needs openpyxl (already required by ISAF).
+and others. Only the standard library is used for ReqIF and CSV; Excel needs openpyxl (already required by ActaCert).
 """
 import csv
 import io
@@ -263,9 +263,9 @@ def report(review_path, out_path):
     ws = wb.active
     ws.title = "Summary"
     meta = r.get("meta", {})
-    ws.append(["ISAF Requirements Check Report"])
+    ws.append(["ActaCert Requirements Check Report"])
     ws["A1"].font = Font(bold=True, size=14)
-    for k, v in [("Program", meta.get("program", "")), ("Generated", meta.get("generated", "")), ("ISAF version", meta.get("version", "")),
+    for k, v in [("Program", meta.get("program", "")), ("Generated", meta.get("generated", "")), ("ActaCert version", meta.get("version", "")),
                  ("Note", "Automatic checks to ease the review. The requirements review itself is performed and signed by the reviewer.")]:
         ws.append([k, v])
     ws.append([])

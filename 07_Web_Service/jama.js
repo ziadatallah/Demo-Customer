@@ -2,7 +2,7 @@
  * Jama Connect (Jama Software) requirements import — v5.3.29.
  *
  * Reads requirements and their relationships out of Jama Connect so the Import tab can review them and put them
- * into ISAF documents. Read-only: nothing is written back to Jama in this phase.
+ * into ActaCert documents. Read-only: nothing is written back to Jama in this phase.
  *
  * What it produces is deliberately the same shape as a requirements file read by requirements_import.py
  * ({format, objects, relations, specifications, attributes, count}), so the Import tab's level and column
@@ -12,7 +12,7 @@
  *
  * API (Jama's REST reference, rest.jamasoftware.com, confirmed 10 November 2026):
  *  - Base address <instance>/rest/v1 (Jama Cloud: https://<company>.jamacloud.com/rest/v1; self-hosted often
- *    https://<host>/contour/rest/v1). /rest/latest also exists; ISAF asks for the version the owner entered.
+ *    https://<host>/contour/rest/v1). /rest/latest also exists; ActaCert asks for the version the owner entered.
  *  - Sign-in: OAuth client credentials (POST /rest/oauth/token, Basic client id and secret,
  *    grant_type=client_credentials, access token valid about an hour, no refresh token), or Basic
  *    authentication with a user name and password, which Jama does not allow with single sign-on.
@@ -139,11 +139,11 @@ export function createJamaClient({ baseUrl, auth = {}, fetchImpl = globalThis.fe
       try {
         response = await fetchImpl(url, { headers: { Accept: "application/json", ...(await headers()) }, signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS) });
       } catch (error) {
-        if (attempt < RETRY_WAITS.length) { log(`[ISAF Jama] ${route}: ${error.message}; waiting ${RETRY_WAITS[attempt] / 1000}s`); await sleep(RETRY_WAITS[attempt]); continue; }
-        throw fail(`ISAF could not reach Jama at ${origin} (${error.message}).`, 504);
+        if (attempt < RETRY_WAITS.length) { log(`[ActaCert Jama] ${route}: ${error.message}; waiting ${RETRY_WAITS[attempt] / 1000}s`); await sleep(RETRY_WAITS[attempt]); continue; }
+        throw fail(`ActaCert could not reach Jama at ${origin} (${error.message}).`, 504);
       }
       if ((response.status === 429 || response.status >= 500) && attempt < RETRY_WAITS.length) {
-        log(`[ISAF Jama] ${route}: Jama answered ${response.status}; waiting ${RETRY_WAITS[attempt] / 1000}s`);
+        log(`[ActaCert Jama] ${route}: Jama answered ${response.status}; waiting ${RETRY_WAITS[attempt] / 1000}s`);
         await sleep(RETRY_WAITS[attempt]);
         continue;
       }
@@ -224,7 +224,7 @@ export function createJamaClient({ baseUrl, auth = {}, fetchImpl = globalThis.fe
         try {
           const { rows } = await all(`picklists/${Number(list)}/options`, {}, { max: 500 });
           for (const o of rows) options.set(Number(o.id), text(o.name, 160));
-        } catch (error) { log(`[ISAF Jama] pick list ${list} not read (${error.message})`); }
+        } catch (error) { log(`[ActaCert Jama] pick list ${list} not read (${error.message})`); }
       }
 
       const labels = new Map();                       // field name -> the label a Jama user sees
@@ -281,7 +281,7 @@ export function createJamaClient({ baseUrl, auth = {}, fetchImpl = globalThis.fe
           if (rows.length < MAX_PAGE || lastId === before) break;   // a service that ignores lastId must not loop
         }
       } catch (error) {
-        log(`[ISAF Jama] relationships not read (${error.message})`);
+        log(`[ActaCert Jama] relationships not read (${error.message})`);
         relations.length = 0;
       }
 

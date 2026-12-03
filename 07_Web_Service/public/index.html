@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ISAF — Certification Document Generation</title>
+  <title>ActaCert</title>
+  <link rel="icon" href="img/brand/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="hosted-admin.css">
   <style>
     :root {
@@ -524,7 +525,7 @@
 .tab-panel .build-section-title,#log-panel .build-section-title {display:block;font-size:1.12rem;line-height:1.3;font-weight:650;color:#294563;margin:0 0 .35rem;}
 .build-advanced > summary {font-size:1.12rem;font-weight:650;color:#294563;cursor:pointer;list-style-position:inside;}
 .build-advanced[open] > summary {margin-bottom:.5rem;}
-/* App update notice (update-notice.js): a newer ISAF version is available. Critical updates are red and
+/* App update notice (update-notice.js): a newer ActaCert version is available. Critical updates are red and
    cannot be dismissed; "up to date" answers use the quiet gray style. */
 .update-notice {display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin:0 0 1rem;padding:.7rem 1rem;border:1px solid #9cc2e8;border-left:5px solid #2d6da3;border-radius:9px;background:#eef6fd;font-size:.92rem;color:#1e3a52;}
 /* .hidden is declared earlier in this stylesheet, so a later single-class rule that sets a
@@ -550,7 +551,7 @@
 .update-notice-actions a:hover {filter:brightness(1.08);}
 .update-notice-actions button {padding:.38rem .8rem;font-size:.88rem;}
 @media print {.update-notice {display:none;}}
-/* A requirements import entry ISAF cannot do yet: shown for the license discussion, not selectable. */
+/* A requirements import entry ActaCert cannot do yet: shown for the license discussion, not selectable. */
 .customer-check-off {opacity:.6;background:#f2f4f7;}
 .customer-soon {font-size:.78rem;color:#8a6d1f;background:#fff8e1;border:1px solid #e3c766;border-radius:4px;padding:.02rem .3rem;margin-left:.25rem;}
 .access-callout {margin:0 0 1rem;padding:1rem 1.1rem;border:2px solid #d4a017;border-radius:10px;background:#fff8e1;}
@@ -619,6 +620,16 @@ body.role-user #topMenuArchitecture,body.role-user #topMenuReleaseNotes,body.rol
 header h1 {min-width:0;overflow-wrap:anywhere;}
 header .version {flex-shrink:0;}
 header .version-block {flex-shrink:0;}
+/* Banner (owner, 29 November 2026): the ActaCert logo (B) and, in a Demo app, a DEMO badge. No company name:
+   the licensed company is shown in Help → About. */
+.customer-find {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin:.5rem 0 .75rem;}
+.customer-find label {font-weight:600;font-size:.9rem;}
+.customer-find input {flex:1 1 320px;max-width:520px;padding:.4rem .55rem;border:1px solid var(--border);border-radius:5px;font:inherit;font-size:.9rem;}
+.customer-find .hint {flex-basis:100%;}
+header h1 {display:flex;align-items:center;gap:.75rem;}
+#headerLogo {height:30px;width:auto;display:block;}
+#storage-modal code {word-break:break-all;}
+.header-badge {font-size:.75rem;font-weight:700;letter-spacing:.08em;padding:.15rem .5rem;border:1px solid rgba(255,255,255,.65);border-radius:4px;}
 .tab-panel,.panel,.tab-group {min-width:0;}
 .config-toolbar {gap:.75rem;flex-wrap:wrap;}
 .config-toolbar > div {min-width:0;flex:1 1 240px;}
@@ -665,9 +676,9 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 <!-- Banner and top bar stay visible at the top of the window while the page scrolls. -->
 <div id="appChrome" class="app-chrome">
 <header id="mainHeader">
-  <h1 id="headerTitle">ISAF (Integrated Standards Assurance Framework) — &lt;Company&gt;</h1>
+  <h1 id="headerTitle"><img id="headerLogo" src="img/brand/actacert-logo-reversed.svg" alt="ActaCert"><span id="headerBadge" class="header-badge hidden"></span></h1>
   <span class="version-block">
-    <span class="version" id="appVersion">v6.0.7</span>
+    <span class="version" id="appVersion">v6.0.13</span>
     <!-- The clock that dates generated documents. Read-only on purpose: it reflects
          program.time_zone, so if it disagrees with the wall clock the documents are
          already going to be dated wrong, and the fix is the field, not this display. -->
@@ -770,7 +781,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
   </div>
   <div class="top-bar-right">
     <div class="top-menu-wrap">
-      <button type="button" id="topCustomer" class="top-customer" aria-haspopup="menu" aria-expanded="false" aria-controls="topUserMenu" title="Your account"><span class="top-avatar" id="topAvatar" aria-hidden="true">IS</span><span id="topCustomerName">ISAF</span></button>
+      <button type="button" id="topCustomer" class="top-customer" aria-haspopup="menu" aria-expanded="false" aria-controls="topUserMenu" title="Your account"><span class="top-avatar" id="topAvatar" aria-hidden="true">AC</span><span id="topCustomerName">ActaCert</span></button>
       <div id="topUserMenu" class="top-menu top-menu-right hidden" role="menu" aria-label="Account">
         <button type="button" role="menuitem" id="topUserInfo">User Information</button>
         <div class="top-menu-note" id="topUserLevel">User Level: Admin</div>
@@ -825,6 +836,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
   <div class="tab-panel hidden" id="panel-customers" aria-labelledby="tab-customers">
     <div class="customers-heading"><h2>Customers</h2> <label class="privacy-switch" for="customerPrivacyToggle" title="Hide every customer except the demo customer, for showing the app to a prospect"><input type="checkbox" id="customerPrivacyToggle"><span class="privacy-switch-track" aria-hidden="true"></span><span class="privacy-switch-label">Demo view</span></label> <button type="button" class="secondary" id="customerSetupHelp" onclick="window.open('help/new-customer-setup.html','isafCustomerSetupHelp','width=900,height=820,scrollbars=yes,resizable=yes')">Setup New Customer Help</button> <button type="button" class="secondary" id="customerUsageHelp" onclick="window.open('help/usage-tracking-setup.html','_blank','noopener')">Usage Tracking Setup</button></div>
     <p class="repo-muted">Record each customer's license, licensed scope, deployed version and patch history, and create their Customer app from this Admin version. Customer records are confidential and are kept in the folder that holds your Admin app folders and zips, so they carry over to new Admin versions. Every Customer app you create or publish, and every license or scope change, adds a row to the Excel delivery register in that folder.</p>
+    <form class="customer-find" id="customerFind" role="search" aria-label="Find license"><label for="customerFindInput">Find license</label><input id="customerFindInput" autocomplete="off" spellcheck="false" placeholder="Paste a license ID (ACTA-26-7K4P-K) or a whole seat code"><button type="submit" class="secondary" id="customerFindBtn">Find</button><span id="customerFindResult" class="hint" role="status" aria-live="polite"></span></form>
     <div class="customer-actions"><button type="button" id="customerNew">New customer</button><button type="button" class="secondary" id="customerSave">Save customer</button><button type="button" class="secondary" id="customerCreateApp" disabled>Create Customer app</button><button type="button" class="secondary" id="customerPublishApp" disabled>Publish Customer app</button><button type="button" class="secondary" id="customerPublishAll" title="Publish this Admin version to every hosted customer that has a GitHub repository and an access key">Publish all customers</button><button type="button" class="secondary" id="customerOpenApp" disabled title="Open this customer's hosted app (Hosted URL) in a new tab">Open Customer app</button><button type="button" class="secondary" id="customerExport" disabled>Export record (Excel)</button><button type="button" class="secondary" id="customerDelete" disabled>Delete</button></div>
     <span id="customerBusy" class="build-busy hidden" role="status" aria-live="polite"><span class="build-busy-spinner" aria-hidden="true"></span><span id="customerBusyText">Building the Customer app…</span><span class="build-busy-bar" aria-hidden="true"></span><span id="customerBusyTime" class="build-busy-time">0:00</span></span>
     <p id="customerStatus" class="create-demo-status" role="status" aria-live="polite"></p>
@@ -838,11 +850,11 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     <p class="repo-muted">Create a limited, watermarked Demo App for a colleague or prospective customer. Choose a program type and phase for a personalized local ZIP. The included document types and whether each repeats for every configured item are read from <strong>09-User Demos / Demo_Preview_Selections.xlsx</strong> each time.</p>
     <div class="create-demo-form">
       <label for="demoUserName">User name<input id="demoUserName" name="demoUserName" autocomplete="name" placeholder="Name shown as the user"></label>
-      <label for="demoCompanyName">User company<input id="demoCompanyName" name="demoCompanyName" autocomplete="organization" placeholder="Company shown in the Demo banner"></label>
+      <label for="demoCompanyName">User company<input id="demoCompanyName" name="demoCompanyName" autocomplete="organization" placeholder="Company the Demo app is made for"></label>
       <label for="demoProgramType">Program type<select id="demoProgramType" name="demoProgramType"><option value="Aircraft">Aircraft</option><option value="System">System</option><option value="LRU" selected>LRU</option></select></label>
       <label for="demoPhase">Program phase<select id="demoPhase" name="demoPhase"><option value="codr">CoDR</option><option value="srr">SRR</option><option value="pdr">PDR</option><option value="soi1" selected>SOI 1</option><option value="cdr">CDR</option><option value="soi2">SOI 2</option><option value="soi3">SOI 3</option><option value="trr">TRR</option><option value="soi4">SOI 4</option><option value="tia">TIA</option></select></label>
     </div>
-    <div class="create-demo-preview" id="demoBannerPreview">ISAF — DEMO — Company</div>
+    <div class="create-demo-preview" id="demoBannerPreview">ActaCert DEMO</div>
     <div class="demo-delivery-actions">
       <button type="button" id="createDemoBtn">Create and download Demo App</button>
       <button type="button" id="publishDemoBtn" class="secondary">Publish Generic Hosted Demo</button>
@@ -853,7 +865,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <button type="button" id="openDemoRegisterBtn" class="secondary">View Demo Register</button>
       <button type="button" id="downloadDemoRegisterBtn" class="secondary" disabled>Download Excel Register</button>
     </div>
-    <p class="demo-register-location">Register file: 09-User Demos / ISAF_Demo_Register.xlsx. This is an Admin activity log; it does not configure the Hosted Demo. Demo_Preview_Selections.xlsx controls the published preview.</p>
+    <p class="demo-register-location">Register file: 09-User Demos / ActaCert_Demo_Register.xlsx. This is an Admin activity log; it does not configure the Hosted Demo. Demo_Preview_Selections.xlsx controls the published preview.</p>
     <section id="demoRegisterPanel" class="demo-register-panel hidden" aria-label="Created Demo Apps">
       <h3>Created Demo Apps</h3>
       <p id="demoRegisterEmpty" class="repo-muted"></p>
@@ -863,8 +875,14 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
   <div class="tab-panel hidden" id="panel-administration" aria-labelledby="tab-administration">
     <section id="usageReportBox" class="build-section hidden" aria-labelledby="usageReportTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="usageReportTitle">Usage report</span>
-      <p class="hint">Your ISAF license records who opened the app, which programs were built (date, user, program name, phases and document counts; never workbook or document contents) and, with login accounts, the accounts created, disabled or enabled and the seats in use. If this computer cannot reach the internet, download the report and send it to MX Aero when asked.</p>
+      <p class="hint">Your ActaCert license records who opened the app, which programs were built (date, user, program name, phases and document counts; never workbook or document contents) and, with login accounts, the accounts created, disabled or enabled and the seats in use. If this computer cannot reach the internet, download the report and send it to MX Aero when asked.</p>
       <button type="button" class="secondary" id="usageReportBtn">Download usage report</button> <span class="hint" id="usageReportStatus" role="status"></span>
+    </section>
+    <section id="documentMarkingBox" class="build-section hidden" aria-labelledby="documentMarkingTitle" style="margin-bottom:1rem;">
+      <span class="build-section-title" id="documentMarkingTitle">License ID in generated documents</span>
+      <p class="hint">When this is on, each Word document the app generates carries your license ID (<code id="documentMarkingId"></code>) as a hidden document property. Readers never see it, and it changes nothing on the page. It lets you confirm later that a document came from your ActaCert license. Documents already generated are not changed; the next build adds it. Off unless your Admin turns it on.</p>
+      <label for="documentMarkingToggle"><input type="checkbox" id="documentMarkingToggle"> Add our license ID to generated documents</label>
+      <span class="hint" id="documentMarkingStatus" role="status" aria-live="polite"></span>
     </section>
     <section id="accountsBox" class="build-section hidden" aria-labelledby="accountsBoxTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="accountsBoxTitle">Login accounts</span>
@@ -881,7 +899,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <div class="build-setup-title">Build setup</div>
       <section class="repo-build-source" aria-label="Document source">
         <div class="repo-toolbar repo-build-source-row">
-          <div class="repo-build-source-control"><label class="repo-build-source-choice" for="repoBuildMode">Build source</label><span class="popover-wrap repo-build-source-info"><button type="button" class="info-btn" aria-label="Information about Build source" aria-expanded="false" aria-controls="repoBuildSourceHelp" onclick="toggleInfoPopover(event,'repoBuildSourceHelp')">i</button><div id="repoBuildSourceHelp" class="popover" role="note"><strong>Standard build</strong><p>With Document Control on, use the program’s saved documents where available. A document not yet in the repository starts from an ISAF master. With Document Control off, documents are generated from ISAF masters.</p><strong>New template drafts</strong><p>Create separate versions from ISAF master templates for review (shown as Pending review). This does not replace or change the program’s saved documents.</p><strong>To compare a draft</strong><p>After the build, open Program Documents, select the document, and download both the pending version and the current saved version from Details / History. Compare them in Word using Review → Compare, then return to the document record to accept or reject the pending version.</p></div><select id="repoBuildMode" aria-describedby="repoBuildModeNote" disabled><option value="normal">Standard build</option><option value="template-candidates">New template drafts</option></select><span id="repoBuildModeAvailability" class="repo-build-source-availability">Only available when a Config file is selected.</span></div>
+          <div class="repo-build-source-control"><label class="repo-build-source-choice" for="repoBuildMode">Build source</label><span class="popover-wrap repo-build-source-info"><button type="button" class="info-btn" aria-label="Information about Build source" aria-expanded="false" aria-controls="repoBuildSourceHelp" onclick="toggleInfoPopover(event,'repoBuildSourceHelp')">i</button><div id="repoBuildSourceHelp" class="popover" role="note"><strong>Standard build</strong><p>With Document Control on, use the program’s saved documents where available. A document not yet in the repository starts from an ActaCert master. With Document Control off, documents are generated from ActaCert masters.</p><strong>New template drafts</strong><p>Create separate versions from ActaCert master templates for review (shown as Pending review). This does not replace or change the program’s saved documents.</p><strong>To compare a draft</strong><p>After the build, open Program Documents, select the document, and download both the pending version and the current saved version from Details / History. Compare them in Word using Review → Compare, then return to the document record to accept or reject the pending version.</p></div><select id="repoBuildMode" aria-describedby="repoBuildModeNote" disabled><option value="normal">Standard build</option><option value="template-candidates">New template drafts</option></select><span id="repoBuildModeAvailability" class="repo-build-source-availability">Only available when a Config file is selected.</span></div>
           <div id="repoAcknowledgeArea" class="repo-build-ack hidden"><label for="repoAcknowledge"><input type="checkbox" id="repoAcknowledge" aria-describedby="repoAcknowledgeHelp"> Keep saved documents unchanged</label><p id="repoAcknowledgeHelp" class="repo-muted">Allow this build even if the config or templates have changed. Those changes will not be applied to the saved documents.</p></div>
         </div>
         <p id="repoBuildModeNote" class="repo-muted" aria-live="polite"></p>
@@ -943,7 +961,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 
     <div id="workingFolderRow" class="build-section">
       <span class="build-section-title" id="workingFolderTitle">Working folder</span>
-      <div class="hint" style="margin-bottom:0.4rem;">Optional: choose a folder on your computer for this program's documents. Builds then read your edited documents from it (as Reuse edited documents below) and save the new documents into it instead of a ZIP download, and the Import tab updates the documents in it. The folder holds documents only: a file a build replaces is kept with the program on the ISAF server (Admins see it under Program Documents → Support records). The folder stays on your computer.</div>
+      <div class="hint" style="margin-bottom:0.4rem;">Optional: choose a folder on your computer for this program's documents. Builds then read your edited documents from it (as Reuse edited documents below) and save the new documents into it instead of a ZIP download, and the Import tab updates the documents in it. The folder holds documents only: a file a build replaces is kept with the program on the ActaCert server (Admins see it under Program Documents → Support records). The folder stays on your computer.</div>
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" role="group" aria-labelledby="workingFolderTitle">
         <button type="button" class="secondary" id="wfChoose">Choose working folder…</button>
         <button type="button" class="secondary hidden" id="wfForget">Stop using this folder</button>
@@ -954,7 +972,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 
     <div id="reuseDocsRow" class="build-section">
       <span class="build-section-title" id="reuseDocsTitle">Reuse edited documents</span>
-      <div class="hint" id="reuseDocsHint" style="margin-bottom:0.4rem;">Optional: add Word documents you edited from an earlier build of this program, or from a previous program. Each one is matched to the document it belongs to. Values you did not change are updated from the configuration, your own text is kept, and values where your text differs from a changed configuration value are flagged with a Word comment (search the document for the comments). Works with documents generated by ISAF 5.3.26 or later.</div>
+      <div class="hint" id="reuseDocsHint" style="margin-bottom:0.4rem;">Optional: add Word documents you edited from an earlier build of this program, or from a previous program. Each one is matched to the document it belongs to. Values you did not change are updated from the configuration, your own text is kept, and values where your text differs from a changed configuration value are flagged with a Word comment (search the document for the comments). Works with documents generated by ActaCert 5.3.26 or later.</div>
       <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;" role="group" aria-labelledby="reuseDocsTitle">
         <button type="button" class="secondary" id="reuseDocsFilesBtn">Choose files…</button>
         <button type="button" class="secondary" id="reuseDocsFolderBtn">Choose folder…</button>
@@ -1020,7 +1038,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
         <label><span>Revision (from workbook) <span class="required-marker" aria-hidden="true">*</span></span><input id="pn-initialRevision" readonly required><span class="hint">Revision is stored separately from the document PN.</span></label>
       </div>
       <h3>Document type guide</h3>
-      <p class="hint">Use these recommended codes or adapt them to your company. They cover internal documents as well as certification and contractual deliverables; they are ISAF defaults, not mandatory industry codes. Delivery obligations are separate from document type. A PSAC is a particular plan; PLN is its numbering category.</p>
+      <p class="hint">Use these recommended codes or adapt them to your company. They cover internal documents as well as certification and contractual deliverables; they are ActaCert defaults, not mandatory industry codes. Delivery obligations are separate from document type. A PSAC is a particular plan; PLN is its numbering category.</p>
       <div style="overflow-x:auto"><table class="config-table"><thead><tr><th>Code <span class="required-marker" aria-hidden="true">*</span></th><th>Meaning <span class="required-marker" aria-hidden="true">*</span></th><th>Examples / intended use</th><th>Action</th></tr></thead><tbody id="pnTypeRows"></tbody></table></div>
       <div class="pn-actions" style="margin-top:.6rem"><button type="button" class="secondary" id="pnAddType">Add document type</button><button type="button" class="secondary" id="pnRecommended">Use recommended codes</button></div>
       <p class="hint">Keep only the categories your organization needs. Codes must be unique. Generation assigns document categories automatically. Standard category codes remain PLN, STD, SPEC, RPT, CHK, PROC and REG; additional custom codes describe internal documents. Editing this guide does not reclassify existing templates.</p>
@@ -1073,9 +1091,20 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
   </div>
 </div>
 
+<div class="modal-overlay" id="storage-modal" role="dialog" aria-modal="true" aria-labelledby="storageTitle">
+  <div class="modal">
+    <h3 id="storageTitle">Where ActaCert keeps your program records</h3>
+    <p>Your program register and its activity log are kept in a folder outside the ActaCert app folder, so installing an ActaCert update never removes them. The register holds the document register, versions, releases, baselines, issued document PNs and the build records.</p>
+    <p><b>Program register and activity log:</b><br><code id="storageRegister"></code></p>
+    <p><b>Saved configuration workbooks:</b><br><code id="storageConfigurations"></code></p>
+    <p id="storageMoved" class="hidden">The register that an earlier version kept inside the app folder has been moved there.</p>
+    <p>Include both folders in your backups. Help → User Guide, section 14, has more.</p>
+    <div class="modal-btns"><button type="button" id="storageOk">OK</button></div>
+  </div>
+</div>
 <div class="modal-overlay" id="exit-modal" role="dialog" aria-modal="true" aria-labelledby="exitTitle">
   <div class="modal">
-    <h3 id="exitTitle">Exit ISAF</h3>
+    <h3 id="exitTitle">Exit ActaCert</h3>
     <p id="exitText">Do you really want to quit the application?</p>
     <div class="modal-btns">
       <button type="button" class="cancel" id="exitCancel">Cancel</button>
@@ -1200,16 +1229,14 @@ const FIELD_META = {
   cert_basis_part:         { label: 'Certification Regulations / Basis', desc: 'Applicable regulations, amendment level or controlled basis reference used in generated documents.' },
   cert_basis_type:         { label: 'Certification basis',     desc: 'The regulatory path being used.', options: ['TC','STC','TSO','ETSO','PMA','OTHER'] },
   cert_regime:             { label: 'Certification regime',    desc: 'Civil or Military.', options: ['CIVIL','MILITARY'] },
-  do160_revision:          { label: 'DO-160 revision',         desc: 'Environmental qualification standard revision. ISAF currently supports DO-160G only.', options: ['G'] },
+  do160_revision:          { label: 'DO-160 revision',         desc: 'Environmental qualification standard revision. ActaCert currently supports DO-160G only.', options: ['G'] },
   doc_revision:            { label: 'Document revision',       desc: 'Starting revision letter for generated documents.', options: ['A','B','C','D','IR'] },
   export_control_marking:  { label: 'Export control marking',  desc: 'Export control classification for generated documents.', options: ['Company Proprietary','CUI','ITAR','EAR','Unclassified/Unrestricted'] },
   // SW/HW items
   dal:                     { label: 'DAL',                     desc: 'Design Assurance Level per DO-178C / DO-254. A=most stringent, E=no safety effect.', options: ['A','B','C','D','E'] },
   tql:                     { label: 'TQL',                     desc: 'Tool Qualification Level per DO-330.', options: ['TQL-1','TQL-2','TQL-3','TQL-4','TQL-5'] },
   language:                { label: 'HDL language',            desc: 'Hardware description language (for PL/FPGA items).', options: ['VHDL','Verilog','SystemVerilog','Schematic','OTHER'] },
-  // Colors
-  brand_color_primary:     { label: 'Primary brand color',     desc: 'Choose a named color for document headers and cover pages.', isColor: true },
-  brand_color_accent:      { label: 'Accent brand color',      desc: 'Choose a named color for accents and secondary elements.', isColor: true },
+  logo_path:               { label: 'Company Logo Path',       desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.logo_path)||'Company logo shown on generated documents.' },
 };
 
 function getFieldMeta(key, section = activeConfigTab) {
@@ -1234,7 +1261,8 @@ let licensedCustomer = '';
 let licensedPhaseSet = new Set(); // customer-specific app: only these phases can be selected (empty = no restriction)
 let starterWorkbook = '';
 let licensedValues = {};
-let hostedTrial = false;
+let hostedTrial = false; // hosted by MX Aero without a document register
+let hostedRegister = false; // hosted site that keeps a document register (owner, 26 November 2026)
 let licensedProgramTypes = [];   // customer app: program types its license covers (AIRCRAFT, SYSTEM, LRU); others are unavailable          // customer app hosted by MX Aero: Document Control off, builds downloaded, nothing kept on the server          // customer-specific app: fields set by the license, shown read-only        // customer-specific app: starter configuration preloaded when the app opens // customer-specific Customer app: banner shows the licensed company, not the workbook company
 if (!isAdminEdition) {$('tab-create-demo').classList.add('hidden');$('tab-customers').classList.add('hidden');$('buildOutputOptions').classList.add('hidden');}
 // The Document Architecture reference is owner-internal. It starts hidden in the markup so a
@@ -1256,13 +1284,22 @@ window.isafEditionReady=(async () => {
       starterWorkbook = String(h.starterWorkbook || '');
       licensedValues = h.licensedValues && typeof h.licensedValues === 'object' ? h.licensedValues : {};
       if (Object.keys(licensedValues).length) watchLicensedFields();
-      hostedTrial = h.hostedTrial === true;
+      hostedRegister = h.hostedTrial === true && h.hostedRegister === true;
+      hostedTrial = h.hostedTrial === true && !hostedRegister;
+      if (hostedRegister) {
+        const note = document.createElement('div'); note.className = 'trial-note';
+        note.innerHTML = '<b>Hosted site.</b> Each build is listed in Program Documents and Roadmap on this site. Download each build and save your configuration workbook to your computer. Do not upload export-controlled data.';
+        $('panel-build')?.prepend(note);
+      }
       licensedProgramTypes = Array.isArray(h.licensedProgramTypes) ? h.licensedProgramTypes.map(String) : [];
       if (hostedTrial) {
         $('topFileCreateProgram')?.classList.add('hidden');
         $('tab-documents')?.classList.add('hidden');
+        // The hosted trial keeps no document register, so Roadmap has nothing to show (owner, 26 November 2026:
+        // it stayed empty after a 238-document build).
+        $('tab-roadmap')?.classList.add('hidden');
         const note = document.createElement('div'); note.className = 'trial-note';
-        note.innerHTML = '<b>Hosted trial.</b> No documents or workbooks are kept on this server: download each build and save your configuration workbook to your computer. Do not upload export-controlled data. Document Control is available when ISAF is installed on your company network.';
+        note.innerHTML = '<b>Hosted trial.</b> No documents or workbooks are kept on this server: download each build and save your configuration workbook to your computer. Do not upload export-controlled data. Document Control is available when ActaCert is installed on your company network.';
         $('panel-build')?.prepend(note);
       }
       if (licensedPhaseSet.size) { selectedPhases = fullPhaseSelection(); renderPhases(); }
@@ -1299,7 +1336,7 @@ window.isafEditionReady=(async () => {
       const box=$('buildPdf'),note=$('buildPdfNote'),ready=h.pdfAvailable!==false;
       if(box&&note){
         box.disabled=!ready;if(!ready)box.checked=false;
-        note.textContent=ready?'':'LibreOffice was not found on this computer, so PDF copies cannot be made. Install it free from libreoffice.org and restart ISAF. The Word documents are not affected.';
+        note.textContent=ready?'':'LibreOffice was not found on this computer, so PDF copies cannot be made. Install it free from libreoffice.org and restart ActaCert. The Word documents are not affected.';
         note.classList.toggle('hidden',ready);
       }
     }
@@ -1310,7 +1347,7 @@ window.isafEditionReady=(async () => {
       $('browseOutputBtn').disabled=true;$('openOutputBtn').disabled=true;
       $('browseOutputBtn').title=$('openOutputBtn').title='Hosted builds are delivered as ZIP downloads.';
       $('outputFolderHelp').textContent='Hosted builds are delivered as a ZIP download; no folder on this computer is used.';
-      $('logoRowHint').textContent='A hosted site cannot read the logo path stored on your computer. Select the logo file when the workbook contains a Program Logo Path.';
+      $('logoRowHint').textContent='A hosted site cannot read the logo path stored on your computer. Select the logo file when the workbook contains a Company Logo Path.';
       $('configSaveHosted').classList.remove('hidden');
     }
   } catch {}
@@ -1318,9 +1355,8 @@ window.isafEditionReady=(async () => {
   return h;
 })();
 
-function updateHeaderCustomer(name) {
-  const identity=isDemoEdition?(demoGeneric?'DEMO Preview':'DEMO'+(demoCompanyName?' — '+demoCompanyName:'')):licensedCustomer||name||'<Company>';
-  $('headerTitle').textContent = 'ISAF (Integrated Standards Assurance Framework) — ' + identity;
+function updateHeaderCustomer() {
+  const badge=$('headerBadge');badge.textContent=isDemoEdition?(demoGeneric?'DEMO Preview':'DEMO'):'';badge.classList.toggle('hidden',!isDemoEdition);
 }
 
 // Admin-only Demo App packaging form. The ZIP is returned as a browser download;
@@ -1331,12 +1367,16 @@ function updateHeaderCustomer(name) {
 // build options and Help pages; the server refuses those routes too). Owner and Admin look the same. An Admin app
 // without accounts yet counts as Admin; Customer apps have no Admin-level accounts until customer accounts arrive.
 const roleView={edition:'full',version:''};
-const ROLE_BANNER={full:['#1F3A5F','#0E1E33'],customer:['#1A7A3A','#0D4F24'],demo:['#673AB7','#673AB7']};
+const ROLE_BANNER={full:['#1F3A5F','#0E1E33'],customer:['#2F3B47','#1C252E'],demo:['#673AB7','#673AB7']};
 // Customer apps (owner, 22 November 2026): the Customer Admin (account role "owner") gets the darker banner and "Admin".
 function roleIsAdmin(){const a=window.isafAccount;if(roleView.edition==='full')return !a||a.role!=='user';return !!a&&a.role!=='user';}
 function applyRoleView(){
   const admin=roleIsAdmin(),colors=ROLE_BANNER[roleView.edition]||ROLE_BANNER.full;
   $('mainHeader').style.background=admin?colors[1]:colors[0];
+  // Navy Admin and charcoal Customer banners (owner, 29 November 2026: charcoal instead of green so the green "Cert" shows):
+  // the reversed logo. Purple Demo banner: the same sheets with an all-white name.
+  $('headerLogo').src=roleView.edition==='demo'?'img/brand/actacert-logo-banner-white-text.svg':'img/brand/actacert-logo-reversed.svg';
+
   if(roleView.version)$('appVersion').textContent=(admin?'Admin ':'')+'v'+roleView.version;
   document.body.classList.toggle('role-user',!!window.isafAccount&&window.isafAccount.role==='user');
   if(document.body.classList.contains('role-user')&&['create-demo','customers','administration'].some(t=>!$('panel-'+t)?.classList.contains('hidden')))switchMainTab('intake');
@@ -1344,7 +1384,7 @@ function applyRoleView(){
 window.isafApplyRoleView=applyRoleView;
 function updateDemoBannerPreview() {
   const company=$('demoCompanyName').value.trim();
-  $('demoBannerPreview').textContent='ISAF — DEMO — '+(company||'Company');
+  $('demoBannerPreview').textContent='ActaCert DEMO';
 }
 $('demoCompanyName').addEventListener('input',updateDemoBannerPreview);
 async function loadDemoRegister(){
@@ -1374,7 +1414,7 @@ $('downloadDemoRegisterBtn').addEventListener('click',async()=>{
   try{
     const response=await fetch('/api/demo-register.xlsx',{headers:authHeaders()});
     if(!response.ok){let message='Could not download the Excel register.';try{message=(await response.json()).error||message;}catch{}throw new Error(message);}
-    const blob=await response.blob(),link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download='ISAF_Demo_Register.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    const blob=await response.blob(),link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download='ActaCert_Demo_Register.xlsx';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
     status.textContent='The Excel register is downloading. The saved copy remains in 09-User Demos.';
   }catch(error){status.textContent=error.message;status.classList.add('error');}
 });
@@ -1389,9 +1429,9 @@ $('createDemoBtn').addEventListener('click',async()=>{
     if(!response.ok){let message='Demo App creation failed.';try{const body=await response.json();message=body.error||message;}catch{}throw new Error(message);}
     const blob=await response.blob(),disposition=response.headers.get('Content-Disposition')||'';
     const match=disposition.match(/filename\*?=(?:UTF-8''|\")?([^\";]+)/i);
-    const filename=match?decodeURIComponent(match[1].replace(/\"/g,'')):'ISAF_Demo_App.zip';
+    const filename=match?decodeURIComponent(match[1].replace(/\"/g,'')):'ActaCert_Demo_App.zip';
     const link=document.createElement('a'),url=URL.createObjectURL(blob);link.href=url;link.download=filename;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    status.textContent='Demo App is ready and downloading. It was added to 09-User Demos / ISAF_Demo_Register.xlsx.';
+    status.textContent='Demo App is ready and downloading. It was added to 09-User Demos / ActaCert_Demo_Register.xlsx.';
     if(!$('demoRegisterPanel').classList.contains('hidden'))await loadDemoRegister();
   }catch(error){status.textContent=error.message||'Demo App creation failed.';status.classList.add('error');}
   finally{button.disabled=false;button.textContent='Create and download Demo App';}
@@ -1532,8 +1572,8 @@ let activeConfigTab = 'program';
 
 // Customer-specific app: fields set from the license in the Admin app are locked wherever they appear
 // (Program Intake, Config Data). The server re-applies the same values to every workbook it reads,
-// builds or saves, so editing the Excel file outside ISAF cannot change them.
-const LICENSED_TITLE = 'Set by your ISAF license. Contact MX Aero to change it.';
+// builds or saves, so editing the Excel file outside ActaCert cannot change them.
+const LICENSED_TITLE = 'Set by your ActaCert license. Contact MX Aero to change it.';
 function lockLicensedFields(){
   for (const [key, value] of Object.entries(licensedValues)) {
     document.querySelectorAll(`[data-path="${CSS.escape(key)}"]`).forEach(el => {
@@ -1663,7 +1703,20 @@ async function loadDemos() {
     demos.forEach(demo => {
       const btn = document.createElement('button');
       btn.textContent = nameCount[demo.name] > 1 && demo.variant ? `${demo.name} (${demo.variant})` : demo.name;
-      btn.addEventListener('click', () => {
+      // A saved configuration (installed Customer app, ActaCert_Configurations outside the app folder) loads like
+      // File → Open, so Save Configuration Workbook writes over it in that folder.
+      if (demo.target) btn.addEventListener('click', async () => {
+        document.querySelectorAll('.samples-row button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        try{
+          const fileResponse=await fetch('/api/config-open-file?target='+encodeURIComponent(demo.target),{headers:authHeaders()});
+          if(!fileResponse.ok)throw Error('The saved configuration could not be read.');
+          const file=new File([await fileResponse.blob()],demo.file,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+          await handleFile(file,/\.xlsx$/i.test(demo.file)?{target:demo.target,name:demo.file}:null);
+          btn.classList.add('active');
+        }catch(error){$('drop-zone-text').textContent=error.message;dropZone.classList.add('load-failed');}
+      });
+      else btn.addEventListener('click', () => {
         document.querySelectorAll('.samples-row button').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         selectedDemoPath = demo.path; selectedDemoProgramType=demo.programType||null; selectedFile = null; workbookTarget = null;
@@ -1675,7 +1728,9 @@ async function loadDemos() {
         parseWorkbook();
       });
       row.appendChild(btn);
-      if (starterWorkbook && demo.path === starterWorkbook && !starterLoaded && !selectedFile && !selectedDemoPath) { starterLoaded = true; btn.click(); }
+      // Preload once per page: the newest saved configuration, or the starter configuration when none is saved yet.
+      const preload = demos.find(d => d.saved) || (starterWorkbook ? demos.find(d => d.path === starterWorkbook) : null);
+      if (preload === demo && !starterLoaded && !selectedFile && !selectedDemoPath) { starterLoaded = true; btn.click(); }
     });
   } catch(err) {
     $('samples-row').innerHTML = `<span class="hint" style="color:var(--error);">Could not load samples (${err.message}). Is the server running?</span>`;
@@ -1703,6 +1758,7 @@ $('accessKeyBtn').addEventListener('click',async()=>{
   apiKey.dispatchEvent(new Event('change'));
   $('accessCallout').classList.add('hidden');$('accessKeyInput').value='';setAppLocked(false);
   reportAppOpened(false);
+  showStorageNoticeOnce();
   if(!$('outputDir').value)loadDefaultOutput(); // the first request ran before the key was entered
   const note=$('repoMessage');if(note&&/access key (?:at the top|under Tools)/.test(note.textContent))note.textContent=window.isafEditionInfo?.starterWorkbook?'Access key accepted. Your starter configuration is loaded: complete it in Program Intake and Config Data, then save it as your own workbook.':'Access key accepted. Select a sample workbook on the Build tab, or load your own.';
 });
@@ -1803,9 +1859,9 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   // Exit: confirm, then close the window. A browser only lets a page close a window it opened itself,
   // so when the window stays open the page says it can be closed instead.
   $('topMenuExit').addEventListener('click',async()=>{closeMenus();closeInfo();
-    if(!await confirmBox('Exit ISAF','Do you really want to quit the application?','Quit',$('topFileBtn')))return;
+    if(!await confirmBox('Exit ActaCert','Do you really want to quit the application?','Quit',$('topFileBtn')))return;
     try{window.close();}catch{}
-    setTimeout(()=>{if(window.closed)return;document.body.innerHTML='<main style="max-width:36rem;margin:15vh auto;padding:0 16px;font-family:inherit;text-align:center;"><h1 style="font-size:1.4rem;">You have exited ISAF</h1><p>You can now close this browser tab or window. Unsaved changes in this page were not kept.</p><p><button type="button" onclick="location.reload()">Open ISAF again</button></p></main>';document.title='ISAF — exited';},250);
+    setTimeout(()=>{if(window.closed)return;document.body.innerHTML='<main style="max-width:36rem;margin:15vh auto;padding:0 16px;font-family:inherit;text-align:center;"><h1 style="font-size:1.4rem;">You have exited ActaCert</h1><p>You can now close this browser tab or window. Unsaved changes in this page were not kept.</p><p><button type="button" onclick="location.reload()">Open ActaCert again</button></p></main>';document.title='ActaCert — exited';},250);
   });
 
   // Edit
@@ -1873,6 +1929,18 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   window.isafEditionReady?.then(h=>{
     if(h.edition!=='customer'){$('topMenuUpdates').classList.add('hidden');return;}
     $('usageReportBox').classList.remove('hidden');
+    // License ID in generated documents: shown to everyone, changed only by an Admin (owner, 30 November 2026).
+    fetch('/api/document-settings',{headers:authHeaders()}).then(r=>r.ok?r.json():null).then(d=>{
+      if(!d?.available)return;
+      $('documentMarkingBox').classList.remove('hidden');$('documentMarkingId').textContent=d.licenseId;
+      const box=$('documentMarkingToggle'),st=$('documentMarkingStatus');box.checked=d.licenseTag;box.disabled=!d.canChange;
+      if(!d.canChange)st.textContent='Only an Admin can change this.';
+      box.onchange=async()=>{st.textContent='Saving…';
+        try{const r=await fetch('/api/document-settings',{method:'PUT',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({licenseTag:box.checked})});
+          const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'The setting could not be saved.');
+          box.checked=j.licenseTag;st.textContent=j.licenseTag?'On: the next build adds the license ID.':'Off: the next build adds no license ID.';}
+        catch(error){box.checked=!box.checked;st.textContent=error.message;}};
+    }).catch(()=>{});
     // Requirements import is licensed per customer: with nothing licensed there is no Import tab at all,
     // and without the file capability there is no "Add requirements files…" button (import-ui.js reads this).
     const capabilities=Array.isArray(h.importCapabilities)?h.importCapabilities:[];
@@ -1882,7 +1950,7 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   });
   $('usageReportBtn').addEventListener('click',async()=>{const st=$('usageReportStatus');st.textContent='Preparing…';
     try{const r=await fetch('/api/usage/report',{headers:authHeaders()});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'The usage report could not be prepared.');
-      const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'ISAF_Usage_Report.jsonl',url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);st.textContent='Downloaded '+name+'.';}
+      const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'ActaCert_Usage_Report.jsonl',url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);st.textContent='Downloaded '+name+'.';}
     catch(e){st.textContent=e.message;}});
   window.isafApplyUser=who=>{const name=String(who?.user||'').trim();if(!name)return;window.isafUserName=name;
     $('topCustomerName').textContent=name;$('topAvatar').textContent=name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'U';
@@ -1890,8 +1958,8 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   // Admin app accounts (v6.0.0, accounts-ui.js): the signed-in person replaces the company on the badge, in
   // User Information and as the name recorded with register actions.
   const accountRows=()=>{const a=window.isafAccount;if(!a||!person.rows.length)return;
-    person.rows[0][1]=a.name;person.rows[2][1]=roleLabel(a.role);person.rows[3][1]=`ISAF account (${a.username})`;
-    person.foot=window.isafAccountsCustomer?'Your ISAF account. Change your password from this menu; an Admin manages accounts under Accounts.':'Your ISAF account. Change your password from this menu; an Owner manages accounts under Accounts.';};
+    person.rows[0][1]=a.name;person.rows[2][1]=roleLabel(a.role);person.rows[3][1]=`ActaCert account (${a.username})`;
+    person.foot=window.isafAccountsCustomer?'Your ActaCert account. Change your password from this menu; an Admin manages accounts under Accounts.':'Your ActaCert account. Change your password from this menu; an Owner manages accounts under Accounts.';};
   const roleLabel=r=>window.isafAccounts?.roleName?.(r)||({owner:'Owner',admin:'Admin',user:'User'})[r]||'User';
   window.isafApplyAccount=a=>{if(!a)return;window.isafUserName=a.name;
     $('topCustomerName').textContent=a.name;$('topAvatar').textContent=a.name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'U';
@@ -1918,15 +1986,15 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
     const guide=h.hosted?'help/user-guide-hosted.html':'help/user-guide.html';
     const edition=h.edition==='full'?'Admin':h.edition==='demo'?'Demo':'Customer';
     // The badge shows the company until user accounts give each person a name.
-    const company=h.customerName||(h.edition==='full'?'MX Aero Admin':h.edition==='demo'?'ISAF Demo':'ISAF Customer');
+    const company=h.customerName||(h.edition==='full'?'MX Aero Admin':h.edition==='demo'?'ActaCert Demo':'ActaCert Customer');
     const initials=company.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'IS';
     $('topAvatar').textContent=initials;$('topCustomerName').textContent=company;$('topCustomer').title=`${company} · account`;
     // Logout applies only when the app needs a sign-in (access key or single sign-on).
     if(h.authRequired){$('topUserLogout').classList.remove('hidden');$('topUserLogoutSep').classList.remove('hidden');signInWord=h.authMode==='oidc'?'sign in again':'enter your access key again';}
-    about={rows:[['Licensed to',h.customerName||'—'],['License ID',h.licenseId||'—'],['ISAF version','v'+(h.version||'')],['Edition',edition+(h.hostedTrial?' — hosted trial':h.hosted?' — hosted':' — installed')],
+    about={rows:[['Licensed to',h.customerName||'—'],['License ID',h.licenseId||'—'],['ActaCert version','v'+(h.version||'')],['Edition',edition+(h.hostedTrial&&h.hostedRegister?' — hosted, with document register':h.hostedTrial?' — hosted trial':h.hosted?' — hosted':' — installed')],
       ['Program types',(h.licensedProgramTypes||[]).join(', ')||'All'],['Phases',(h.licensedPhases||[]).map(p=>PHASE_NAMES[p]||p).join(', ')||'All'],
-      ['Your data',h.hostedTrial?'Nothing is kept on this server. Download your builds and keep your configuration workbook.':'Configuration workbooks and documents stay on your computer or network.']],
-      foot:`Need help? Open <a href="${guide}" target="_blank" rel="noopener">the User Guide</a> or contact your ISAF representative at MX Aero LLC.`};
+      ['Your data',h.hostedTrial&&h.hostedRegister?'The document register (Program Documents and Roadmap) is kept on this site. Download your builds and keep your configuration workbook.':h.hostedTrial?'Nothing is kept on this server. Download your builds and keep your configuration workbook.':'Configuration workbooks and documents stay on your computer or network.']],
+      foot:`Need help? Open <a href="${guide}" target="_blank" rel="noopener">the User Guide</a> or contact your ActaCert representative at MX Aero LLC.`};
     window.isafCompanyName=company;
     person={rows:[['Name',window.isafUserName||company],['Company',h.customerName||company],['User level',userLevel],['Sign-in',h.authMode==='oidc'?'Single sign-on':h.authRequired?'Access key':'None (installed on this computer)']],
       foot:'Individual user accounts, with personal names, passwords and user levels, are planned. Until then the app shows your company.'};
@@ -1934,11 +2002,23 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   });
 })();
 
+// Installed Customer app (owner, 29 November 2026): the first time someone gets in with their key (or account) in this
+// browser, a window says where the program register, its activity log and saved configurations are kept.
+async function showStorageNoticeOnce(){
+  try{if(localStorage.getItem('actacert_storage_notice'))return;}catch{}
+  const r=await fetch('/api/storage-locations',{headers:authHeaders()}).catch(()=>null);
+  const d=r&&r.ok?await r.json().catch(()=>null):null;if(!d?.outsideApp)return;
+  $('storageRegister').textContent=d.register;$('storageConfigurations').textContent=d.configurations;
+  $('storageMoved').classList.toggle('hidden',!d.movedFrom);
+  const modal=$('storage-modal');modal.classList.add('open');setTimeout(()=>$('storageOk').focus(),0);
+  $('storageOk').onclick=()=>{modal.classList.remove('open');try{localStorage.setItem('actacert_storage_notice','1');}catch{}};
+}
 // Server access log: report that the app was opened (no-op on apps without an access key).
 function reportAppOpened(remembered){fetch('/api/access/opened',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({remembered})}).then(r=>r.ok?r.json():null).then(who=>{if(who)window.isafEditionReady.then(()=>window.isafApplyUser?.(who));}).then(()=>window.updateNotice?.refresh()).catch(()=>{});}
 window.isafEditionReady.then(health=>{
   if(health.authRequired&&!apiKey.value){showAccessCallout();return;}
   if(health.authRequired)reportAppOpened(true);
+  showStorageNoticeOnce(); // already signed in or no key needed: the first visit in this browser still gets the window
   loadDemos();
 });
 
@@ -2410,6 +2490,11 @@ function configTabEntries(data,tabPath){
   const at=entries.findIndex(e=>e.key===anchor||e.path==='intake.'+anchor);
   if(at<0)entries.push(entry);else entries.splice(before?at:at+1,0,entry);
  }
+ // Company Logo Path sits under Company Address (owner, 29 November 2026). Brand colors were removed; an older
+ // workbook may still hold them, and they are not shown.
+ entries=entries.filter(e=>!/^brand_color_/.test(e.key));
+ const logo=entries.findIndex(e=>e.path==='program.logo_path');
+ if(logo>=0){const [e]=entries.splice(logo,1);const at=entries.findIndex(x=>x.path==='intake.company_address');entries.splice(at<0?entries.length:at+1,0,e);}
  return entries;
 }
 function renderObjectTab(data, tab) {
@@ -2569,7 +2654,7 @@ function renderArrayTab(data, tab) {
 // ── Save config ────────────────────────────────────────────────────────────
 let savedConfigResult=null;
 $('saveConfigBtn').addEventListener('click',()=>saveConfigWorkbook(false));
-// saveAs false (the button): write over the loaded workbook when ISAF knows where it is; true (File → Save
+// saveAs false (the button): write over the loaded workbook when ActaCert knows where it is; true (File → Save
 // Configuration…): ask for the name and folder of a new workbook.
 async function saveConfigWorkbook(saveAs){
  const source=selectedDemoPath||(selectedFile?selectedFile.name:'');
@@ -2604,17 +2689,17 @@ async function saveConfigWorkbook(saveAs){
   let headers={...authHeaders(),'Content-Type':'application/json'},body=JSON.stringify({source,modifications,saveToken,saveTarget});
   if(selectedFile){body=new FormData();body.append('workbook',selectedFile);body.append('source',source);if(outputDir)body.append('outputDir',outputDir);if(saveToken)body.append('saveToken',saveToken);if(saveTarget)body.append('saveTarget',saveTarget);body.append('modifications',JSON.stringify(modifications));headers=authHeaders();}
   const response=await fetch('/api/save-config',{method:'POST',headers,body});
-  const result=await response.json().catch(()=>{throw Error('The service returned an unreadable response. Restart ISAF and try again.');});
+  const result=await response.json().catch(()=>{throw Error('The service returned an unreadable response. Restart ActaCert and try again.');});
   if(!response.ok||result.error)throw Error(result.error||`Save failed (${response.status}).`);
   const savedResponse=await fetch('/api/saved-config/'+encodeURIComponent(result.downloadId),{headers:authHeaders()});
-  if(!savedResponse.ok)throw Error('The workbook was saved, but ISAF could not load the saved copy. Select it again on Build.');
+  if(!savedResponse.ok)throw Error('The workbook was saved, but ActaCert could not load the saved copy. Select it again on Build.');
   let savedFile=new File([await savedResponse.blob()],result.filename,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
   // Hosted site: the workbook is saved on the user's computer (browser Save As or download), not on the server.
   if(hostedDownload)savedFile=await window.intakeUI.deliverWorkbook(savedFile,hostedDownload);
   const parseBody=new FormData();parseBody.append('workbook',savedFile);
   const parseResponse=await fetch('/api/parse',{method:'POST',headers:authHeaders(),body:parseBody});
-  const savedData=await parseResponse.json().catch(()=>{throw Error('The workbook was saved, but ISAF could not read the saved copy. Select it again on Build.');});
-  if(!parseResponse.ok||savedData.error)throw Error(savedData.error||'The workbook was saved, but ISAF could not read the saved copy. Select it again on Build.');
+  const savedData=await parseResponse.json().catch(()=>{throw Error('The workbook was saved, but ActaCert could not read the saved copy. Select it again on Build.');});
+  if(!parseResponse.ok||savedData.error)throw Error(savedData.error||'The workbook was saved, but ActaCert could not read the saved copy. Select it again on Build.');
   // The saved workbook becomes the loaded one, so the next Save Configuration Workbook writes over it.
   window.repoWorkbook.apply(savedFile,savedData,hostedDownload?.handle?{handle:hostedDownload.handle,name:savedFile.name}:result.target?{target:result.target,name:result.filename}:null);
   let repositoryNote='';
@@ -2622,7 +2707,7 @@ async function saveConfigWorkbook(saveAs){
   catch(repoError){repositoryNote=`\nRepository connection was not updated: ${repoError.message||'review the selected repository program.'}`;}
   savedConfigResult=result;
   if(hostedDownload){$('configSavedPath').classList.add('hidden');status.textContent=`Saved to your computer as ${savedFile.name} and loaded. The next Build will use this workbook. Keep this file: the hosted site does not keep a copy.${repositoryNote}`;}else{$('configSavedPathValue').textContent=result.output;$('configSavedPath').classList.remove('hidden');const missed=(result.total_modifications||0)-(result.applied||0);status.textContent=((missed>0?`${missed} of ${result.total_modifications} edits were not written to the workbook. Check those fields in the saved copy before building.`:'')+repositoryNote).trim();}
- }catch(err){await window.intakeUI?.discardEmptyDestination?.(hostedDownload);const lost=err instanceof TypeError&&/fetch/i.test(err.message||'');status.textContent=`Configuration save did not complete: ${lost?'ISAF could not reach the server. Check your connection and try again; if it keeps failing, choose the workbook again on the Build tab.':(err.message||'Check that ISAF is running and try again.')}`;}
+ }catch(err){await window.intakeUI?.discardEmptyDestination?.(hostedDownload);const lost=err instanceof TypeError&&/fetch/i.test(err.message||'');status.textContent=`Configuration save did not complete: ${lost?'ActaCert could not reach the server. Check your connection and try again; if it keeps failing, choose the workbook again on the Build tab.':(err.message||'Check that ActaCert is running and try again.')}`;}
  finally{$('saveConfigBtn').disabled=false;$('saveConfigBtn').textContent='Save Configuration Workbook';}
 }
 
@@ -2653,10 +2738,10 @@ $('build-btn').addEventListener('click', async () => {
     let allowed=false;
     try{allowed=await window.workingFolder.ready();}
     catch(e){buildStartNote(`Build could not use the working folder: ${String(e?.message||e).replace(/\.$/,'')}. Choose the folder again (Choose another folder…), or clear "Read edited documents from this folder and save the build into it".`);return;}
-    if(!allowed){buildStartNote('');alert('ISAF needs your permission to use the working folder. Select Build again and allow access, or clear "Read edited documents from this folder and save the build into it".');return;}
+    if(!allowed){buildStartNote('');alert('ActaCert needs your permission to use the working folder. Select Build again and allow access, or clear "Read edited documents from this folder and save the build into it".');return;}
     buildStartNote('');
   }
-  if(Object.keys(configDraftMods).length){switchMainTab('config');alert('Select Save Configuration Workbook before generating documents. ISAF will load the saved copy automatically.');return;}
+  if(Object.keys(configDraftMods).length){switchMainTab('config');alert('Select Save Configuration Workbook before generating documents. ActaCert will load the saved copy automatically.');return;}
   if (!selectedFile && !selectedDemoPath){buildStartNote('Load a configuration workbook first (Program Intake → Load Existing Config, or File → Open).');return;}
   // Proactive checks: do not start a build while the build engine would reject the configuration.
   if(window.configCheck&&configData){const check=await window.configCheck.ensure();if(check?.blockers?.length){const box=$('configCheckStatus');box?.scrollIntoView({block:'center',behavior:'smooth'});box?.classList.add('issue-flash');setTimeout(()=>box?.classList.remove('issue-flash'),1600);return;}}
@@ -2664,7 +2749,7 @@ $('build-btn').addEventListener('click', async () => {
     switchMainTab('config');
     const control=document.querySelector('[data-path="program.logo_path"]');
     control?.closest('.logo-path-control')?.scrollIntoView({block:'center',behavior:'smooth'});
-    alert('This workbook specifies a Program Logo Path on another computer. A hosted site cannot read it: choose the logo file in Config Data (Choose for build…) before building.');return;
+    alert('This workbook specifies a Company Logo Path on another computer. A hosted site cannot read it: choose the logo file in Config Data (Choose for build…) before building.');return;
   }
   $('status-panel').classList.remove('hidden');
   $('log-panel').classList.remove('hidden');
@@ -2691,7 +2776,7 @@ $('build-btn').addEventListener('click', async () => {
     let totalDocs = 0, totalFails = 0, lastOutputDir = '', allLogs = [], buildDownloads = [];
     let previousDocs = reuseDocs;
     // Folder documents sent with the build: the server then holds their content (in the register, or kept in the
-    // build's support record), so replacing them in the folder needs no _ISAF_backup copy (owner, 22 November 2026).
+    // build's support record), so replacing them in the folder needs no _ActaCert_backup copy (owner, 22 November 2026).
     let folderSent = null, recordsKept = true;
     if (useFolder && selectedFile) {
       const found = (await window.workingFolder.documents()).filter(d => d.file.size <= 10*1024*1024);
@@ -2720,7 +2805,7 @@ $('build-btn').addEventListener('click', async () => {
         if(!submitted.ok)throw Error(submission.error||'The background build could not be submitted.');
         $('log').textContent+=`${submission.reused?'Using existing':'Queued'} background build ${submission.id.slice(0,8)}. You may monitor it in Administration → Build activity.\n`;
         const job=await waitForDurableBuild(submission.id);
-        const normalized={docCount:Number(job.result?.documentCount||0),failCount:0,generatedCount:Number(job.result?.documentCount||0),reusedCount:0,elapsed:((Date.now()-startTime)/1000).toFixed(1),downloadUrl:`/api/jobs/${encodeURIComponent(job.id)}/package`,downloadFilename:`ISAF_${String(job.phase||'Build').toUpperCase()}_${job.id.slice(0,8)}.zip`,log:'',durable:true};
+        const normalized={docCount:Number(job.result?.documentCount||0),failCount:0,generatedCount:Number(job.result?.documentCount||0),reusedCount:0,elapsed:((Date.now()-startTime)/1000).toFixed(1),downloadUrl:`/api/jobs/${encodeURIComponent(job.id)}/package`,downloadFilename:`ActaCert_${String(job.phase||'Build').toUpperCase()}_${job.id.slice(0,8)}.zip`,log:'',durable:true};
         totalDocs+=normalized.docCount;lastOutputDir='Hosted document storage';buildDownloads.push({url:normalized.downloadUrl,filename:normalized.downloadFilename,phase});
         $('log').textContent+=`${normalized.docCount} documents completed in protected hosted storage. ZIP package ready for download.\n`;
         continue;
@@ -2750,7 +2835,7 @@ $('build-btn').addEventListener('click', async () => {
       const result = await resp.json();
       if (!hostedTrial) await window.repoUI.afterBuild(result);
       totalDocs += result.docCount; totalFails += result.failCount; lastOutputDir = result.outputDir;
-      if(result.downloadUrl)buildDownloads.push({url:result.downloadUrl,filename:result.downloadFilename||'ISAF_Build.zip',phase});
+      if(result.downloadUrl)buildDownloads.push({url:result.downloadUrl,filename:result.downloadFilename||'ActaCert_Build.zip',phase});
       const breakdown=Number.isInteger(result.generatedCount)&&Number.isInteger(result.reusedCount)?` (${result.generatedCount} generated/updated, ${result.reusedCount} unchanged)` : '';
       // A full build lists its documents per phase folder (owner, 25 November 2026).
       const byPhase=phase==='all'&&Array.isArray(result.phaseCounts)&&result.phaseCounts.length>1?`Documents per phase:\n${result.phaseCounts.map(c=>`  ${(c.folder||'(top folder)').padEnd(18)} ${String(c.count).padStart(4)}`).join('\n')}\n`:'';
@@ -2790,7 +2875,7 @@ $('build-btn').addEventListener('click', async () => {
           const name=(response.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||filename;
           const blobUrl=URL.createObjectURL(await response.blob()),link=document.createElement('a');link.href=blobUrl;link.download=name;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);return true;}
         catch(error){alert(error.message);return false;}finally{if(button){button.disabled=false;button.textContent=prior;}}};
-      const all=buildDownloads.length>1?{url:'/api/download?ids='+buildDownloads.map(d=>encodeURIComponent(new URL(d.url,location.href).searchParams.get('id'))).join(','),filename:'ISAF_All_Phases.zip'}:buildDownloads[0];
+      const all=buildDownloads.length>1?{url:'/api/download?ids='+buildDownloads.map(d=>encodeURIComponent(new URL(d.url,location.href).searchParams.get('id'))).join(','),filename:'ActaCert_All_Phases.zip'}:buildDownloads[0];
       const note=document.createElement('span');note.className='hint';note.textContent=buildDownloads.length===1?'Your ZIP is ready. Select Download ZIP to save it.':'Your ZIPs are ready. Select a download button to save them.';
       const main=document.createElement('button');main.type='button';main.textContent=buildDownloads.length===1?'Download ZIP':'Download all phases (one ZIP)';main.addEventListener('click',()=>fetchZip(all.url,all.filename,main));
       actions.append(main);
@@ -2813,7 +2898,7 @@ $('build-btn').addEventListener('click', async () => {
             const r=await window.workingFolder.writeZip(await response.blob(),{backupStamp,kept:recordsKept?folderSent:null,onProgress:progress});savedSoFar+=r.paths?.length||0;saved.written+=r.written;saved.backedUp+=r.backedUp+r.superseded;saved.superseded+=r.superseded;saved.failed.push(...r.failed);saved.backup=r.backup||saved.backup;saved.paths.push(...(r.paths||[]));saved.prefixes.push(...(r.prefixes||[]));}
           note.textContent=`Saved ${saved.written} file${saved.written===1?'':'s'} into "${window.workingFolder.name()}"${saved.backedUp?`; ${saved.backedUp} previous version${saved.backedUp===1?'':'s'} kept in ${saved.backup}`:''}.${saved.failed.length?` ${saved.failed.length} could not be written (is a file open in Word?).`:''}`;
           $('log').textContent+=`\nWorking folder: ${note.textContent}\n${saved.failed.map(f=>`  Not written: ${f.path}: ${f.error}`).join('\n')}${saved.failed.length?'\n':''}`;
-          // Old ISAF documents of this program that this build did not produce (for example a renamed document
+          // Old ActaCert documents of this program that this build did not produce (for example a renamed document
           // type): listed, with a button to move them out of the way (owner, 24 November 2026).
           $('buildBusyText').textContent=`Checking "${folderName}" for older documents…`;
           try{const old=await window.workingFolder.leftovers(saved.paths,[...new Set(saved.prefixes)]);if(old.length)showFolderLeftovers(old);}catch(error){$('log').textContent+=`Working folder: old documents could not be listed: ${error.message}\n`;}}
@@ -2836,13 +2921,13 @@ $('build-btn').addEventListener('click', async () => {
   }
 });
 // Old documents in the working folder that the last build did not produce: list them and offer to move them to
-// _ISAF_superseded/<date-time>/ (nothing is deleted).
+// _ActaCert_superseded/<date-time>/ (nothing is deleted).
 function showFolderLeftovers(old){
   const box=document.createElement('div');box.className='build-result-actions folder-leftovers';box.setAttribute('role','region');box.setAttribute('aria-label','Old documents in the working folder');box.style.cssText='margin-top:.8rem;padding:.6rem .8rem;border:1px solid var(--border);border-radius:6px;';
-  const head=document.createElement('p');head.style.margin='0 0 .4rem';head.textContent=`${old.length} older ISAF document${old.length===1?'':'s'} of this program ${old.length===1?'is':'are'} in the working folder but ${old.length===1?'was':'were'} not produced by this build (for example a document type that was renamed or removed):`;
+  const head=document.createElement('p');head.style.margin='0 0 .4rem';head.textContent=`${old.length} older ActaCert document${old.length===1?'':'s'} of this program ${old.length===1?'is':'are'} in the working folder but ${old.length===1?'was':'were'} not produced by this build (for example a document type that was renamed or removed):`;
   const list=document.createElement('ul');list.style.cssText='margin:0 0 .5rem;max-height:12rem;overflow:auto;font-size:.85rem;';
   for(const f of old){const li=document.createElement('li');li.textContent=f.path;list.appendChild(li);}
-  const move=document.createElement('button');move.type='button';move.className='secondary';move.textContent=`Move ${old.length===1?'it':'them'} to _ISAF_superseded`;
+  const move=document.createElement('button');move.type='button';move.className='secondary';move.textContent=`Move ${old.length===1?'it':'them'} to _ActaCert_superseded`;
   const status=document.createElement('span');status.className='hint';status.setAttribute('role','status');status.setAttribute('aria-live','polite');status.style.marginLeft='.6rem';
   move.addEventListener('click',async()=>{move.disabled=true;status.textContent='Moving…';
     try{if(!await window.workingFolder.ready())throw Error('Access to the working folder was not allowed.');
@@ -3165,7 +3250,7 @@ $('reuseDocsClear').addEventListener('click',()=>{reuseDocs=[];setReuseDocs([]);
 // Working folder (working-folder.js): shown in the Build tab and the Import tab.
 document.addEventListener('DOMContentLoaded',()=>{
   const wf=window.workingFolder;if(!wf)return;
-  if(!wf.supported()){$('wfChoose').classList.add('hidden');$('wfStatus').textContent='This browser cannot save into a folder. Use Chrome or Edge (or the ISAF desktop app) for a working folder; until then builds download as a ZIP.';return;}
+  if(!wf.supported()){$('wfChoose').classList.add('hidden');$('wfStatus').textContent='This browser cannot save into a folder. Use Chrome or Edge (or the ActaCert desktop app) for a working folder; until then builds download as a ZIP.';return;}
   $('wfChoose').addEventListener('click',async()=>{try{await wf.choose();}catch(e){if(e?.name!=='AbortError')alert(e.message);}});
   $('wfForget').addEventListener('click',()=>wf.forget());
   wf.onChange(h=>{$('wfStatus').textContent=h?`Working folder: ${h.name}`:'No working folder.';$('wfChoose').textContent=h?'Choose another folder…':'Choose working folder…';$('wfForget').classList.toggle('hidden',!h);$('wfUseRow').classList.toggle('hidden',!h);});

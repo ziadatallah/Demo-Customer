@@ -41,7 +41,7 @@ PN_TYPES=[
     ('POL','Policy','Quality policy, records retention policy'),
 ]
 TARGETS={key:row for _,_,fields in SPEC['groups'] for row,key in fields}
-LABELS={'no_end_user':'No End User','purchaser_name':'End User Name','purchaser_address':'End User Address','contract_number':'Contract Number','security_assurance_level':'Security Assurance Level','customer_name':'Company Name','customer_short_name':'Company Short Name','name':'Program Name','short_name':'Program Short Name','type':'Program Type','doc_prefix':'Document Prefix','doc_revision':'Document Revision','brand_color_primary':'Primary Color','brand_color_accent':'Accent Color','target_tc_date':'Target Certification / Authorization Date','tso_category':'Applicable TSO / ETSO'}
+LABELS={'logo_path':'Company Logo Path','no_end_user':'No End User','purchaser_name':'End User Name','purchaser_address':'End User Address','contract_number':'Contract Number','security_assurance_level':'Security Assurance Level','customer_name':'Company Name','customer_short_name':'Company Short Name','name':'Program Name','short_name':'Program Short Name','type':'Program Type','doc_prefix':'Document Prefix','doc_revision':'Document Revision','brand_color_primary':'Primary Color','brand_color_accent':'Accent Color','target_tc_date':'Target Certification / Authorization Date','tso_category':'Applicable TSO / ETSO'}
 REQUIRED=set(SPEC['required'])
 def title(key):
     return ' '.join({'soi1':'SOI 1','soi2':'SOI 2','soi3':'SOI 3','soi4':'SOI 4','codr':'CoDR','pdr':'PDR','cdr':'CDR','trr':'TRR','eis':'EIS','mtow':'MTOW','kg':'kg','do160':'DO-160','tso':'TSO','tc':'TC','ata':'ATA','pn':'P/N','dal':'DAL','fdal':'FDAL','idal':'IDAL'}.get(w,w.title()) for w in key.split('_'))
@@ -112,23 +112,25 @@ def normalize_workbook(wb):
             cell.font=Font(name='Arial',size=9,color='777777');cell.alignment=Alignment(wrap_text=True,vertical='center')
             cell.border=Border(left=keyline,right=keyline,top=keyline,bottom=keyline)
             ws.cell(r,3).fill=PatternFill('solid',fgColor='E2EFD9')
-    for k in ['brand_color_primary','brand_color_accent']:
-        addr='C'+str(TARGETS[k]);ws[addr]=color_name(ws[addr].value)
-        ws[addr].comment=Comment("Choose a basic named color for document branding. The app resolves the selected color for document formatting.","ISAF")
-        # Remove an existing validation on this scalar before applying the palette.
-        for dv in list(ws.data_validations.dataValidation):
-            if addr in dv:dv.ranges.remove(addr) if str(dv.sqref)!=addr else ws.data_validations.dataValidation.remove(dv)
-        dv=DataValidation(type='list',formula1='"'+','.join(COLORS)+'"',allow_blank=True);ws.add_data_validation(dv);dv.add(addr)
+    # Brand colors were removed (owner, 29 November 2026): clear the rows an older workbook still has for them.
+    for r in range(1,ws.max_row+1):
+        if str(ws.cell(r,2).value or '').startswith('program.brand_color_'):
+            addr='C'+str(r)
+            for dv in list(ws.data_validations.dataValidation):
+                if addr in dv:dv.ranges.remove(addr) if str(dv.sqref)!=addr else ws.data_validations.dataValidation.remove(dv)
+            for c in range(1,6):cell=ws.cell(r,c);cell.value=None;cell.comment=None
+            ws.row_dimensions[r].hidden=True
+    for header,text,_ in SPEC['groups']:ws.cell(header,1).value=text   # group titles follow the layout ("Company Logo")
     for r in [3,55,56,57]:ws.row_dimensions[r].hidden=True
     for r,k in [(r,k) for _,_,fields in SPEC['groups'] for r,k in fields]:
         ws.cell(r,1,LABELS.get(k,title(k)))
         ws.cell(r,5,'Required' if k in REQUIRED else 'Required For Aircraft' if k=='cert_basis_part' else 'Optional')
-        if k=='target_codr_date': ws.cell(r,3).comment=Comment('Planned Conceptual Design Review date. Enter YYYY-MM-DD or Not applicable: reason. Available to program scheduling templates.','ISAF')
+        if k=='target_codr_date': ws.cell(r,3).comment=Comment('Planned Conceptual Design Review date. Enter YYYY-MM-DD or Not applicable: reason. Available to program scheduling templates.','ActaCert')
     ensure_document_pns(wb)
     for name,col in SPEC['pnColumns'].items():
         sheet=wb[name];move_pn_after_name(sheet, {'4. Systems':'J','6. Software Items':'M','7. Hardware Items':'L'}[name]);sheet[col+'4']='PN';sheet[col+'5']={'4. Systems':'sys.pn','6. Software Items':'sw.pn','7. Hardware Items':'hw.pn'}[name]
         sheet[col+'4'].font=Font(name='Arial',size=11,bold=True,color='FFFFFF');sheet[col+'4'].fill=PatternFill('solid',fgColor='1F3A5F');sheet.column_dimensions[col].width=26
-        sheet[col+'4'].comment=Comment('Required: company-assigned item PN, separate from item ID and document PN. Used in configuration index and identification documents.','ISAF')
+        sheet[col+'4'].comment=Comment('Required: company-assigned item PN, separate from item ID and document PN. Used in configuration index and identification documents.','ActaCert')
         for r in range(6,31 if name=='4. Systems' else 61):sheet[col+str(r)].fill=PatternFill('solid',fgColor='E2EFD9');sheet[col+str(r)].alignment=Alignment(wrap_text=True,vertical='center')
     ensure_system_ata(wb)
     ensure_item_ata(wb)
@@ -140,7 +142,7 @@ def ensure_article_characteristics(wb):
 
     These describe the ARTICLE - the certifiable unit - rather than the program or an item inside
     it, so they belong on the Sys/LRU sheet. They cover AMC 21.A.608 items 2, 3 and 9(b) to 9(e),
-    which the DDP needs and nothing in ISAF previously held.
+    which the DDP needs and nothing in ActaCert previously held.
 
     None is mandatory and a blank cell is not an omission: most apply to some articles only, and a
     DC-DC converter neither transmits nor measures. The DDP prints "Not applicable" for a blank so
@@ -177,7 +179,7 @@ def ensure_article_characteristics(wb):
         sheet[col + '4'].font = Font(name='Arial', size=11, bold=True, color='FFFFFF')
         sheet[col + '4'].fill = PatternFill('solid', fgColor='1F3A5F')
         sheet.column_dimensions[col].width = 22
-        sheet[col + '4'].comment = Comment(comment, 'ISAF')
+        sheet[col + '4'].comment = Comment(comment, 'ActaCert')
         for r in range(6, 31):
             sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
             sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
@@ -208,7 +210,7 @@ def ensure_unit_type(wb):
         sheet[col + '4'].font = Font(name='Arial', size=11, bold=True, color='FFFFFF')
         sheet[col + '4'].fill = PatternFill('solid', fgColor='1F3A5F')
         sheet.column_dimensions[col].width = 16
-        sheet[col + '4'].comment = Comment(comment, 'ISAF')
+        sheet[col + '4'].comment = Comment(comment, 'ActaCert')
         for r in range(6, 31):
             sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
             sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
@@ -240,7 +242,7 @@ def ensure_item_ata(wb):
         sheet[col + '4'].comment = Comment(
             'Optional: ATA chapter for this item, where it differs from the unit that hosts it (for '
             'example an FMS at ATA 34 hosted on an IMA at ATA 42). Leave blank to use the parent '
-            "system's chapter, then the program's.", 'ISAF')
+            "system's chapter, then the program's.", 'ActaCert')
         for r in range(6, last_row):
             sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
             sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
@@ -255,7 +257,7 @@ def ensure_system_ata(wb):
     The intake wrote data rows only, never a header, so L5 is empty in a damaged workbook and the
     key test below never matched: values typed in Program Intake stayed stranded in L and were
     never recovered. The Systems sheet defines columns A to K only, so any value in L is either
-    that stray ATA chapter or not ISAF data; either way it does not belong there, and it is moved
+    that stray ATA chapter or not ActaCert data; either way it does not belong there, and it is moved
     into K where K is empty rather than left where no reader looks.
     """
     sheet=wb['4. Systems']
@@ -274,7 +276,7 @@ def ensure_system_ata(wb):
     sheet['K4']='ATA Chapter';sheet['K5']='system.ata_chapter'
     sheet['K4'].font=Font(name='Arial',size=11,bold=True,color='FFFFFF');sheet['K4'].fill=PatternFill('solid',fgColor='1F3A5F')
     sheet.column_dimensions['K'].width=14
-    sheet['K4'].comment=Comment('Optional: ATA chapter for this system or LRU (for example 24 for Electrical Power, 34 for Navigation). Used on item-scope document covers; the program ATA chapter applies where this is blank.','ISAF')
+    sheet['K4'].comment=Comment('Optional: ATA chapter for this system or LRU (for example 24 for Electrical Power, 34 for Navigation). Used on item-scope document covers; the program ATA chapter applies where this is blank.','ActaCert')
     for r in range(6,31):sheet['K'+str(r)].fill=PatternFill('solid',fgColor='E2EFD9');sheet['K'+str(r)].alignment=Alignment(wrap_text=True,vertical='center')
 
 def _program_value(wb,key,default=''):
