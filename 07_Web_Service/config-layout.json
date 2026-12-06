@@ -75,56 +75,6 @@
       ]
     ],
     [
-      22,
-      "Target Dates",
-      [
-        [
-          23,
-          "target_codr_date"
-        ],
-        [
-          24,
-          "target_soi1_date"
-        ],
-        [
-          25,
-          "target_pdr_date"
-        ],
-        [
-          26,
-          "target_soi2_date"
-        ],
-        [
-          27,
-          "target_cdr_date"
-        ],
-        [
-          28,
-          "target_trr_date"
-        ],
-        [
-          29,
-          "target_soi3_date"
-        ],
-        [
-          30,
-          "target_first_flight_date"
-        ],
-        [
-          31,
-          "target_soi4_date"
-        ],
-        [
-          32,
-          "target_tc_date"
-        ],
-        [
-          33,
-          "target_eis_date"
-        ]
-      ]
-    ],
-    [
       35,
       "Company Logo",
       [
@@ -149,6 +99,10 @@
         [
           43,
           "cert_regime"
+        ],
+        [
+          44,
+          "arp4754_revision"
         ]
       ]
     ],
@@ -227,6 +181,24 @@
           "contract_number"
         ]
       ]
+    ],
+    [
+      65,
+      "Plans And Standards",
+      [
+        [
+          66,
+          "software_plans_scope"
+        ],
+        [
+          67,
+          "hardware_plans_scope"
+        ],
+        [
+          68,
+          "do178_issue"
+        ]
+      ]
     ]
   ],
   "legacy": {
@@ -286,17 +258,6 @@
     "cert_regime",
     "export_control_marking",
     "distribution_statement",
-    "document_retention_years",
-    "target_codr_date",
-    "target_soi1_date",
-    "target_pdr_date",
-    "target_soi2_date",
-    "target_cdr_date",
-    "target_trr_date",
-    "target_soi3_date",
-    "target_first_flight_date",
-    "target_soi4_date",
-    "target_tc_date",
-    "target_eis_date"
+    "document_retention_years"
   ]
 }

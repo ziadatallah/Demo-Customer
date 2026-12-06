@@ -10,7 +10,7 @@
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
 # Remove the macOS download quarantine flag from the whole package, so the
-# other launchers (Make_Customer_Edition, Make_Demo_Edition, Build,
+# other launchers (Make_Demo_Edition, Build,
 # QUALIFY_RELEASE) open without the "Apple could not verify" warning.
 if [ "$(uname)" = "Darwin" ]; then
     xattr -dr com.apple.quarantine "$DIR" 2>/dev/null || true
@@ -21,13 +21,13 @@ if grep -Eq '"edition"[[:space:]]*:[[:space:]]*"demo"' "$DIR/EDITION.json" 2>/de
     echo ""
     # printf pads each line to the box width, so the right border stays aligned when the name or version changes.
     echo "  +------------------------------------------+"
-    printf '  |  %-40s|\n' "Demo ActaCert v6.0.13"
+    printf '  |  %-40s|\n' "Demo ActaCert v6.0.18"
     printf '  |  %-40s|\n' "SOI 1 Demonstration App"
     echo "  +------------------------------------------+"
 else
     echo ""
     echo "  +-------------------------------------------------------------+"
-    printf '  |  %-59s|\n' "ActaCert v6.0.13"
+    printf '  |  %-59s|\n' "ActaCert v6.0.18"
     printf '  |  %-59s|\n' "Certification Document Generation Engine"
     echo "  +-------------------------------------------------------------+"
 fi

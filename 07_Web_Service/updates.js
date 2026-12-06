@@ -37,6 +37,13 @@ const text = (v, max = 400) => String(v ?? "").replace(/[\u0000-\u001f]/g, " ").
 const isVersion = v => /^\d+\.\d+\.\d+$/.test(String(v || ""));
 const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || "")) && !Number.isNaN(Date.parse(v));
 const link = v => { const s = text(v, 500); return /^https:\/\/[^\s]+$/i.test(s) ? s : ""; };
+// License IDs compared without dashes, spaces or letter case (customers.js licenseKey).
+const licenseKeyOf = v => String(v || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+/** Suspended licenses as the Admin app publishes them: [{license, since}]. */
+export function cleanSuspensions(list) {
+  return (Array.isArray(list) ? list : []).map(x => ({ license: licenseKeyOf(x?.license), since: isDay(String(x?.since || "").slice(0, 10)) ? String(x.since).slice(0, 10) : "" }))
+    .filter(x => x.license);
+}
 
 /** Compare two x.y.z versions: 1 if a is newer than b, -1 if older, 0 if the same. */
 export function compareVersions(a, b) {
@@ -86,7 +93,7 @@ export function createReleaseRegister(file) {
     const raw = readJson(file, {});
     const releases = (Array.isArray(raw.releases) ? raw.releases : []).map(cleanRelease).filter(Boolean)
       .sort((a, b) => compareVersions(b.version, a.version));
-    return { contact: text(raw.contact, 200), releases };
+    return { contact: text(raw.contact, 200), releases, suspensions: cleanSuspensions(raw.suspensions) };
   };
   const store = next => { writeJson(file, next); return next; };
   return {
@@ -110,7 +117,7 @@ export function createReleaseRegister(file) {
     },
     replace(registerFromAdmin = {}) {
       const releases = (Array.isArray(registerFromAdmin.releases) ? registerFromAdmin.releases : []).map(cleanRelease).filter(Boolean);
-      return store({ contact: text(registerFromAdmin.contact, 200), releases: releases.sort((a, b) => compareVersions(b.version, a.version)) });
+      return store({ contact: text(registerFromAdmin.contact, 200), releases: releases.sort((a, b) => compareVersions(b.version, a.version)), suspensions: cleanSuspensions(registerFromAdmin.suspensions) });
     },
     /** The newest release offered to customers, or null. */
     latestOffered() {
@@ -120,11 +127,14 @@ export function createReleaseRegister(file) {
      * The answer a Customer app gets. `update` is null when the app already runs the newest offered release.
      * A critical release that the app has passed over (it runs something newer) is not reported.
      */
-    answerFor({ version = "" } = {}) {
-      const { contact } = load();
+    answerFor({ version = "", license = "" } = {}) {
+      const { contact, suspensions } = load();
+      // A license suspended for non-payment (Admin Customers tab, owner 6 December 2026). Only its own app learns it.
+      const key = licenseKeyOf(license);
+      const suspended = key ? suspensions.find(x => x.license === key) || null : null;
       const latest = this.latestOffered();
-      if (!latest || !isNewer(latest.version, version)) return { update: null, contact, server_time: new Date().toISOString() };
-      return { update: latest, contact, server_time: new Date().toISOString() };
+      const update = latest && isNewer(latest.version, version) ? latest : null;
+      return { update, contact, suspended: suspended ? { since: suspended.since } : null, server_time: new Date().toISOString() };
     },
   };
 }
@@ -137,6 +147,8 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
   // Sites hosted by MX Aero are updated by MX Aero when it publishes, so they show no notice and are never
   // blocked: their users could do nothing about it.
   const enabled = manifest.edition === "customer" && Boolean(settings) && !hosted;
+  // A suspension for non-payment applies to every Customer app with a license token, hosted ones included.
+  const reportsToMxAero = manifest.edition === "customer" && Boolean(settings);
   const dir = forcedDir || process.env.ISAF_UPDATE_DIR || (hosted ? path.join(os.tmpdir(), "isaf-updates") : path.join(serviceDir, "updates"));
   const file = path.join(dir, "updates.json");
   const current = version || manifest.version || "";
@@ -149,6 +161,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
       contact: text(raw.contact, 200),
       checked_at: typeof raw.checked_at === "string" ? raw.checked_at : "",
       reachable: raw.reachable !== false,
+      suspended: raw.suspended && typeof raw.suspended === "object" ? { since: text(raw.suspended.since, 20) } : null,
       first_seen: raw.first_seen && typeof raw.first_seen === "object" ? raw.first_seen : {},
       choices: raw.choices && typeof raw.choices === "object" ? raw.choices : {},
     };
@@ -157,7 +170,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
 
   /** Ask the collector. Keeps the cached answer when it cannot be reached. */
   async function check({ force = false } = {}) {
-    if (!enabled || !fetchImpl) return state();
+    if (!reportsToMxAero || !fetchImpl) return state();
     const before = state();
     if (!force && before.checked_at && now() - Date.parse(before.checked_at) < CHECK_EVERY_MS) return before;
     if (checking) return checking;
@@ -167,10 +180,11 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
         const response = await fetchImpl(url, { headers: { "x-isaf-usage-token": settings.token }, signal: AbortSignal.timeout(15000) });
         if (!response.ok) throw new Error(`answered ${response.status}`);
         const body = await response.json();
-        const update = body?.update ? cleanRelease(body.update) : null;
+        const update = enabled && body?.update ? cleanRelease(body.update) : null;
+        const suspended = body?.suspended && typeof body.suspended === "object" ? { since: text(body.suspended.since, 20) } : null;
         const first_seen = { ...before.first_seen };
         if (update && !first_seen[update.version]) first_seen[update.version] = new Date(now()).toISOString();
-        return put({ ...before, update, contact: text(body?.contact, 200), checked_at: new Date(now()).toISOString(), reachable: true, first_seen });
+        return put({ ...before, update, suspended, contact: text(body?.contact, 200), checked_at: new Date(now()).toISOString(), reachable: true, first_seen });
       } catch (error) {
         log(`[ActaCert updates] no answer from the update service (${error.message}); the last answer is kept.`);
         return put({ ...before, reachable: false });
@@ -197,6 +211,7 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
       due, daysLeft: due ? Math.max(0, Math.ceil((Date.parse(due) - now()) / DAY)) : null,
       blocked, show: Boolean(update) && !postponed, choice: choice.action || "",
       checked_at: s.checked_at, reachable: s.reachable,
+      suspended: reportsToMxAero && Boolean(s.suspended), suspended_since: s.suspended?.since || "",
     };
   }
 
@@ -215,6 +230,15 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
   }
 
   /** The build gate: a message when a critical update is past its deadline, otherwise "". */
+  /** The build gate for a license suspended for non-payment: a message, otherwise "". */
+  function suspendedMessage() {
+    if (!reportsToMxAero) return "";
+    const s = state();
+    if (!s.suspended) return "";
+    const who = s.contact ? ` Contact ${s.contact}.` : " Contact MX Aero.";
+    return `This ActaCert license is suspended${s.suspended.since ? ` since ${s.suspended.since}` : ""}, so new documents cannot be generated until MX Aero re-enables it.${who} Documents already generated, your configuration and your data are not affected.`;
+  }
+
   function buildBlockedMessage() {
     if (!enabled) return "";
     const s = status();
@@ -224,5 +248,5 @@ export function createUpdateClient({ serviceDir, hosted, manifest = {}, version 
     return `This ActaCert app must be updated before it can build again. ActaCert ${s.available} is a critical update and the period for installing it ended on ${s.due.slice(0, 10)}.${where}${who} Reading the configuration, Config Data and Documents still work.`;
   }
 
-  return { enabled, dir, file, current, check, status, choose, buildBlockedMessage, state };
+  return { enabled, reportsToMxAero, dir, file, current, check, status, choose, buildBlockedMessage, suspendedMessage, state };
 }

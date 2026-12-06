@@ -26,7 +26,7 @@ import {customerDataDir} from "./customers.js";
 import {seatSigner as createSeatSigner,readSeatCode} from "./auth/seats.js";
 import {createAccountStore, sessionToken} from "./auth/accounts.js";
 import {accountRoutes} from "./auth/account_routes.js";
-import {CustomerRegister,licenseIdValid,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
+import {paymentTimeline,usageLockoutDays,CustomerRegister,licenseIdValid,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
 import {postprocessOutput, findSoffice} from "./output_postprocess.js";
 import {watermarkText} from "./demo_watermark.js";
 /**
@@ -174,9 +174,12 @@ app.use(express.json({ limit: "10mb" }));
 // log and build records) is kept outside the app folder, in ActaCert_Program_Register beside it (or ACTACERT_DATA_DIR),
 // so an update that replaces the app folder keeps it (owner, 29 November 2026). A register left inside the app folder
 // by an earlier version is moved out once, at start. ACTACERT_REPOSITORY_DIR set by the administrator wins.
+// The installed Admin app does the same, in ActaCert_Admin_Program_Register: a separate name, so an Admin app and a
+// Customer app unzipped in the same folder never share a register (owner, 4 December 2026).
 let registerMovedFrom="";
-if(appEdition()==="customer"&&!HOSTED_SERVICE&&editionManifest().hosted_trial!==true&&!process.env.ISAF_REPOSITORY_DIR){
-  const outside=path.join(customerDataDir(),"ActaCert_Program_Register"),inside=path.join(__dirname,"repository");
+const ADMIN_INSTALLED=appEdition()==="full"&&!HOSTED_SERVICE;
+if(((appEdition()==="customer"&&editionManifest().hosted_trial!==true)||ADMIN_INSTALLED)&&!HOSTED_SERVICE&&!process.env.ISAF_REPOSITORY_DIR){
+  const outside=path.join(customerDataDir(),ADMIN_INSTALLED?"ActaCert_Admin_Program_Register":"ActaCert_Program_Register"),inside=path.join(__dirname,"repository");
   try{
     if(fs.existsSync(inside)&&fs.readdirSync(inside).length&&!fs.existsSync(outside)){
       try{fs.renameSync(inside,outside);}catch{fs.cpSync(inside,outside,{recursive:true});fs.rmSync(inside,{recursive:true,force:true});}
@@ -204,12 +207,12 @@ const recordBuildUsage=(req,result,phase)=>{try{usageRecorder.record("build",req
 // version is offered, each user accepts, postpones or skips it, and a critical update stops builds once its
 // grace period has passed.
 const updateClient=createUpdateClient({serviceDir:__dirname,hosted:HOSTED_SERVICE,manifest:editionManifest(),version:editionManifest().version||""});
-if(updateClient.enabled){
+if(updateClient.reportsToMxAero){
   updateClient.check().catch(()=>{});
   setInterval(()=>{updateClient.check().catch(()=>{});},60*60*1000).unref?.();
 }
 // Builds (and writing imported requirements into documents) stop when a critical update is past its deadline.
-const requireUpToDate=(req,res,next)=>{const message=updateClient.buildBlockedMessage();if(message)return res.status(426).json({error:message,updateRequired:true});next();};
+const requireUpToDate=(req,res,next)=>{const suspended=updateClient.suspendedMessage();if(suspended)return res.status(403).json({error:suspended,suspended:true});const unreported=usageRecorder.lockoutMessage();if(unreported)return res.status(403).json({error:unreported,usageReportRequired:true});const message=updateClient.buildBlockedMessage();if(message)return res.status(426).json({error:message,updateRequired:true});next();};
 const rejectedKeyLog=new Map();
 function logRejectedKey(req){const {ip}=accessClient(req),now=Date.now();if(now-(rejectedKeyLog.get(ip)||0)<60000)return;rejectedKeyLog.set(ip,now);if(rejectedKeyLog.size>500)rejectedKeyLog.clear();accessLog("Wrong access key entered",req);}
 // Admin app user accounts (v6.0.0). Kept beside the customer register (ISAF_ADMIN_DATA_DIR on a hosted Admin's
@@ -258,10 +261,10 @@ const buildJobs = createBuildJobStore(repository, {
   organizationId: process.env.ISAF_ORGANIZATION_ID,
 });
 const connectors=createConnectorService({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository")});
-const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.13",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.18",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 
 app.get("/api/session",requireAuth,(req,res)=>res.json({
-  edition:appEdition(), version:"6.0.13", authentication:authentication.mode,
+  edition:appEdition(), version:"6.0.18", authentication:authentication.mode,
   user:{id:req.auth.id||null,subject:req.auth.subject,displayName:req.auth.displayName,email:req.auth.email||null,role:req.auth.role},
   organizationId:req.auth.organizationId||process.env.ISAF_ORGANIZATION_ID||null,
   capabilities:{teamAdministration:authentication.mode==="oidc"&&hasPermission(req.auth.role,"organization.manage"),durableBuilds:!!repository?.metadata?.withTenant,integrationAdministration:hasPermission(req.auth.role,"integration.manage"),hosted:HOSTED_SERVICE},
@@ -274,7 +277,7 @@ app.delete("/api/admin/members/:id",requireAuth,authorize("organization.manage")
 app.get("/api/admin/readiness",requireAuth,authorize("operations.view"),async(req,res)=>{
   res.json({...await operations.snapshot({authenticationMode:authentication.mode,cloud:!!repository?.metadata?.withTenant,integrations:connectors.definitions()}),procedures:{deployment:"00_Docs/CUSTOMER_HOSTED_DEPLOYMENT.md",connectors:"00_Docs/ENTERPRISE_CONNECTOR_GUIDE.md"}});
 });
-app.get("/api/admin/activation-evidence",requireAuth,authorize("operations.view"),async(req,res)=>{const evidence=await operations.evidence({authenticationMode:authentication.mode,cloud:!!repository?.metadata?.withTenant,integrations:connectors.definitions()});res.attachment(`ISAF_Activation_Evidence_${evidence.generatedAt.slice(0,10)}.json`).type("application/json").send(`${JSON.stringify(evidence,null,2)}\n`);});
+app.get("/api/admin/activation-evidence",requireAuth,authorize("operations.view"),async(req,res)=>{const evidence=await operations.evidence({authenticationMode:authentication.mode,cloud:!!repository?.metadata?.withTenant,integrations:connectors.definitions()});res.attachment(`ActaCert_Activation_Evidence_${evidence.generatedAt.slice(0,10)}.json`).type("application/json").send(`${JSON.stringify(evidence,null,2)}\n`);});
 
 // Requirements tool connections (tool_connections.js, jama.js, polarion.js): a real read-only import from
 // Jama Connect and Siemens Polarion, as opposed to the generic connector contract below. Connections are kept
@@ -387,7 +390,7 @@ app.get("/api/download", requireAuth, authorize("repository.read"), (req, res) =
   }
   const several = records.length > 1;
   res.attachment(several ? `ActaCert_All_Phases_${new Date().toISOString().slice(0, 10)}.zip` : records[0].filename);
-  const archive = archiver("zip", { zlib: { level: 6 } });
+  const archive = archiver("zip", { zlib: { level: 6 }, forceLocalTime: true });
   archive.on("warning", error => console.warn("Build ZIP warning:", error.message));
   archive.on("error", error => {
     console.error("Build ZIP failed:", error);
@@ -412,7 +415,7 @@ app.post("/api/jobs", requireAuth, authorize("build.run"), requireUpToDate, uplo
     const job=await buildJobs.submit({
       organizationId:req.auth.organizationId||null,programId,requestedBy:req.auth.id||null,
       actor:requestActor(req,req.body.actor),phase:String(req.body.phase||"all").toLowerCase(),
-      engineVersion:"6.0.13",filename:req.file.originalname,
+      engineVersion:"6.0.18",filename:req.file.originalname,
       // The imported requirements are resolved here rather than in the worker: a Postgres-backed
       // repository has no program folder to read a link from, and the job must build with the
       // requirements as they were when it was submitted. They are part of the idempotency key
@@ -588,6 +591,12 @@ const INSIDE_APP_MESSAGE="Save the configuration outside the ActaCert app folder
 function hostedRegister(){return hostedTrial()&&editionManifest().hosted_register===true;}
 function noRegister(){return hostedTrial()&&!hostedRegister();}
 function trialBuildStorage(req){
+  // A build saved into the browser's working folder writes no output folder copy (owner, 5 December 2026): the export
+  // goes to a temporary folder that serves the ZIP the browser unpacks into the working folder, then is removed.
+  if(!hostedTrial()&&(req.body.workingFolder===true||req.body.workingFolder==="true")){
+    const root=fs.mkdtempSync(path.join(os.tmpdir(),"isaf-wf-")),later=()=>{setTimeout(()=>fs.rm(root,{recursive:true,force:true},()=>{}),BUILD_DOWNLOAD_TTL_MS+60000).unref?.();};
+    return {store:repository,outputBase:root,programId:req.body.programId,actor:requestActor(req,req.body.actor),cleanup:later,fail:()=>fs.rmSync(root,{recursive:true,force:true}),workingFolder:true};
+  }
   if(!hostedTrial())return {store:repository,outputBase:req.body.outputDir||defaultOutputBase(),programId:req.body.programId,actor:requestActor(req,req.body.actor),cleanup:()=>{}};
   const root=fs.mkdtempSync(path.join(os.tmpdir(),"isaf-trial-")),outputBase=path.join(root,"output");fs.mkdirSync(outputBase);
   // Hosted site with a register: the build is recorded in the site's register; the output folder is temporary.
@@ -617,7 +626,11 @@ function clientDemoProfile(){
   const previewMatrix=Object.fromEntries(Object.entries(profile.previewMatrix||{}).map(([key,entry])=>[key,{programType:entry.programType,phaseId:entry.phaseId,milestone:entry.milestone}]));
   return {generic:true,user:profile.user,company:profile.company,allowedProgramTypes:profile.allowedProgramTypes||[],samples:(profile.samples||[]).map(({programType,sampleLabel})=>({programType,sampleLabel})),previewMatrix};
 }
-const DEMO_REGISTER_PATH=path.resolve(__dirname,"..","09-User Demos","ActaCert_Demo_Register.xlsx");
+// The installed Admin app keeps the Demo Register beside the app folder, like the customer register, so a new Admin
+// version does not replace it; the copy shipped in 09-User Demos seeds it once (owner, 4 December 2026).
+const DEMO_REGISTER_INSIDE=path.resolve(__dirname,"..","09-User Demos","ActaCert_Demo_Register.xlsx");
+const DEMO_REGISTER_PATH=ADMIN_INSTALLED?path.join(customerDataDir(),"ActaCert_Demo_Register.xlsx"):DEMO_REGISTER_INSIDE;
+if(DEMO_REGISTER_PATH!==DEMO_REGISTER_INSIDE){try{if(!fs.existsSync(DEMO_REGISTER_PATH)&&fs.existsSync(DEMO_REGISTER_INSIDE))fs.copyFileSync(DEMO_REGISTER_INSIDE,DEMO_REGISTER_PATH);}catch(error){console.error("The Demo Register could not be placed beside the app folder:",error.message);}}
 // The register was named ISAF_Demo_Register.xlsx before v6.0.10; move an older copy to the new name once.
 (()=>{const legacy=path.resolve(__dirname,"..","09-User Demos","ISAF_Demo_Register.xlsx");try{if(fs.existsSync(legacy)&&!fs.existsSync(DEMO_REGISTER_PATH))fs.renameSync(legacy,DEMO_REGISTER_PATH);}catch{}})();
 const DEMO_REGISTER_SCRIPT=path.resolve(__dirname,"..","scripts","demo_register.py");
@@ -684,7 +697,7 @@ app.post("/api/build-demo", requireAuth, authorize("build.run"), requireUpToDate
     const fullPath=path.resolve(__dirname,'..',demoPath);
     if(!fullPath.startsWith(base+path.sep)||!fs.existsSync(fullPath))return res.status(400).json({error:'Invalid demo workbook path.'});
     const storage=trialBuildStorage(req);let result;
-    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),store:storage.store,workbookPath:fullPath,phaseId:req.body.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage)});}
+    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),unitLimits:unitLimitsArg(),store:storage.store,workbookPath:fullPath,phaseId:req.body.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage)});}
     catch(error){storage.fail?.();throw error;}
     storage.cleanup();
     // A hosted trial keeps nothing on the server, so a working folder keeps its own _ActaCert_backup copies there.
@@ -770,7 +783,7 @@ app.post("/api/save-config", requireAuth, authorize("configuration.write"), expr
     if(!destination||!path.isAbsolute(destination)||!fs.existsSync(destination)||!fs.statSync(destination).isDirectory()) {
       return res.status(400).json({error:saveTarget?'The selected save folder is no longer available.':'Select the original workbook folder before saving.'});
     }
-    const input = JSON.stringify({source:fullSource, modifications, output_dir:destination, output_name:saveTarget?path.basename(saveTarget.path):path.basename(req.file?req.file.originalname:fullSource), exact_name:!!saveTarget});
+    const input = JSON.stringify({unit_limits:unitLimits(),source:fullSource, modifications, output_dir:destination, output_name:saveTarget?path.basename(saveTarget.path):path.basename(req.file?req.file.originalname:fullSource), exact_name:!!saveTarget});
     const saveJob = execFileAsync(PYTHON_COMMAND, [SAVE_SCRIPT], { // "python" on Windows, as every other Python step
       timeout: 30_000,
       maxBuffer: 10 * 1024 * 1024,
@@ -1064,7 +1077,7 @@ app.post("/api/validate-logo", requireAuth, authorize("intake.write"), express.j
 });
 
 // Customer-specific app details shown in the UI: licensed company, licensed phases, starter configuration.
-function customerEditionInfo(){const m=editionManifest(),info={};if(m.customer_name)info.customerName=String(m.customer_name);if(m.license_id)info.licenseId=String(m.license_id);if(licensedPhases().length)info.licensedPhases=licensedPhases();if(m.starter_workbook)info.starterWorkbook=String(m.starter_workbook);if(licensedValues())info.licensedValues=licensedValues();if(hostedTrial())info.hostedTrial=true;if(m.hosted_register===true)info.hostedRegister=true;if(licensedProgramTypesFromEdition().length)info.licensedProgramTypes=licensedProgramTypesFromEdition();info.importCapabilities=licensedTools();info.fileImport=fileImportLicensed();return info;}
+function customerEditionInfo(){const m=editionManifest(),info={};if(m.customer_name)info.customerName=String(m.customer_name);if(m.license_id)info.licenseId=String(m.license_id);if(licensedPhases().length)info.licensedPhases=licensedPhases();if(m.starter_workbook)info.starterWorkbook=String(m.starter_workbook);if(licensedValues())info.licensedValues=licensedValues();if(hostedTrial())info.hostedTrial=true;if(m.hosted_register===true)info.hostedRegister=true;if(licensedProgramTypesFromEdition().length)info.licensedProgramTypes=licensedProgramTypesFromEdition();if(unitLimits())info.unitLimits=unitLimits();info.importCapabilities=licensedTools();info.fileImport=fileImportLicensed();return info;}
 // Where an installed Customer app keeps the program register and saved configurations (shown once after the key).
 app.get("/api/storage-locations",requireAuth,(_req,res)=>{
   if(!configurationsOutsideApp())return res.json({outsideApp:false});
@@ -1074,6 +1087,10 @@ app.get("/api/storage-locations",requireAuth,(_req,res)=>{
 // turns on or off; off by default. When on, each Word document carries the license ID as a hidden document variable.
 const DOCUMENT_SETTINGS_FILE=()=>path.join(customerDataDir(),"ActaCert_Document_Settings.json");
 function documentSettings(){try{return JSON.parse(fs.readFileSync(DOCUMENT_SETTINGS_FILE(),"utf8"))||{};}catch{return {};}}
+// Licensed unit caps (owner, 12 November 2026): EDITION.json unit_limits {systems, lrus} in a Customer app, set
+// per customer in the Customers tab (max_systems, max_lrus). Admin and Full apps have no caps.
+function unitLimits(){if(appEdition()!=="customer")return null;const l=editionManifest().unit_limits;if(!l||typeof l!=="object")return null;const n=v=>{const x=Number.parseInt(String(v??""),10);return Number.isFinite(x)&&x>0?x:null;};const out={systems:n(l.systems),lrus:n(l.lrus)};return out.systems||out.lrus?out:null;}
+function unitLimitsArg(){const l=unitLimits();return l?`${l.systems??""},${l.lrus??""}`:"";}
 function licenseTagAvailable(){return appEdition()==="customer"&&!!String(editionManifest().license_id||"").trim();}
 function licenseTagFor(){return licenseTagAvailable()&&documentSettings().licenseTag===true?String(editionManifest().license_id).trim():"";}
 function documentSettingsAdmin(req){if(!accountsRequired())return true;const account=accountStore.session(sessionToken(req));return !!account&&account.role==="owner";}
@@ -1094,7 +1111,7 @@ app.get("/api/health", (_req, res) => {
   // pdfAvailable lets the Build tab say LibreOffice is missing BEFORE a build rather than after
   // one: the conversion runs on the exported folder, so without this the user waits out a full
   // build (1312 documents on an aircraft program) to be told the box they ticked could not run.
-  res.json({ status: "ok", version: "6.0.13", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
+  res.json({ status: "ok", version: "6.0.18", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
 });
 
 app.get("/api/demo-register", requireAuth, authorize("demo.manage"), async(_req,res)=>{
@@ -1207,7 +1224,7 @@ app.get("/api/updates/check",(req,res)=>{
   if(appEdition()!=="full"||!secret)return res.status(404).json({error:"This server does not answer update checks."});
   const license=String(req.query.license||"");
   if(!validToken(secret,license,String(req.headers["x-isaf-usage-token"]||"")))return res.status(401).json({error:"Invalid usage token."});
-  res.json(releaseRegister.answerFor({version:String(req.query.version||"")}));
+  res.json(releaseRegister.answerFor({version:String(req.query.version||""),license}));
 });
 // Collector: the Admin app publishes the register of offered releases, with the collector key.
 app.put("/api/updates/register",express.json({limit:"1mb"}),(req,res)=>{
@@ -1215,7 +1232,7 @@ app.put("/api/updates/register",express.json({limit:"1mb"}),(req,res)=>{
   const given=String(req.headers["x-isaf-collector-key"]||"");
   if(appEdition()!=="full"||!key||given.length!==key.length||!crypto.timingSafeEqual(Buffer.from(given),Buffer.from(key)))return res.status(401).json({error:"Invalid collector key."});
   const saved=releaseRegister.replace(req.body||{});
-  res.json({ok:true,releases:saved.releases.length});
+  res.json({ok:true,releases:saved.releases.length,suspensions:saved.suspensions.length});
 });
 // Collector: Customer apps send their events here (no user sign-in; each request carries its license token).
 app.post("/api/usage/ingest",express.json({limit:"2mb"}),(req,res)=>{
@@ -1328,12 +1345,32 @@ app.delete("/api/admin/updates/:version",requireAuth,authorize("demo.manage"),(r
   if(!adminOnly(res))return;
   releaseRegister.remove(req.params.version);res.json(releaseRegister.read());
 });
+// What the usage collector holds: the offered releases and the licenses suspended for non-payment. Every publish
+// sends both, so publishing releases never lifts a suspension.
+const collectorPayload=()=>({...releaseRegister.read(),suspensions:customerRegister.suspendedLicenses()});
+async function publishToCollector(){
+  const {endpoint:base,key}=usageSettings();
+  if(!base||!key)throw Object.assign(new Error("The update service is not set up yet. Enter the collector address and collector key under Usage collector settings (see Usage Tracking Setup)."),{status:409});
+  const r=await fetch(`${base}/api/updates/register`,{method:"PUT",headers:{"Content-Type":"application/json","x-isaf-collector-key":key},body:JSON.stringify(collectorPayload()),signal:AbortSignal.timeout(30000)});
+  const body=await r.json().catch(()=>({}));if(!r.ok)throw new Error(body.error||`The update service answered ${r.status}.`);
+  return body;
+}
+// Disable or re-enable a customer's app for non-payment (contract term 1.11; owner, 6 December 2026). The change is
+// saved, then published to the collector; the Customer app learns it at its next check (at most six hours).
+app.post("/api/admin/customers/:id/app-disabled",requireAuth,authorize("demo.manage"),express.json(),async(req,res)=>{
+  if(!adminOnly(res))return;
+  let customer;
+  try{customer=customerRegister.setAppDisabled(req.params.id,{disabled:req.body?.disabled===true,actor:requestActor(req,req.body?.actor)});}
+  catch(error){return res.status(error.status||500).json({error:error.message});}
+  try{await publishToCollector();res.json({customer,timeline:paymentTimeline(customer),published:true});}
+  catch(error){res.json({customer,timeline:paymentTimeline(customer),published:false,warning:`Saved, but not yet sent to the customer's app: ${error.message} Use Publish under App updates once the collector is reachable.`});}
+});
 app.post("/api/admin/updates/publish",requireAuth,authorize("demo.manage"),async(req,res)=>{
   if(!adminOnly(res))return;
   const {endpoint:base,key}=usageSettings();
   if(!base||!key)return res.status(409).json({error:"The update service is not set up yet. Enter the collector address and collector key under Usage collector settings (see Usage Tracking Setup)."});
   try{
-    const r=await fetch(`${base}/api/updates/register`,{method:"PUT",headers:{"Content-Type":"application/json","x-isaf-collector-key":key},body:JSON.stringify(releaseRegister.read()),signal:AbortSignal.timeout(30000)});
+    const r=await fetch(`${base}/api/updates/register`,{method:"PUT",headers:{"Content-Type":"application/json","x-isaf-collector-key":key},body:JSON.stringify(collectorPayload()),signal:AbortSignal.timeout(30000)});
     const body=await r.json().catch(()=>({}));if(!r.ok)throw new Error(body.error||`The update service answered ${r.status}.`);
     res.json({ok:true,published:body.releases||0,endpoint:base});
   }catch(error){res.status(502).json({error:`The releases were not published: ${error.message}`});}
@@ -1434,7 +1471,7 @@ async function buildCustomerArchive(customer,{watermark,text}){
     if(customer.deployment_model==="Hosted by MX Aero"&&customer.hosted_register==="Yes")builderArgs.push("--hosted-register");
     if(customer.access_key_sha256)builderArgs.push("--access-key-sha256",customer.access_key_sha256);
     // Named users and the usage collector (see usage.js). The collector token lets the app add usage records for this license only.
-    fs.writeFileSync(path.join(starterDir,"app_settings.json"),JSON.stringify({access_keys:appAccessKeys(customer),usage:usageAppSettings(customer),updates:updateAppSettings(customer),tools:toolsAppSettings(customer),...(customer.license_id?{seat_public_key:seatSigner.publicKey(),license_type:customer.license_type||"",seats:customer.seats||""}:{})}));builderArgs.push("--app-settings-file",path.join(starterDir,"app_settings.json"));
+    fs.writeFileSync(path.join(starterDir,"app_settings.json"),JSON.stringify({access_keys:appAccessKeys(customer),usage:usageAppSettings(customer),updates:updateAppSettings(customer),tools:toolsAppSettings(customer),limits:{systems:customer.max_systems||"",lrus:customer.max_lrus||""},usage_lockout_days:usageLockoutDays(customer),...(customer.license_id?{seat_public_key:seatSigner.publicKey(),license_type:customer.license_type||"",seats:customer.seats||""}:{})}));builderArgs.push("--app-settings-file",path.join(starterDir,"app_settings.json"));
     fs.writeFileSync(path.join(starterDir,"licensed_values.json"),JSON.stringify(starterModifications(customer)));
     if(licensedProgramTypes(customer).length)builderArgs.push("--licensed-program-types",licensedProgramTypes(customer).join(","));
     if(watermark)builderArgs.push("--watermark-documents","--watermark-text",text);
@@ -1637,7 +1674,7 @@ app.post("/api/import/apply",requireAuth,authorize("build.run"),requireUpToDate,
     }
     if(String(req.query.format||req.body?.format||"")==="zip"){
       res.attachment(`ActaCert_Import_Documents_${new Date().toISOString().slice(0,10)}.zip`);res.set("X-ISAF-Record-Kept",recordKept?"yes":"no");
-      const archive=archiver("zip",{zlib:{level:6}});archive.on("error",error=>{if(!res.headersSent)res.status(500).json({error:error.message});else res.destroy(error);});
+      const archive=archiver("zip",{zlib:{level:6},forceLocalTime:true});archive.on("error",error=>{if(!res.headersSent)res.status(500).json({error:error.message});else res.destroy(error);});
       archive.pipe(res);
       for(const r of results)if(r.changed)archive.append(r.bytes,{name:r.name.replace(/\\/g,"/").split("/").filter(p=>p&&p!=="."&&p!=="..").join("/")||"document.docx"});
       if(!recordKept)archive.append(report,{name:"Import_Report.txt"});
@@ -1664,7 +1701,10 @@ app.get("/api/usage/report", requireAuth, (req, res) => {
   const m = editionManifest(), events = usageRecorder.report();
   res.attachment(`ActaCert_Usage_Report_${String(m.customer_name || "Customer").replace(/[^A-Za-z0-9_-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.jsonl`).type("application/x-ndjson");
   res.send(events.map(e => JSON.stringify(e)).join("\n") + (events.length ? "\n" : ""));
+  usageRecorder.markReported("report file");
 });
+// Where this app stands against the usage report lockout (contract term 2.5), for the Administration tab.
+app.get("/api/usage/report-status", requireAuth, (req, res) => res.json(usageRecorder.reportStatus()));
 
 // App updates in a Customer app (updates.js): what this user should see, a forced check ("Check for updates"),
 // and this user's answer to the notice. A critical update cannot be skipped.
@@ -1683,7 +1723,7 @@ app.post("/api/check-config", requireAuth, authorize("intake.write"), express.js
   const data = req.body?.data;
   if (!data || typeof data !== "object") return res.status(400).json({ error: "No configuration data supplied." });
   try {
-    let findings = validateConfiguration(structuredClone(data)).map(({ id, severity, message, hint }) => ({ id, severity, message, hint: hint || "" }));
+    let findings = validateConfiguration(Object.assign(structuredClone(data),unitLimits()?{_unitLimits:unitLimits()}:{})).map(({ id, severity, message, hint }) => ({ id, severity, message, hint: hint || "" }));
     // Program logo: the build uses the logo file chosen on the Build tab instead of the workbook's Company Logo Path,
     // and a hosted site can never read a path on the user's computer. Match the build, and on a hosted site say what to do.
     if (req.body?.logoSelected) findings = findings.filter(f => f.id !== "V141");
@@ -1747,7 +1787,7 @@ const REVIEW_PHASE_DOCS = {
     "PR_PSCP", "PR_SEMP", "PR_SPAC", "PR_SysVP", "PR_SysValP",
     "PR_SysCMP", "PR_SysPAP", "PR_SysReqStd",
     // Transition checklists: planning gates
-    "SW_Pre_SRR", "SW_SRR",
+    "SW_SRR",
     "HW_SRR", "Sys_SRR",
   ],
   pdr: [
@@ -1901,7 +1941,7 @@ app.post("/api/build", requireAuth, authorize("build.run"), requireUpToDate, upl
   try{
     await enforceLicensedWorkbook(workbookFile.path);
     const storage=trialBuildStorage(req);let result;
-    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),store:storage.store,workbookPath:workbookFile.path,logoPath:logoFile?.path,phaseId:req.body.phase||req.query.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage),previous:previousFiles.map(f=>({name:path.basename(f.originalname),bytes:fs.readFileSync(f.path)}))});}
+    try{result = await runRepositoryBuild({licenseTag:licenseTagFor(),unitLimits:unitLimitsArg(),store:storage.store,workbookPath:workbookFile.path,logoPath:logoFile?.path,phaseId:req.body.phase||req.query.phase||'all',outputBase:storage.outputBase,programId:storage.programId,actor:storage.actor,mode:req.body.mode,acknowledge:req.body.acknowledge,buildScript:BUILD_SCRIPT,parseScript:PARSE_SCRIPT,settingsPath:SETTINGS_PATH,phaseMap:PHASE_TO_MILESTONE,includeSourceWorkbook:appEdition()!=="demo",signal:req.buildSignal,allowedProgramTypes:licensedProgramTypesFromEdition(),valueTags:req.body?.valueTags===undefined?undefined:wantFlag(req.body.valueTags),timeZone:req.body?.timeZone||req.query?.timeZone,requirements:buildRequirements(req,storage),previous:previousFiles.map(f=>({name:path.basename(f.originalname),bytes:fs.readFileSync(f.path)}))});}
     catch(error){storage.fail?.();throw error;}
     storage.cleanup();
     // A hosted trial keeps nothing on the server, so a working folder keeps its own _ActaCert_backup copies there.

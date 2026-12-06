@@ -67,11 +67,42 @@ export function cleanEvent(e = {}) {
 const monthFile = (dir, time = new Date()) => path.join(dir, `usage-${time.toISOString().slice(0, 7)}.jsonl`);
 const readLines = file => { try { return fs.readFileSync(file, "utf8").split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean); } catch { return []; } };
 
-export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version = "", log = console.log, fetchImpl = globalThis.fetch, dir: forcedDir } = {}) {
+export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version = "", log = console.log, fetchImpl = globalThis.fetch, dir: forcedDir, now = () => new Date() } = {}) {
   const enabled = manifest.edition === "customer";
   const dir = forcedDir || process.env.ISAF_USAGE_DIR || (hosted ? path.join(os.tmpdir(), "isaf-usage") : path.join(serviceDir, "usage"));
   const collector = manifest.usage?.endpoint && manifest.usage?.token ? manifest.usage : null;
   const outbox = path.join(dir, "outbox.jsonl");
+  // Usage report lockout (contract term 2.5; owner, 6 December 2026). An installed Customer app stops building when no
+  // usage report has reached MX Aero for usage_lockout_days (45 unless the license says otherwise; 0 = off). A report
+  // is a successful send to the collector, or a usage report file downloaded for MX Aero (offline installs), which is
+  // the last thing the app can see. Sites hosted by MX Aero are never locked: the collector is their record.
+  const lockoutDays = Number.isInteger(manifest.usage_lockout_days) ? manifest.usage_lockout_days : 45;
+  const lockoutOn = enabled && !hosted && lockoutDays > 0;
+  const stateFile = path.join(dir, "report-state.json");
+  const readState = () => { try { const v = JSON.parse(fs.readFileSync(stateFile, "utf8")); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+  const writeState = next => { try { ensureDirEarly(); fs.writeFileSync(stateFile, JSON.stringify(next, null, 2)); } catch (error) { log(`[ActaCert usage] could not save the report state: ${error.message}`); } };
+  const ensureDirEarly = () => fs.mkdirSync(dir, { recursive: true });
+  if (lockoutOn && !readState().first_seen) writeState({ ...readState(), first_seen: now().toISOString() });
+  /** A usage report reached MX Aero (collector) or was downloaded for MX Aero (report file). */
+  function markReported(how) {
+    if (!enabled) return;
+    writeState({ ...readState(), last_report: now().toISOString(), how });
+  }
+  /** Where the app stands against the lockout. */
+  function reportStatus() {
+    const st = readState(), since = st.last_report || st.first_seen || "";
+    if (!lockoutOn || !since) return { on: lockoutOn, days: lockoutDays, last_report: st.last_report || "", how: st.how || "", due: "", daysLeft: null, locked: false };
+    const due = new Date(Date.parse(since) + lockoutDays * 86400000).toISOString();
+    const daysLeft = Math.ceil((Date.parse(due) - now()) / 86400000);
+    return { on: true, days: lockoutDays, last_report: st.last_report || "", how: st.how || "", due, daysLeft: Math.max(0, daysLeft), locked: now() >= Date.parse(due) };
+  }
+  /** The build gate: a message when the app is locked for a missing usage report, otherwise "". */
+  function lockoutMessage() {
+    const r = reportStatus();
+    if (!r.locked) return "";
+    const last = r.last_report ? `The last usage report was on ${r.last_report.slice(0, 10)}` : "No usage report has been sent since this app was installed";
+    return `New documents cannot be generated: no usage report has reached MX Aero for ${r.days} days. ${last}. ${collector ? "Check that this computer can reach the internet, or an" : "An"} Admin of this app downloads the usage report (Administration tab) and sends it to MX Aero; builds resume as soon as the report is downloaded. Documents already generated, your configuration and your data are not affected.`;
+  }
   let flushing = null;
   const ensureDir = () => fs.mkdirSync(dir, { recursive: true });
 
@@ -87,6 +118,7 @@ export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version
         const sentIds = new Set(pending.slice(0, 500).map(e => e.id));
         const rest = readLines(outbox).filter(e => !sentIds.has(e.id));
         fs.writeFileSync(outbox, rest.map(e => JSON.stringify(e)).join("\n") + (rest.length ? "\n" : ""));
+        markReported("collector");
         return { sent: sentIds.size };
       } catch (error) { log(`[ActaCert usage] not sent yet (${error.message}); will retry.`); return { sent: 0, error: error.message }; }
     })().finally(() => { flushing = null; });
@@ -120,7 +152,7 @@ export function createUsageRecorder({ serviceDir, hosted, manifest = {}, version
     try { files = fs.readdirSync(dir).filter(f => /^usage-\d{4}-\d{2}\.jsonl$/.test(f)).sort(); } catch {}
     return files.flatMap(f => readLines(path.join(dir, f)));
   }
-  return { enabled, dir, collector: !!collector, record, report, flush };
+  return { enabled, dir, collector: !!collector, record, report, flush, markReported, reportStatus, lockoutMessage };
 }
 
 /** Admin side: usage per license, de-duplicated by event id. */

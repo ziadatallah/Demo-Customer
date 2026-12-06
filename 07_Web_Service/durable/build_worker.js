@@ -10,7 +10,7 @@ async function zipDirectory(directory) {
   const output = new PassThrough(), chunks = [];
   output.on("data", chunk => chunks.push(chunk));
   const completed = new Promise((resolve, reject) => { output.on("end", () => resolve(Buffer.concat(chunks))); output.on("error", reject); });
-  const archive = archiver("zip", {zlib: {level: 6}});
+  const archive = archiver("zip", {zlib: {level: 6}, forceLocalTime: true});
   archive.on("error", error => output.destroy(error)); archive.pipe(output); archive.directory(directory, false); await archive.finalize();
   return completed;
 }

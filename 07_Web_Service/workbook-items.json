@@ -69,73 +69,251 @@
       "sheet": "4. Systems",
       "startRow": 6,
       "endRow": 30,
-      "fixedColumns": {"ata_chapter": "K", "unit_type": "L", "parent_unit": "M", "tso_numbers": "N", "modification_standard": "O", "unit_weight": "P", "unit_dimensions": "Q", "time_rating": "R", "radio_transmitter": "S", "pressure_loads": "T", "measuring_accuracy": "U"},
+      "fixedColumns": {
+        "ata_chapter": "K",
+        "unit_type": "L",
+        "parent_unit": "M",
+        "tso_numbers": "N",
+        "modification_standard": "O",
+        "unit_weight": "P",
+        "unit_dimensions": "Q",
+        "time_rating": "R",
+        "radio_transmitter": "S",
+        "pressure_loads": "T",
+        "measuring_accuracy": "U"
+      },
       "columns": [
-        ["A", "id"],
-        ["B", "name"],
-        ["C", "short_name"],
-        ["D", "function_summary"],
-        ["E", "fdal"],
-        ["F", "idal_max"],
-        ["G", "software_item_count"],
-        ["H", "hardware_item_count"],
-        ["I", "primary_supplier"],
-        ["J", "pn"],
-        ["K", "ata_chapter"],
-        ["L", "unit_type"],
-        ["M", "parent_unit"],
-        ["N", "tso_numbers"],
-        ["O", "modification_standard"],
-        ["P", "unit_weight"],
-        ["Q", "unit_dimensions"],
-        ["R", "time_rating"],
-        ["S", "radio_transmitter"],
-        ["T", "pressure_loads"],
-        ["U", "measuring_accuracy"]
+        [
+          "A",
+          "id"
+        ],
+        [
+          "B",
+          "name"
+        ],
+        [
+          "C",
+          "short_name"
+        ],
+        [
+          "D",
+          "function_summary"
+        ],
+        [
+          "E",
+          "fdal"
+        ],
+        [
+          "F",
+          "idal_max"
+        ],
+        [
+          "G",
+          "software_item_count"
+        ],
+        [
+          "H",
+          "hardware_item_count"
+        ],
+        [
+          "I",
+          "primary_supplier"
+        ],
+        [
+          "J",
+          "pn"
+        ],
+        [
+          "K",
+          "ata_chapter"
+        ],
+        [
+          "L",
+          "unit_type"
+        ],
+        [
+          "M",
+          "parent_unit"
+        ],
+        [
+          "N",
+          "tso_numbers"
+        ],
+        [
+          "O",
+          "modification_standard"
+        ],
+        [
+          "P",
+          "unit_weight"
+        ],
+        [
+          "Q",
+          "unit_dimensions"
+        ],
+        [
+          "R",
+          "time_rating"
+        ],
+        [
+          "S",
+          "radio_transmitter"
+        ],
+        [
+          "T",
+          "pressure_loads"
+        ],
+        [
+          "U",
+          "measuring_accuracy"
+        ]
       ]
     },
     "software_items": {
       "sheet": "6. Software Items",
       "startRow": 6,
       "endRow": 60,
-      "fixedColumns": {"ata_chapter": "N"},
+      "fixedColumns": {
+        "ata_chapter": "N",
+        "plans_scope": "O"
+      },
       "columns": [
-        ["A", "id"],
-        ["B", "name"],
-        ["C", "parent_system"],
-        ["D", "dal"],
-        ["E", "supplier"],
-        ["F", "language"],
-        ["G", "loc_estimate"],
-        ["H", "formal_methods"],
-        ["I", "notes"],
-        ["J", "additional_documents"],
-        ["K", "software_control_category"],
-        ["M", "pn"],
-        ["L", "worst_case_severity"],
-        ["N", "ata_chapter"]
+        [
+          "A",
+          "id"
+        ],
+        [
+          "B",
+          "name"
+        ],
+        [
+          "C",
+          "parent_system"
+        ],
+        [
+          "D",
+          "dal"
+        ],
+        [
+          "E",
+          "supplier"
+        ],
+        [
+          "F",
+          "language"
+        ],
+        [
+          "G",
+          "loc_estimate"
+        ],
+        [
+          "H",
+          "formal_methods"
+        ],
+        [
+          "I",
+          "notes"
+        ],
+        [
+          "J",
+          "additional_documents"
+        ],
+        [
+          "K",
+          "software_control_category"
+        ],
+        [
+          "M",
+          "pn"
+        ],
+        [
+          "L",
+          "worst_case_severity"
+        ],
+        [
+          "N",
+          "ata_chapter"
+        ],
+        [
+          "O",
+          "plans_scope"
+        ]
       ]
     },
     "hardware_items": {
       "sheet": "7. Hardware Items",
       "startRow": 6,
       "endRow": 60,
-      "fixedColumns": {"ata_chapter": "M"},
+      "fixedColumns": {
+        "ata_chapter": "M",
+        "plans_scope": "N"
+      },
       "columns": [
-        ["A", "id"],
-        ["B", "name"],
-        ["C", "parent_system"],
-        ["D", "dal"],
-        ["E", "supplier"],
-        ["F", "technology"],
-        ["G", "complexity"],
-        ["H", "notes"],
-        ["I", "language"],
-        ["J", "additional_documents"],
-        ["K", "do160_applies", "do160_applies_raw"],
-        ["L", "pn"],
-        ["M", "ata_chapter"]
+        [
+          "A",
+          "id"
+        ],
+        [
+          "B",
+          "name"
+        ],
+        [
+          "C",
+          "parent_system"
+        ],
+        [
+          "D",
+          "dal"
+        ],
+        [
+          "E",
+          "supplier"
+        ],
+        [
+          "F",
+          "technology"
+        ],
+        [
+          "G",
+          "complexity"
+        ],
+        [
+          "H",
+          "notes"
+        ],
+        [
+          "I",
+          "language"
+        ],
+        [
+          "J",
+          "additional_documents"
+        ],
+        [
+          "K",
+          "do160_applies",
+          "do160_applies_raw"
+        ],
+        [
+          "L",
+          "pn"
+        ],
+        [
+          "M",
+          "ata_chapter"
+        ],
+        [
+          "N",
+          "plans_scope"
+        ]
       ]
     }
-  }
+  },
+  "_plansScope": [
+    "plans_scope, added 5 December 2026 (owner): an item may override the program setting for its",
+    "development, verification, configuration management and quality assurance plans and standards. Blank follows",
+    "the program (Software / Hardware Plans And Standards: Shared, the default, or Separate). Shared items get one",
+    "set written for all of them; a Separate item gets its own. Column O on Software Items and N on Hardware Items:",
+    "one past ata_chapter, fixed so it never rides the PN shift."
+  ]
 }

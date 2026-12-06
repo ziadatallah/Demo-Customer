@@ -53,7 +53,25 @@ export const AVAILABLE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o =
 /** File import is licensed by either file entry; DOORS customers get it through "DOORS ReqIF". */
 export const FILE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o => o.kind === "files").map(o => o.id));
 
-const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "hosted_register", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible"];
+const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "hosted_register", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible", "payment_terms_days", "payment_notice_days", "payment_disable_days", "unpaid_invoice_date", "usage_lockout_days"];
+const PAYMENT_DAY_FIELDS = ["payment_terms_days", "payment_notice_days", "payment_disable_days"];
+const DAY_MS = 24 * 60 * 60 * 1000;
+const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10);
+const days = (v, fallback = 30) => { const n = Number.parseInt(v, 10); return Number.isFinite(n) && n > 0 ? n : fallback; };
+/** Days without a usage report after which the customer's app stops building (contract term 2.5): 45 by default, 0 = off. */
+export function usageLockoutDays(customer = {}) { const n = Number.parseInt(customer.usage_lockout_days, 10); return Number.isFinite(n) && n >= 0 ? Math.min(n, 365) : 45; }
+/**
+ * The non-payment timeline of contract term 1.11 for a customer's unpaid invoice: due date (invoice date plus the
+ * payment terms), first reminder (the day after the due date), second notice (the reminder plus the notice period)
+ * and the first day the app may be disabled (the second notice plus the disable period). null without an unpaid invoice.
+ */
+export function paymentTimeline(customer = {}) {
+  const invoice = String(customer.unpaid_invoice_date || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(invoice)) return null;
+  const terms = days(customer.payment_terms_days), notice = days(customer.payment_notice_days), disable = days(customer.payment_disable_days);
+  const due = addDays(invoice, terms), reminder = addDays(due, 1), second = addDays(reminder, notice);
+  return { invoice, terms, notice, disable, due, reminder, second_notice: second, disable_from: addDays(second, disable) };
+}
 const LIST_FIELDS = ["program_types", "phases", "requirements_tools"];
 const clean = (v, max = 2000) => String(v ?? "").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim().slice(0, max);
 
@@ -86,14 +104,14 @@ export function customerDataDir(environment = process.env) {
 }
 export function customerDataFile(environment = process.env) { return path.join(customerDataDir(environment), "ISAF_Customer_Register.json"); }
 export function deliveryRegisterFile(environment = process.env) { return path.join(customerDataDir(environment), "ISAF_Customer_Delivery_Register.xlsx"); }
-export const LICENSE_FIELDS = ["license_id", "license_type", "seats", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "program_types", "phases", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "requirements_tools", "plm_integration"];
+export const LICENSE_FIELDS = ["license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "program_types", "phases", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "requirements_tools", "plm_integration"];
 export function licenseChanged(before, after) { return !before || LICENSE_FIELDS.some(k => JSON.stringify(before[k] ?? "") !== JSON.stringify(after[k] ?? "")); }
 const localStamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; // computer's local time
 export function deliveryRow(customer, {event, entry = {}, commit = ""}) {
   const j = v => Array.isArray(v) ? v.join(", ") : (v ?? "");
   return {
     "Date / time": localStamp(), "Event": event, "Customer": customer.company,
-    "License ID": customer.license_id, "License type": customer.license_type, "Seats": customer.seats, "Term": customer.license_term,
+    "License ID": customer.license_id, "License type": customer.license_type, "Seats": customer.seats, "Maximum systems": customer.max_systems, "Maximum LRUs": customer.max_lrus, "Term": customer.license_term,
     "License start": customer.license_start, "Subscription end": customer.license_end, "Maintenance until": customer.maintenance_until,
     "Usage tracking": customer.usage_tracking, "Program types": j(customer.program_types), "Program phases": j(customer.phases),
     "DO-160 in scope": customer.do160_in_scope, "DO-160 revision": customer.do160_revision, "Tool qualification": customer.tool_qualification,
@@ -192,6 +210,13 @@ export class CustomerRegister {
     const existing = customers.find(c => c.id === id);
     const record = existing ? structuredClone(existing) : { id: "cust_" + crypto.randomUUID().slice(0, 8), createdAt: new Date().toISOString(), deployments: [], patches: [] };
     for (const key of TEXT_FIELDS) if (key in input) record[key] = clean(input[key], key === "notes" || key === "address" ? 4000 : 300);
+    // Licensed unit caps: a whole number, or blank for no cap (owner, 12 November 2026).
+    // Payment terms and the suspension timeline (owner, 6 December 2026; contract term 1.11): whole days, 30 by default.
+    for (const key of PAYMENT_DAY_FIELDS) if (key in input) { const n = Number.parseInt(record[key], 10); record[key] = Number.isFinite(n) && n > 0 && n <= 365 ? String(n) : ""; }
+    // Usage report lockout (contract term 2.5; owner, 6 December 2026): whole days 0-365; blank means 45, 0 turns it off.
+    if ("usage_lockout_days" in input) { const n = Number.parseInt(record.usage_lockout_days, 10); record.usage_lockout_days = Number.isFinite(n) && n >= 0 && n <= 365 ? String(n) : ""; }
+    if ("unpaid_invoice_date" in input && !/^\d{4}-\d{2}-\d{2}$/.test(record.unpaid_invoice_date)) record.unpaid_invoice_date = "";
+    for (const key of ["max_systems", "max_lrus"]) if (key in input) { const n = Number.parseInt(record[key], 10); record[key] = Number.isFinite(n) && n > 0 ? String(n) : ""; }
     for (const key of LIST_FIELDS) if (key in input) record[key] = (Array.isArray(input[key]) ? input[key] : []).map(v => clean(v, 40)).filter(v => CUSTOMER_OPTIONS[key].includes(v));
     // A planned connection can be discussed, not licensed: only what ActaCert can actually do is kept.
     if ("requirements_tools" in input) record.requirements_tools = (record.requirements_tools || []).filter(v => AVAILABLE_IMPORT_IDS.includes(v));
@@ -240,6 +265,31 @@ export class CustomerRegister {
   // Named users (per-user access keys, v5.3.28). Each user has a name, an optional email and the SHA-256 of
   // their own key; the key itself is shown once and never stored. Usage records name the user who unlocked
   // the app. Changes reach a Customer app when it is published (hosted) or created again (installed).
+  /**
+   * Disable or re-enable a customer's app for non-payment (contract term 1.11). Disabling needs an unpaid invoice whose
+   * timeline has reached its disable date; re-enabling is always allowed. The Admin app then publishes the suspended
+   * licenses to the usage collector, where the Customer app reads them.
+   */
+  setAppDisabled(id, { disabled, actor = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+    const customers = this.read();
+    const customer = customers.find(c => c.id === id);
+    if (!customer) throw Object.assign(new Error("Customer not found."), { status: 404 });
+    if (disabled) {
+      if (!customer.license_id) throw Object.assign(new Error("This customer has no license ID yet."), { status: 409 });
+      const t = paymentTimeline(customer);
+      if (!t) throw Object.assign(new Error("Enter the date of the unpaid invoice first. The app can be disabled only when an invoice remains unpaid after both notices."), { status: 409 });
+      if (today < t.disable_from) throw Object.assign(new Error(`The timeline allows disabling the app from ${t.disable_from} (invoice ${t.invoice}, due ${t.due}, reminder ${t.reminder}, second notice ${t.second_notice}).`), { status: 409 });
+      customer.app_disabled = { on: true, since: today, by: clean(actor, 120) };
+    } else {
+      if (customer.app_disabled?.on) customer.app_disabled = { on: false, since: customer.app_disabled.since, enabled_on: today, by: clean(actor, 120) };
+    }
+    this.write(customers);
+    return customer;
+  }
+  /** Licenses suspended for non-payment, as the usage collector holds them. */
+  suspendedLicenses() {
+    return this.read().filter(c => c.app_disabled?.on && c.license_id).map(c => ({ license: licenseKey(c.license_id), since: c.app_disabled.since }));
+  }
   setUser(id, { userId = "", name = "", email = "", sha256 = "", disabled } = {}) {
     const customers = this.read(), record = customers.find(c => c.id === id);
     if (!record) throw Object.assign(new Error("Customer not found."), { status: 404 });

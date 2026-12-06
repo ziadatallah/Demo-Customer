@@ -36,7 +36,7 @@
         "LODA": "FAA letter of TSO design approval (foreign applicant)",
         "PMA": "Parts manufacturer approval (PMA)",
         "MILITARY": "Military airworthiness approval",
-        "OTHER": "Other \u2014 describe in survey notes"
+        "OTHER": "Other — describe in survey notes"
       }
     },
     {
@@ -48,6 +48,38 @@
         "Yes",
         "No"
       ]
+    },
+    {
+      "key": "include_pmp",
+      "label": "Program Management Plan",
+      "help": "Select Yes when a customer statement of work or prime contract calls for a Program Management Plan: the business and contractual execution plan with the integrated master schedule. It is internal and is not submitted to the authority. Default No: the certification plans carry the program's governance and dates.",
+      "required": false,
+      "options": [
+        "Yes",
+        "No"
+      ]
+    },
+    {
+      "key": "include_scp",
+      "label": "Supplier Certification Plan",
+      "help": "Suppliers to a TC or STC applicant only. Yes: the program-level plan is the Supplier Certification Plan, which holds your commitment dates and the customer's gates they lead. No: you deliver software or hardware items directly, and those dates go into the PSAC and PHAC. Blank: Yes for a System or LRU program, No otherwise.",
+      "required": false,
+      "options": [
+        "Yes",
+        "No"
+      ]
+    },
+    {
+      "key": "customer_pscp_number",
+      "label": "Customer / Installer PSCP Number",
+      "help": "Suppliers, and TSO applicants who support a TC or STC installation: the document number of the customer's or installer's Project Specific Certification Plan. The reference tables list it with this number instead of a prompt.",
+      "required": false
+    },
+    {
+      "key": "customer_pscp_revision",
+      "label": "Customer / Installer PSCP Revision",
+      "help": "Revision of the customer's or installer's PSCP named above.",
+      "required": false
     },
     {
       "key": "installation_applicant",
@@ -65,6 +97,12 @@
       "key": "product_description",
       "label": "Product Function And Boundary",
       "help": "Describe what the product does, what is included and which installation responsibilities are outside your scope.",
+      "required": false
+    },
+    {
+      "key": "aircraft_name",
+      "label": "Aircraft Name (if available)",
+      "help": "The aircraft the product will be installed on, when known (for example \"Halcyon-7\"). Optional. Documents then say where the equipment is installed (\"as installed on the Halcyon-7 aircraft\"); left blank, they do not mention an aircraft.",
       "required": false
     },
     {
@@ -166,7 +204,7 @@
     {
       "key": "outside_us_percent",
       "label": "Work Outside The US (%)",
-      "help": "Estimate the percentage of this supplier\u2019s scoped work performed outside the United States, from 0 to 100. State the measurement basis and source; this is not an FAA involvement score."
+      "help": "Estimate the percentage of this supplier’s scoped work performed outside the United States, from 0 to 100. State the measurement basis and source; this is not an FAA involvement score."
     },
     {
       "key": "percentage_basis",

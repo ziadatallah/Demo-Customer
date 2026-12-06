@@ -38,3 +38,14 @@
 .repo-roadmap-table th,.repo-roadmap-table td{overflow:hidden}
 .repo-roadmap-table td.repo-roadmap-doc{white-space:nowrap;text-overflow:ellipsis}
 .repo-roadmap-name{margin-left:.4rem}
+
+/* Program Documents: one line per document, name sort arrows, requirements choice (owner, 6 December 2026). */
+.repo-docs-table td,.repo-docs-table th{white-space:nowrap;vertical-align:middle;padding:.3rem .55rem}
+.repo-docs-table td.repo-name{max-width:26rem;overflow:hidden;text-overflow:ellipsis}
+.repo-docs-table td button{white-space:nowrap}
+.repo-sort{display:inline-flex;gap:1px;margin-left:.3rem;vertical-align:middle}
+.repo-sort button{font-size:.6rem;line-height:1;padding:.1rem .25rem;border:1px solid var(--border);background:#fff;color:#555;cursor:pointer;border-radius:3px}
+.repo-sort button[aria-pressed="true"]{background:#1f3a5f;color:#fff;border-color:#1f3a5f}
+.repo-req-choice{display:inline-flex;align-items:center;gap:.25rem;cursor:pointer}
+.repo-requirements-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;margin:.2rem 0 .5rem;padding:.45rem .6rem;border:1px solid #f0d9a8;background:#fffaf0;border-radius:6px;font-size:.85rem}
+.repo-requirements-bar button{font-size:.75rem;padding:.2rem .5rem}

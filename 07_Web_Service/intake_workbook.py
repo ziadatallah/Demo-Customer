@@ -141,8 +141,8 @@ def blank_workbook(kind):
     for key in ['approval_path','software_scope','hardware_scope','supplier_scope']:unknown('intake.'+key)
     ws=wb['1. Program']
     for row in ws:
-        if row[1].value in ['program.type','program.doc_revision','program.do160_revision']:
-            row[2].value={'program.type':kind,'program.doc_revision':'A','program.do160_revision':'G'}[row[1].value]
+        if row[1].value in ['program.type','program.doc_revision','program.do160_revision','program.arp4754_revision','program.software_plans_scope','program.hardware_plans_scope','program.do178_issue']:
+            row[2].value={'program.type':kind,'program.doc_revision':'A','program.do160_revision':'G','program.arp4754_revision':'A','program.software_plans_scope':'Shared','program.hardware_plans_scope':'Shared','program.do178_issue':'C'}[row[1].value]
     save_intake(wb,{k:('No' if k=='separate_cdp' else '') for k in INTAKE_FIELDS});supplier_headers(wb)
     from engineering_workbook import ensure_engineering
     ensure_engineering(wb)

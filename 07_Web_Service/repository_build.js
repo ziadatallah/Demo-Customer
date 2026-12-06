@@ -89,7 +89,11 @@ export const requirementsFingerprint=review=>review?.requirements?.length
  ?digest(Buffer.from(JSON.stringify(stable({requirements:review.requirements,findings:review.findings||[]}))))
  :'';
 
-export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,outputBase,programId,actor,mode,acknowledge,buildScript,parseScript,settingsPath,phaseMap,includeSourceWorkbook=true,signal,allowedProgramTypes=[],previous=[],valueTags,timeZone,requirements=null,licenseTag=""}){
+// The final reissue at SOI-4 keeps the register's PN and takes the next revision, which the engine wrote into
+// the generated filename (document_numbers.js); the register entry holds the first issue.
+function finalIssue(a,number){const m=a.issue==='final'&&/_Rev ([^/\\]+)\.docx$/.exec(a.relPath||'');return m?{major:m[1],filename:path.basename(a.relPath)}:{major:number.revision,filename:number.filename};}
+
+export async function runRepositoryBuild({unitLimits,store,workbookPath,logoPath,phaseId,outputBase,programId,actor,mode,acknowledge,buildScript,parseScript,settingsPath,phaseMap,includeSourceWorkbook=true,signal,allowedProgramTypes=[],previous=[],valueTags,timeZone,requirements=null,licenseTag=""}){
  if(signal?.aborted)throw new RepositoryError('The build was stopped.',499);
  if(!Object.hasOwn(phaseMap,phaseId))throw new RepositoryError('Unknown program phase.',400);
  actor=String(actor||'').trim();if(!actor)throw new RepositoryError('Enter your name for the repository activity record.',400);
@@ -101,7 +105,7 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
  const started=Date.now(),runId=crypto.randomUUID(),work=path.join(store.root,'work',p.id,runId);fs.mkdirSync(work,{recursive:true});
  try{
   // Each invocation has a fresh generation folder. No prior output is cleared or overwritten.
-  const generated=path.join(work,'generated');const args=[...ENGINE_NODE_OPTIONS,buildScript,'--workbook',workbookPath,'--output',generated];if(logoPath)args.push('--logo',logoPath);if(licenseTag)args.push('--license-tag',licenseTag);if(phaseMap[phaseId])args.push('--milestone',phaseMap[phaseId]);if(fs.existsSync(settingsPath))args.push('--pn-settings',settingsPath);
+  const generated=path.join(work,'generated');const args=[...ENGINE_NODE_OPTIONS,buildScript,'--workbook',workbookPath,'--output',generated];if(logoPath)args.push('--logo',logoPath);if(licenseTag)args.push('--license-tag',licenseTag);if(unitLimits)args.push('--unit-limits',unitLimits);if(phaseMap[phaseId])args.push('--milestone',phaseMap[phaseId]);if(fs.existsSync(settingsPath))args.push('--pn-settings',settingsPath);
   // Persist the numbering registry per program, while keeping each rendering run isolated.
   const numberStore=path.join(store.programPath(p.id),'numbering');fs.mkdirSync(numberStore,{recursive:true});args.push('--number-register-dir',numberStore);
   const timeoutMs=BUILD_TIMEOUT_MS;
@@ -115,7 +119,11 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
   if(result.failCount)throw new RepositoryError(`The engine reported ${result.failCount} failed documents. No repository snapshot was committed.`,422);
   if(!Array.isArray(result.artifacts))throw new RepositoryError('Refresh the v4 engine bundle before repository builds.',500);
   const manifest=JSON.parse(fs.readFileSync(path.join(generated,'build_manifest.json'),'utf8')),numbering=JSON.parse(fs.readFileSync(path.join(generated,'Document_Number_Register.json'),'utf8'));
-  const artifacts=result.artifacts.filter(a=>a.ok).map(a=>{const key=`${a.id}::${a.item||''}`,number=numbering.documents.find(n=>n.document===a.id&&n.item===(a.item||''));if(!number)throw new RepositoryError('Missing document number in generation result.',500);const full=path.resolve(generated,a.relPath);if(!full.startsWith(path.resolve(generated)+path.sep))throw new RepositoryError('Invalid generated document path.',500);const entry=manifest[a.item?`${a.id}::${a.item}`:a.id];return {key,pn:number.pn,title:a.id,item:a.item||'',milestone:a.milestone,major:number.revision,filename:number.filename,relPath:a.relPath,templateHash:entry?.templateHash||'',bytes:fs.readFileSync(full)};});
+  // A full build holds both issues of a document reissued at SOI-4 (SCI, HCI, SAS, HAS: preliminary at SOI-3,
+  // final at SOI-4, same PN). The register keeps one document per PN and a snapshot one version per document,
+  // so the snapshot takes the final issue, the later revision of that PN (owner, 5 December 2026).
+  const finals=new Set(result.artifacts.filter(a=>a.ok&&a.issue==='final').map(a=>`${a.id}::${a.item||''}`));
+  const artifacts=result.artifacts.filter(a=>a.ok&&!(a.issue==='preliminary'&&finals.has(`${a.id}::${a.item||''}`))).map(a=>{const key=`${a.id}::${a.item||''}`,number=numbering.documents.find(n=>n.document===a.id&&n.item===(a.item||''));if(!number)throw new RepositoryError('Missing document number in generation result.',500);const full=path.resolve(generated,a.relPath);if(!full.startsWith(path.resolve(generated)+path.sep))throw new RepositoryError('Invalid generated document path.',500);const manifestId=a.issue==='final'?`${a.id}@${a.milestone}`:a.id,entry=manifest[a.item?`${manifestId}::${a.item}`:manifestId];return {key,pn:number.pn,title:a.id,item:a.item||'',milestone:a.milestone,issue:a.issue||null,...finalIssue(a,number),relPath:a.relPath,templateHash:entry?.templateHash||'',bytes:fs.readFileSync(full)};});
   // Imported requirements become part of the generated bytes here, so the repository version, the
   // export folder and the download all carry them. The fingerprint below makes a change of
   // requirements a reason to issue new versions rather than reuse the previous ones.
@@ -127,12 +135,12 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
   const logoHash=logoPath&&fs.existsSync(logoPath)?digest(fs.readFileSync(logoPath)):'';
   // Edited documents supplied with the build (same program, or a previous program's documents for a new one).
   const reuse=previous?.length?matchPrevious(previous,artifacts.map(a=>({key:a.key,id:a.title,item:a.item,pn:a.pn}))):{matches:new Map(),unmatched:[]};
-  const snapshot=await store.adoptBuild(p.id,{previous:reuse.matches,artifacts,phase:phaseId,actor,inputHash:digest(Buffer.from(JSON.stringify([stable(data),stable(settings),logoHash,...(valueTags===false?['no-value-tags']:[]),...(reqFingerprint?[`requirements:${reqFingerprint}`]:[])]))),workbookBytes:fs.readFileSync(workbookPath),engineHash:digest(fs.readFileSync(buildScript)),mode:mode||'normal',acknowledge:acknowledge===true||acknowledge==='true',expectedRevision:p.revision});
+  const snapshot=await store.adoptBuild(p.id,{previous:reuse.matches,requirements,requirementsHash:reqFingerprint,artifacts,phase:phaseId,actor,inputHash:digest(Buffer.from(JSON.stringify([stable(data),stable(settings),logoHash,...(valueTags===false?['no-value-tags']:[]),...(reqFingerprint?[`requirements:${reqFingerprint}`]:[])]))),workbookBytes:fs.readFileSync(workbookPath),engineHash:digest(fs.readFileSync(buildScript)),mode:mode||'normal',acknowledge:acknowledge===true||acknowledge==='true',expectedRevision:p.revision});
   let outDir;
   try {
   const program=await store.read(p.id);const parent=path.join(path.resolve(outputBase),safeName((program.prefix+'_'+program.name).replace(/[\\/]/g,'_')));fs.mkdirSync(parent,{recursive:true});outDir=path.join(parent,`Build-${snapshot.createdAt.replace(/[:.]/g,'-')}-${snapshot.id.slice(0,8)}`);fs.mkdirSync(outDir);
   // Exports are disposable copies. Repository bytes and snapshot membership are authoritative.
-  for(const e of snapshot.entries){const d=store.doc(program,e.documentId),v=store.version(d,e.versionId);const rel=path.join(safeName(d.milestone||'Other'),safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`));const dest=path.join(outDir,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,await store.bytes(v.hash),{flag:'wx'});}
+  for(const e of snapshot.entries){const d=store.doc(program,e.documentId),v=store.version(d,e.versionId);const rel=path.join(safeName(e.folder||d.milestone||'Other'),safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`));const dest=path.join(outDir,rel);fs.mkdirSync(path.dirname(dest),{recursive:true});fs.writeFileSync(dest,await store.bytes(v.hash),{flag:'wx'});}
   } catch(error) { throw new RepositoryError(`Snapshot ${snapshot.name} was saved, but its folder export failed: ${error.message}. Download the saved snapshot from Program Documents.`,500); }
   // The export (folder, ZIP, working folder) holds documents only (owner, 22 November 2026). The build record,
   // source workbook and reports are kept with the program as a support record that Admins see in Program
@@ -144,7 +152,7 @@ export async function runRepositoryBuild({store,workbookPath,logoPath,phaseId,ou
   if(includeSourceWorkbook)recordFiles.push({name:'Source_Workbook.xlsx',bytes:await store.bytes(snapshot.workbook.hash)});
   recordFiles.push({name:'Generation_Report.txt',bytes:fs.readFileSync(path.join(generated,'build_report.txt'))});
   if(requirementsSummary)recordFiles.push({name:'Requirements_Report.txt',bytes:Buffer.from(importReportText(requirementsSummary.results,requirements))});
-  if(snapshot.refresh?.length||reuse.unmatched.length)recordFiles.push({name:'Refresh_Report.txt',bytes:Buffer.from(refreshReportText(snapshot.refresh.map(r=>({pn:r.pn,name:r.origin?.name||`working version ${r.origin?.label||''}`.trim(),how:r.origin?.how||'',summary:r.summary,flagged:r.flagged,notPlaced:r.notPlaced,label:r.label,candidate:r.candidate,reused:r.reused})),reuse.unmatched))});
+  if(snapshot.refresh?.length||reuse.unmatched.length)recordFiles.push({name:'Refresh_Report.txt',bytes:Buffer.from(refreshReportText(snapshot.refresh.map(r=>({pn:r.pn,name:r.origin?.name||`working version ${r.origin?.label||''}`.trim(),how:r.origin?.how||'',summary:r.summary,flagged:r.flagged,notPlaced:r.notPlaced,label:r.label,candidate:r.candidate,reused:r.reused,requirementsApplied:r.requirementsApplied})),reuse.unmatched))});
   for(const f of previous||[])if(f?.bytes&&!knownHashes.has(digest(f.bytes)))recordFiles.push({name:`Replaced documents/${f.name}`,bytes:f.bytes,role:'replaced'});
   let recordWarning='';
   try{await store.addRecord(p.id,{kind:'build',title:snapshot.name,actor,buildId:snapshot.id,files:recordFiles});}

@@ -1,6 +1,6 @@
-ActaCert v6.0.13 — INSTALLATION
+ActaCert v6.0.18 — INSTALLATION
 ============================
-The full ZIP is the Admin application. Extract it into its own folder and launch START.command (macOS) or START.bat (Windows). Use Make_Customer_Edition.command/.bat only when preparing a separate Customer package. Recipient-specific Demo packages are created from the Admin app.
+The full ZIP is the Admin application. Extract it into its own folder and launch START.command (macOS) or START.bat (Windows). Create customer apps from the Admin app's Customers tab (Create app for a ZIP, Publish app for a hosted app). Recipient-specific Demo packages are created from the Admin app.
 
 Demo first run on macOS: the Demo START.command is unsigned and may trigger Gatekeeper. For a trusted Demo ZIP, Control-click START.command and choose Open; if necessary, use System Settings > Privacy & Security > Open Anyway. Windows uses START.bat.
 
@@ -96,4 +96,4 @@ Customer configuration name fix
 - Stop customer packaging when required bundles fail. Correct Mac customer-builder success/failure reporting.
 Validation: all five demo configurations produce identical data through source and bundled parsers with src removed; focused header state tests pass. Full LRU generation is checked separately in the release verification record.
 
-Customer verification: create a fresh customer edition using Make_Customer_Edition, launch it, select a configuration, and verify the customer name. Switch configurations and reset to verify the name follows the selection. This release does not include a separate customer ZIP.
+Customer verification: create a customer's app with Create app on the Admin Customers tab, launch it, and verify the customer name and the starter configuration. This release does not include a separate customer ZIP.

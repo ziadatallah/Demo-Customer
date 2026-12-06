@@ -9,8 +9,8 @@
  *  - SVCP: the imported verification cases;
  *  - VMAT-Sys (system validation matrix, ARP4754A 5.4.7.2): the validation matrix, status totals and open findings;
  *  - PR-SWRD, PR-SDD, PR-HRD checklists: evidence in the "Finding / Notes" cell of each criterion the data can
- *    speak to, and a reviewer hint for judgment criteria; Sys-SRR: evidence in "Evidence and findings" for the
- *    questions the data can speak to. The Pass / Fail / N/A (Sys-SRR: Yes / No / Open / N/A) answer is never set.
+ *    speak to, and a reviewer hint for judgment criteria; Sys-SRR: evidence in "Finding / Notes" for the criteria
+ *    the data can speak to (G-4, G-5, G-6). The Pass / Fail / N/A answer is never set.
  * Everything ActaCert inserts sits in Word content controls tagged "ISAF.Import:<part>#<hash>". A later import
  * replaces them in place (wherever the user moved them) and leaves everything else alone; a control whose text
  * was edited in Word is still replaced and flagged with a Word comment ("ActaCert import"), because the requirements
@@ -196,14 +196,13 @@ function evidence(code, ref, criterion, review, s) {
     return null;
   }
   if (code === 'Sys-SRR') {
-    const q = (c.match(/^\s*Q(\d+)/) || [])[1];
+    // Rows of the ARP4754A gate (4 December 2026): G-4 requirements captured and allocated, G-5 safety, G-6 validation
+    // and open items. The other rows are left to the reviewer.
     const safety = s.mine.filter(x => x.safety), assumed = s.mine.filter(x => x.assumption), valid = s.mine.filter(x => /^(valid|validated|accepted|approved|complete|completed|closed|yes|y|ok|passed?)$/i.test(x.validationStatus || ''));
     const open = s.findings.filter(f => f.check === 'Ambiguous or open term' && /TB[DCR]/i.test(f.message));
-    if (q === '2') return head + `${plural(n, one)} imported from ${(review.meta?.sources || []).join(', ')}. ${checks(['Source not identified', 'Broken trace link'], 'Each requirement has a source, a parent or is derived.')} ${s.mine.filter(x => x.derived).length} derived.`;
-    if (q === '3') { const k = s.findings.filter(f => f.severity !== 'Info'); return head + `${plural(k.length, 'error or warning')} from the automatic checks (wording, tolerances, verifiability, source, validation). Validation conclusion valid for ${valid.length} of ${n}. Set completeness: reviewer.`; }
-    if (q === '4') return head + `${plural(safety.length, 'safety-related requirement')}${safety.length ? ` (${list(safety.map(x => x.id))})` : ''}; ${plural(assumed.length, 'requirement')} based on an assumption${assumed.length ? ` (${list(assumed.map(x => x.id))})` : ''}. ${checks(['Safety requirement without DAL', 'Invalid DAL'], safety.length ? 'Safety requirements have a valid DAL.' : '')} FHA and classification rationale: reviewer.`.replace(/\s+$/, '');
-    if (q === '5') return head + down().replace('Not developed here', 'Not allocated');
-    if (q === '7') return head + `Open items: ${plural(open.length, 'requirement')} with TBD/TBC/TBR${open.length ? ` (${list([...new Set(open.map(f => f.reqId))])})` : ''}; ${plural(assumed.length, 'assumption')} to resolve; ${plural(n - valid.length, 'requirement')} not yet validated.`;
+    if (/^System requirements, including assumptions/i.test(c)) return head + `${plural(n, one)} imported from ${(review.meta?.sources || []).join(', ')}. ${checks(['Source not identified', 'Broken trace link'], 'Each requirement has a source, a parent or is derived.')} ${s.mine.filter(x => x.derived).length} derived.` + ' ' + down().replace('Not developed here', 'Not allocated');
+    if (/^Failure conditions/i.test(c)) return head + `${plural(safety.length, 'safety-related requirement')}${safety.length ? ` (${list(safety.map(x => x.id))})` : ''}; ${plural(assumed.length, 'requirement')} based on an assumption${assumed.length ? ` (${list(assumed.map(x => x.id))})` : ''}. ${checks(['Safety requirement without DAL', 'Invalid DAL'], safety.length ? 'Safety requirements have a valid DAL.' : '')} FHA and classification rationale: reviewer.`.replace(/\s+$/, '');
+    if (/^Requirements validation has started/i.test(c)) { const validation = (() => { const k = s.findings.filter(f => f.severity !== 'Info'); return head + `${plural(k.length, 'error or warning')} from the automatic checks (wording, tolerances, verifiability, source, validation). Validation conclusion valid for ${valid.length} of ${n}. Set completeness: reviewer.`; })(); return validation + ' ' + head + `Open items: ${plural(open.length, 'requirement')} with TBD/TBC/TBR${open.length ? ` (${list([...new Set(open.map(f => f.reqId))])})` : ''}; ${plural(assumed.length, 'assumption')} to resolve; ${plural(n - valid.length, 'requirement')} not yet validated.`.replace(head, ''); }
     return null;
   }
   if (code === 'PR-HRD') {

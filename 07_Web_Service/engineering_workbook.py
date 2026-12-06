@@ -5,11 +5,44 @@ from openpyxl.styles import Font, PatternFill, Alignment
 from openpyxl.comments import Comment
 from openpyxl.worksheet.datavalidation import DataValidation
 SCHEMA=json.loads((Path(__file__).parent/'engineering-schema.json').read_text())
+MILESTONES=json.loads((Path(__file__).parent/'program-milestones.json').read_text())['rows']
+def program_role(approval_path,program_type):
+ """Mirror of 03_Build_Engine/src/data/program_role.js programRole (owner, 6 December 2026)."""
+ p=str(approval_path or '').strip().upper()
+ if p in ('TSOA','ETSO','LODA'):return 'tso_applicant'
+ if p in ('TC','AMENDED_TC','STC','AMENDED_STC'):return 'tc_applicant'
+ if p in ('SUPPLIER_TC','SUPPLIER_STC'):return 'supplier'
+ if p in ('TSOA_TC','TSOA_STC'):return 'tso_installer'
+ return 'tc_applicant' if str(program_type or '').strip().upper()=='AIRCRAFT' else 'other'
+def standard_milestones(wb):
+ """The standard rows for the workbook's role, dated from the old Program sheet date fields (program-milestones.json)."""
+ from intake_workbook import read_intake
+ ws=wb['1. Program'] if '1. Program' in wb.sheetnames else None
+ keyed={str(ws.cell(r,2).value)[8:]:ws.cell(r,3).value for r in range(1,ws.max_row+1) if str(ws.cell(r,2).value or '').startswith('program.')} if ws else {}
+ legacy=json.loads((Path(__file__).parent/'config-layout.json').read_text())['legacy']
+ def program_value(k):
+  if k in keyed:return keyed[k]
+  return ws[legacy[k]].value if ws is not None and k in legacy and not str(ws['B3'].value or '').startswith('isaf.program_layout.') else None
+ path=read_intake(wb).get('approval_path','');role=program_role(path,program_value('type'))
+ rows=[]
+ for d in MILESTONES:
+  if 'all' not in d['roles'] and role not in d['roles']:continue
+  name=d['milestone'] if isinstance(d['milestone'],str) else d['milestone'].get(str(path).upper()) or d['milestone'].get(role) or d['milestone'].get('other') or next(iter(d['milestone'].values()))
+  field=d.get('legacy') or d.get('legacy_for',{}).get(role)
+  v=program_value(field) if field else None
+  if hasattr(v,'strftime'):v=v.strftime('%Y-%m-%d')
+  rows.append([d['id'],name,v if v not in (None,'') else None,None,d.get('exit_criteria'),d['visibility'],d['source']])
+ return rows
 def ensure_engineering(wb):
  for section,spec in SCHEMA.items():
-  ws=wb[spec['sheet']] if spec['sheet'] in wb.sheetnames else wb.create_sheet(spec['sheet'])
+  created=spec['sheet'] not in wb.sheetnames
+  ws=wb[spec['sheet']] if not created else wb.create_sheet(spec['sheet'])
+  if section=='program_milestones' and created:
+   # A workbook without the sheet gets the standard rows for its role, with the dates it had (owner, 6 December 2026).
+   for i,row in enumerate(standard_milestones(wb)):
+    for j,v in enumerate(row):ws.cell(6+i,1+j,v)
   ws.sheet_view.showGridLines=False;ws.freeze_panes='C6' if section!='dev_environment' else 'C5'
-  ws['A1']={'dev_environment':'Development Environment','environmental_baseline':'Environmental Evidence','environmental_flow_down':'Environmental Requirements'}[section]
+  ws['A1']={'dev_environment':'Development Environment','environmental_baseline':'Environmental Evidence','environmental_flow_down':'Environmental Requirements','program_milestones':'Program Milestones'}[section]
   ws['A1'].font=Font(name='Arial',size=16,bold=True,color='1F3A5F')
   ws['A2']='Program-controlled inputs. Blank means unknown; use the app to track TBD decisions. Qualification evidence and installation requirements are separate.'
   ws['A2'].font=Font(name='Arial',size=10,color='666666');ws['A2'].alignment=Alignment(wrap_text=True);ws.row_dimensions[2].height=34
@@ -24,6 +57,10 @@ def ensure_engineering(wb):
    for f in spec['fields']:
     col=f['column'];ws[col+'4']=f['label'];ws[col+'4'].comment=Comment(f['help'],'ActaCert');ws[col+'5']=section+'.'+f['key'];ws.column_dimensions[col].width=32 if col not in ['A','B'] else 23
    ws.row_dimensions[5].hidden=True;ws.row_dimensions[4].height=36
+   if section=='program_milestones':
+    for col,opts in (('F','Regulatory,Internal'),('G','Ours,Customer')):
+     if not any(str(d.sqref)==f'{col}6:{col}500' for d in ws.data_validations.dataValidation):
+      dv=DataValidation(type='list',formula1=f'"{opts}"',allow_blank=True);ws.add_data_validation(dv);dv.add(f'{col}6:{col}500')
    if section=='environmental_baseline' and not any(str(d.sqref)=='D6:D500' for d in ws.data_validations.dataValidation):
     dv=DataValidation(type='list',formula1='"Yes,No,TBD"',allow_blank=True);ws.add_data_validation(dv);dv.add('D6:D500')
   end=max(ws.max_row,21 if section=='dev_environment' else 12)

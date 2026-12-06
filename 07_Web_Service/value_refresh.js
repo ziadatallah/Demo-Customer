@@ -492,6 +492,7 @@ export function refreshReportText(entries, unmatched = []) {
     lines.push(`${e.pn}  ${e.label ? 'Rev ' + e.label + '  ' : ''}(from ${e.name}${e.how ? ', matched by ' + e.how : ''})`);
     if (e.reused) lines.push('  Already refreshed from this document with this configuration; the earlier refreshed version is used.');
     if (e.candidate) lines.push('  Saved for review (Pending review): accept or reject it in Program Documents.');
+    if (e.requirementsApplied) lines.push('  Imported requirements written in, as selected in Program Documents.');
     if (s.replaced) { lines.push('  Not edited since it was generated: replaced with the newly generated document.', ''); continue; }
     lines.push(`  ${s.updated || 0} values updated, ${s.kept || 0} of your changes kept, ${s.flagged || 0} flagged.${s.headersFooters ? ' Header and footer taken from the current template.' : ''}`);
     for (const c of e.flagged || []) lines.push(`  FLAGGED ${c.key}: your text "${short(c.text)}"; configuration now "${short(c.generated)}"`);

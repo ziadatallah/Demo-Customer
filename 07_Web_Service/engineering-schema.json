@@ -239,5 +239,60 @@
         "help": "Additional qualification assumptions or references."
       }
     ]
+  },
+  "program_milestones": {
+    "sheet": "18. Program Milestones",
+    "fields": [
+      {
+        "key": "id",
+        "column": "A",
+        "label": "Milestone ID",
+        "help": "Short identifier. The standard rows (soi1-soi4, pdr, cdr, trr, certificate and the others) are recognized by their ID; a row you add can use any ID."
+      },
+      {
+        "key": "milestone",
+        "column": "B",
+        "label": "Milestone",
+        "help": "The milestone as the documents name it."
+      },
+      {
+        "key": "target_date",
+        "column": "C",
+        "label": "Target Date",
+        "help": "YYYY-MM-DD, or Not applicable: reason. The only place a program date is kept: the PSCP or Supplier Certification Plan, the PSAC and PHAC (SOI dates) and the PMP read it from here."
+      },
+      {
+        "key": "owner",
+        "column": "D",
+        "label": "Owner",
+        "help": "Person or organization responsible for the milestone."
+      },
+      {
+        "key": "exit_criteria",
+        "column": "E",
+        "label": "Exit Criteria",
+        "help": "What must be true for the milestone to close."
+      },
+      {
+        "key": "visibility",
+        "column": "F",
+        "label": "Visibility",
+        "help": "Regulatory: shown in the documents submitted to the authority or the customer. Internal: shown only in the Program Management Plan, so commercial dates never reach an authority submittal.",
+        "options": [
+          "Regulatory",
+          "Internal"
+        ]
+      },
+      {
+        "key": "source",
+        "column": "G",
+        "label": "Source",
+        "help": "Ours: a commitment of this program. Customer: a gate set by the customer's or installer's PSCP, shown as an external dependency.",
+        "options": [
+          "Ours",
+          "Customer"
+        ]
+      }
+    ]
   }
 }

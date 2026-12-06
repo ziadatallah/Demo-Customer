@@ -6,6 +6,8 @@ import {RepositoryError,safeName} from './repository_store.js';
 import {assessPackage,savePackageRow,addPackageRequirement,confirmPackageScope,createPackageSnapshot,packageReport} from './certification_package.js';
 import {updateDocxRevision} from './docx_revision.js';
 import {requestActor} from './auth/permissions.js';
+import {readLink} from './requirements_link.js';
+import {requirementsFingerprint} from './repository_build.js';
 
 export function repositoryRoutes(store,requireAuth,configurationIO={}){
  const router=express.Router();router.use(requireAuth);
@@ -18,7 +20,10 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  const body=req=>req.auth?.mode==='oidc'?{...req.body,actor:requestActor(req)}:req.body;
  router.get('/programs',authorize('repository.read'),run(async(req,res)=>res.json(await store.list())));
  router.post('/programs',authorize('program.create'),run(async(req,res)=>res.status(201).json(await store.create(req.body,requestActor(req,req.body.actor)))));
- router.get('/programs/:programId',authorize('repository.read'),run(async(req,res)=>res.json(store.public(await store.read(program(req))))));
+ // requirementsHash: the requirements the next build writes in, so Program Documents can show which edited documents
+ // hold older ones (owner, 6 December 2026).
+ router.get('/programs/:programId',authorize('repository.read'),run(async(req,res)=>{const id=program(req);let requirementsHash='';try{requirementsHash=requirementsFingerprint(readLink(store,id)?.review);}catch{}res.json({...store.public(await store.read(id)),requirementsHash});}));
+ router.post('/programs/:programId/requirements-choice',authorize('document.edit'),run(async(req,res)=>{const b=body(req);res.json(await store.requirementsChoice(program(req),{documentIds:b.documentIds,apply:b.apply===true,actor:requestActor(req,b.actor)}));}));
 
  router.post('/programs/:programId/configuration',authorize('configuration.write'),upload,run(async(req,res)=>{
   const source=req.file?{bytes:req.file.buffer,filename:req.file.originalname}:await configurationIO.demo(req.body.demoPath);
@@ -51,7 +56,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
   const p=await store.read(program(req)),snap=p.packageSnapshots?.find(s=>s.id===req.params.snapshotId);if(!snap)throw new RepositoryError('Review package not found.',404);
   const files=await Promise.all(snap.entries.map(async e=>({name:e.path,bytes:await store.bytes(e.hash)})));
   const workbook=includeSourceWorkbook?await store.bytes(snap.workbook.hash):null;
-  const archive=archiver('zip',{zlib:{level:6}});archive.on('error',e=>res.destroy(e));res.attachment(safeName(snap.name)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
+  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(snap.name)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   for(const f of files)archive.append(f.bytes,{name:f.name});if(workbook)archive.append(workbook,{name:'Source_Workbook.xlsx'});archive.append(packageReport(snap.report),{name:'Certification_Preparation_Review.html'});archive.append(JSON.stringify(snap,null,2),{name:'Review_Package_Record.json'});archive.finalize();
  }));
 
@@ -105,14 +110,14 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  }));
  router.get('/programs/:programId/records/:recordId/download',authorize('support.records'),run(async(req,res)=>{
   const r=await store.record(program(req),req.params.recordId);
-  const archive=archiver('zip',{zlib:{level:6}});archive.on('error',e=>res.destroy(e));res.attachment(recordFolder(r)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
+  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(recordFolder(r)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   for(const f of r.files)archive.append(await store.bytes(f.hash),{name:f.name});archive.finalize();
  }));
  // Support bundle: every record of the program, its register activity log and a summary of its documents and
  // versions, in one ZIP to send to MX Aero when asking for support.
  router.get('/programs/:programId/support-bundle',authorize('support.records'),run(async(req,res)=>{
   const p=await store.read(program(req)),records=await store.records(program(req));
-  const archive=archiver('zip',{zlib:{level:6}});archive.on('error',e=>res.destroy(e));res.attachment(safeName(`ActaCert_Support_Bundle_${p.prefix||p.name}_${new Date().toISOString().slice(0,10)}`)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
+  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(`ActaCert_Support_Bundle_${p.prefix||p.name}_${new Date().toISOString().slice(0,10)}`)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   archive.append(JSON.stringify({program:{name:p.name,company:p.company,prefix:p.prefix,underDocumentControl:p.underDocumentControl},createdAt:new Date().toISOString(),documents:p.documents.map(d=>({pn:d.pn,title:d.title,workflow:d.workflow,head:d.head,released:d.released,versions:d.versions.map(v=>({id:v.id,label:v.label,status:v.status,createdAt:v.createdAt,actor:v.actor,comment:v.comment,source:v.source?.kind}))})),builds:p.builds.map(b=>({id:b.id,name:b.name,phase:b.phase,createdAt:b.createdAt,actor:b.actor,warnings:b.warnings})),baselines:p.baselines.map(b=>({id:b.id,name:b.name,createdAt:b.createdAt,actor:b.actor}))},null,2),{name:'Program_Register_Summary.json'});
   archive.append(JSON.stringify(p.events,null,2),{name:'Register_Activity_Log.json'});
   for(const r of records)for(const f of r.files)archive.append(await store.bytes(f.hash),{name:`Records/${recordFolder(r)}/${f.name}`});
@@ -124,7 +129,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
   if(!['builds','baselines'].includes(req.params.kind))throw new RepositoryError('Record not found.',404);
   const p=await store.read(program(req)),record=p[req.params.kind].find(x=>x.id===req.params.recordId);if(!record)throw new RepositoryError('Record not found.',404);
   const files=await Promise.all(record.entries.map(async e=>{const d=store.doc(p,e.documentId),v=store.version(d,e.versionId);return {name:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`),bytes:await store.bytes(v.hash)};}));
-  const archive=archiver('zip',{zlib:{level:6}});archive.on('error',e=>res.destroy(e));res.attachment(safeName(record.name)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
+  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(record.name)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   // Documents only (owner, 22 November 2026): the build record and source workbook are in the support records.
   for(const f of files)archive.append(f.bytes,{name:f.name});archive.finalize();
  }));

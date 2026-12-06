@@ -129,9 +129,28 @@
   return `<fieldset class="customer-checks"><legend>Requirements import (what the customer's Import tab offers)</legend>${list.map(o=>`<label class="customer-check${o.available?'':' customer-check-off'}" title="${esc(o.note||'')}"><input type="checkbox" data-list="requirements_tools" value="${esc(o.id)}" ${(values||[]).includes(o.id)?'checked':''} ${o.available?'':'disabled'}>${esc(o.label)}${o.available?'':' <span class="customer-soon">not yet available</span>'}</label>`).join('')}</fieldset>`;
  };
  const checks=(key,label,opts,values)=>`<fieldset class="customer-checks"><legend>${label}</legend>${opts.map(o=>`<label class="customer-check"><input type="checkbox" data-list="${key}" value="${esc(o)}" ${(values||[]).includes(o)?'checked':''}>${esc(o)}</label>`).join('')}</fieldset>`;
+ // The non-payment timeline, as customers.js paymentTimeline computes it on the server.
+ const addDays=(day,n)=>new Date(Date.parse(day+'T00:00:00Z')+n*86400000).toISOString().slice(0,10);
+ const dayCount=v=>{const n=parseInt(v,10);return n>0?n:30;};
+ function paymentTimeline(c){if(!/^\d{4}-\d{2}-\d{2}$/.test(c.unpaid_invoice_date||''))return null;const due=addDays(c.unpaid_invoice_date,dayCount(c.payment_terms_days)),reminder=addDays(due,1),second=addDays(reminder,dayCount(c.payment_notice_days));return {due,reminder,second,disable:addDays(second,dayCount(c.payment_disable_days))};}
+ function renderPayment(){
+  const c=draft||selected,t=paymentTimeline(c),today=new Date().toISOString().slice(0,10),line=$('customerPaymentTimeline');if(!line)return;
+  line.innerHTML=t?`Invoice of ${esc(c.unpaid_invoice_date)}: due <b>${t.due}</b> · first reminder <b>${t.reminder}</b> · second notice <b>${t.second}</b> · app may be disabled from <b>${t.disable}</b>${today>=t.disable?' (reached)':''}.`:'No unpaid invoice entered.';
+  const state=$('customerAppState'),btn=$('customerAppDisable');if(!state||!btn)return;
+  const on=!!selected.app_disabled?.on;
+  state.innerHTML=on?`<b class="customer-app-off">App disabled</b> since ${esc(selected.app_disabled.since||'')}.`:`App enabled.${selected.app_disabled?.enabled_on?` Re-enabled on ${esc(selected.app_disabled.enabled_on)}.`:''}`;
+  btn.textContent=on?'Re-enable app':'Disable app';
+  const saved=paymentTimeline(selected),allowed=on||(saved&&today>=saved.disable&&!!selected.license_id);
+  btn.disabled=!allowed;btn.title=on?'Re-enable the app: it learns this at its next check, within six hours.':!saved?'Enter and save the date of the unpaid invoice first.':today<saved.disable?`Allowed from ${saved.disable}, after both notices.`:'Disable the app: it stops generating new documents at its next check, within six hours.';
+ }
+ async function setAppDisabled(disabled){
+  if(disabled&&!confirm(`Disable the ActaCert app of ${selected.company}? It stops generating new documents at its next check (within six hours). Documents already generated and the customer's data are not affected.`))return;
+  try{await saveDraftQuietly();const r=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/app-disabled',{method:'POST',body:JSON.stringify({disabled})});await load(selected);status((disabled?'App disabled.':'App re-enabled.')+(r.published?' Sent to the customer\'s app; it takes effect at its next check, within six hours.':' '+(r.warning||'')),!r.published);}
+  catch(e){status(e.message,true);}
+ }
  function renderForm(){
   const host=$('customerForm');
-  if(!selected){host.innerHTML='<p class="repo-muted">Select a customer or choose New customer.</p>';$('customerCreateApp').disabled=true;$('customerPublishApp').disabled=true;$('customerOpenApp').disabled=true;$('customerExport').disabled=true;$('customerDelete').disabled=true;return;}
+  if(!selected){host.innerHTML='<p class="repo-muted">Select a customer or choose New customer.</p>';$('customerCreateApp').disabled=true;$('customerPublishApp').disabled=true;$('customerOpenApp').disabled=true;$('customerExport').disabled=true;$('customerDelete').disabled=true;$('customerDuplicate').disabled=true;return;}
   draft=structuredClone(selected);const o=state.options,c=draft;
   const versions=[...new Set([state.currentVersion,...state.releases.map(r=>r.version)].filter(Boolean))];
   host.innerHTML=`
@@ -142,9 +161,19 @@
    <section class="customer-section"><h3>License</h3><div class="customer-grid">
     ${txt('license_id','License ID',c.license_id,'text','placeholder="Assigned when saved"')}
     ${sel('license_type','License type',o.license_type,c.license_type)}${txt('seats','Seats',c.seats,'number','min="1" title="Per user: the seats bought. Company-wide: the agreed maximum number of active logins."')}
+    ${txt('max_systems','Maximum systems',c.max_systems,'number','min="1" max="25" placeholder="No limit" title="Systems the customer may list on the System/LRU sheet, subsystems included. Blank: no limit. Not applied in an LRU program."')}${txt('max_lrus','Maximum LRUs',c.max_lrus,'number','min="1" max="25" placeholder="No limit" title="LRUs the customer may list on the System/LRU sheet. A row with no Type counts as an LRU. Blank: no limit. Software and hardware items are not counted."')}
     ${sel('license_term','Term',o.license_term,c.license_term)}${txt('license_start','Start date',c.license_start,'date')}
     ${txt('license_end','Subscription end',c.license_end,'date')}${txt('maintenance_until','Maintenance until',c.maintenance_until,'date')}
-    ${sel('usage_tracking','Usage tracking',o.usage_tracking,c.usage_tracking)}</div></section>
+    ${sel('usage_tracking','Usage tracking',o.usage_tracking,c.usage_tracking)}${txt('usage_lockout_days','Usage report lockout (days)',c.usage_lockout_days,'number','min="0" max="365" placeholder="45" title="An installed app stops building when no usage report has reached MX Aero for this many days: sent automatically, or a usage report file downloaded for MX Aero. Blank: 45. 0: no lockout. Sites hosted by MX Aero are never locked. Takes effect in the next app made or published for this customer."')}</div></section>
+   <section class="customer-section" id="customerPaymentSection"><h3>Payment and app suspension</h3>
+    <p class="repo-muted">An invoice unpaid at its due date gets a written reminder, then a second notice; if it is still unpaid the app may be disabled. Enter this customer's payment terms and periods, and the date of an unpaid invoice (leave it blank when everything is paid). A disabled app stops generating new documents; documents already generated and the customer's data are not affected.</p>
+    <div class="customer-grid">
+    ${txt('payment_terms_days','Payment terms (net days)',c.payment_terms_days,'number','min="1" max="365" placeholder="30"')}${txt('payment_notice_days','Reminder to second notice (days)',c.payment_notice_days,'number','min="1" max="365" placeholder="30"')}
+    ${txt('payment_disable_days','Second notice to disabling (days)',c.payment_disable_days,'number','min="1" max="365" placeholder="30"')}${txt('unpaid_invoice_date','Date of the unpaid invoice',c.unpaid_invoice_date,'date')}
+    </div>
+    <p id="customerPaymentTimeline" class="customer-payment-timeline"></p>
+    ${selected.id==='new'?'<p class="repo-muted">Save the customer first.</p>':`<div class="customer-access-row"><span id="customerAppState" class="customer-app-state"></span><button type="button" class="secondary" id="customerAppDisable"></button></div>`}
+   </section>
    <section class="customer-section"><h3>Licensed scope</h3>
     ${checks('program_types','Program type',o.program_types,c.program_types)}
     ${checks('phases','Program phases (templates delivered; all target dates stay editable)',o.phases,c.phases)}
@@ -183,7 +212,8 @@
     <button type="button" class="secondary" id="customerAddPatch">+ Add patch</button></section>
    <section class="customer-section"><h3>Notes</h3><textarea data-key="notes" rows="3">${esc(c.notes)}</textarea></section>`;
   renderPatches();
-  host.querySelectorAll('[data-key]').forEach(el=>el.addEventListener('input',()=>{draft[el.dataset.key]=el.value;}));
+  host.querySelectorAll('[data-key]').forEach(el=>el.addEventListener('input',()=>{draft[el.dataset.key]=el.value;if(el.closest('#customerPaymentSection'))renderPayment();}));
+  renderPayment();if($('customerAppDisable'))$('customerAppDisable').onclick=()=>setAppDisabled(!selected.app_disabled?.on);
   $('customerWatermark').addEventListener('change',e=>{draft.watermark_documents=e.target.checked?'Yes':'No';});
   $('customerWatermarkText').addEventListener('input',e=>{draft.watermark_text=e.target.value;});
   // Every Aircraft program includes DO-160: lock "DO-160 in scope" to Yes while Aircraft is licensed.
@@ -209,7 +239,7 @@
   $('customerAccessKeySet').onclick=()=>setKey(false);$('customerAccessKeyGenerate').onclick=()=>setKey(true);
   if(selected.id!=='new'){wireUsers();loadUsage();}
   syncOpenButton();host.querySelector('[data-key="hosted_url"]')?.addEventListener('input',syncOpenButton);
-  $('customerCreateApp').disabled=selected.id==='new';$('customerPublishApp').disabled=selected.id==='new';$('customerExport').disabled=selected.id==='new';$('customerDelete').disabled=selected.id==='new';
+  $('customerCreateApp').disabled=selected.id==='new';$('customerPublishApp').disabled=selected.id==='new';$('customerExport').disabled=selected.id==='new';$('customerDelete').disabled=selected.id==='new';$('customerDuplicate').disabled=selected.id==='new';
  }
  // Users: add (key generated and shown once), new key, disable/enable, remove.
  function showUserKey(name,key){const box=$('customerUserKeyResult');box.classList.remove('hidden');box.innerHTML=`<p><b>Access key for ${esc(name)}:</b> <code>${esc(key)}</code> <button type="button" class="secondary" id="customerCopyUserKey">Copy</button></p><p class="repo-muted">Send it to ${esc(name)} privately. It is not shown again; use New key if it is lost. Publish or create the Customer app again for it to work.</p>`;$('customerCopyUserKey').onclick=()=>navigator.clipboard?.writeText(key).then(()=>status('Key copied.'));}
@@ -459,6 +489,16 @@
  window.customersUI={refresh:()=>loaded?renderList():load()};
  document.addEventListener('DOMContentLoaded',()=>{});
  $('customerNew').onclick=()=>{selected=blank();renderList();renderForm();status('');};
+ // Duplicate (owner, 4 December 2026): a new, unsaved customer that starts from the one on screen.
+ // Only what describes the license and how it is delivered is copied; whatever identifies or was issued
+ // to the original customer (license ID, keys, users, seat codes, hosted app, history) is not.
+ $('customerDuplicate').onclick=()=>{if(!selected||selected.id==='new')return;
+  const src=draft||selected,copy={...blank(),...structuredClone(src)};
+  for(const k of ['license_id','access_key_sha256','access_key_set','users','seat_codes','deployments','patches','version_deployed','deployed_date','hosted_url','publish_repository','notes','sort_order','createdAt','updatedAt','app_disabled','unpaid_invoice_date'])delete copy[k];
+  Object.assign(copy,{id:'new',company:(src.company||'')+' (copy)',demo_visible:'No',patches:[],deployments:[],version_deployed:''});
+  selected=copy;renderList();renderForm();
+  const name=$('customerForm').querySelector('[data-key="company"]');if(name){name.focus();name.select();}
+  status('Duplicated from '+(src.company||'the customer')+'. Change the company name and anything else that differs, then choose Save customer.');};
  $('customerExport').onclick=async()=>{if(!selected||selected.id==='new')return;try{await saveDraftQuietly();const r=await fetch('/api/admin/customers/'+encodeURIComponent(selected.id)+'/record.xlsx',{headers:authHeaders()});if(!r.ok){const d=await r.json().catch(()=>({}));throw Error(d.error||'Could not export the record.');}const name=(/filename="?([^";]+)"?/.exec(r.headers.get('Content-Disposition')||'')||[])[1]||'ActaCert_Customer_Record.xlsx';const url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);status('Exported '+name+'.');}catch(e){status(e.message,true);}};
  $('customerSave').onclick=save;$('customerDelete').onclick=remove;$('customerCreateApp').onclick=createApp;$('customerPublishApp').onclick=publishApp;$('customerPublishAll').onclick=publishAll;$('customerOpenApp').onclick=()=>{const url=hostedUrl();if(/^https?:\/\//i.test(url))window.open(url,'_blank','noopener');};
 })();

@@ -4,7 +4,7 @@ Current release: ActaCert v4.0.12. See the main-folder README and Word guides fo
 
 Current release: ActaCert v4.0.5. See the main-folder README and the in-app User Guide (Help, top right) for current field controls and ECCN help. Historical notes below retain their original versions.
 
-Current release: ActaCert v4.0.4. Use START.command / START.bat for the shared web app and Make_Customer_Edition for customer delivery. Main-folder Word guides describe intake and certification preparation. Historical version references below describe earlier packaging work.
+Current release: ActaCert v4.0.4. Use START.command / START.bat for the shared web app and the Admin Customers tab for customer delivery. Main-folder Word guides describe intake and certification preparation. Historical version references below describe earlier packaging work.
 
 ActaCert v4.0.3 — COMPLETE DEVELOPMENT RELEASE — 2026-09-09
 Includes the admin banner fix: the blue banner retains Admin and appends the selected customer name. The green customer edition keeps its customer title. The UI now reads the running server version, with its fallback updated to v4.0.3. Server, engine, edition manifest, launchers and packaging version references are synchronized.

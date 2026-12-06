@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import {ensureDemoWatermarkSync,updateDocxRevisionSync,updateDocxRevisionOffThread} from './docx_revision.js';
 import {FileObjectStore} from './persistence/object_store.js';
 import {inspectDocx,refreshDocx,syncStoredValues} from './value_refresh.js';
+import {applyImport as applyRequirements} from './requirements_docs.js';
 
 const DEMO_EDITION=(()=>{try{return JSON.parse(fs.readFileSync(new URL('../EDITION.json',import.meta.url),'utf8')).edition==='demo';}catch{return false;}})();
 
@@ -88,7 +89,7 @@ export class RepositoryStore {
  control(programId,{enabled,actor,confirm,reason}){return this.transaction(programId,p=>{if(typeof enabled!=='boolean'||confirm!==true)fail('Confirm the document-control change.',400);if(enabled&&!p.documents.length)fail('Import or generate the initial document inventory first.');if(p.documents.some(d=>d.checkout))fail('Resolve checkouts before changing document control.');p.underDocumentControl=enabled;p.everControlled=p.everControlled||enabled;const inventory=p.documents.filter(d=>d.head).map(d=>({documentId:d.id,versionId:d.head}));this.audit(p,'document-control-'+(enabled?'enabled':'disabled'),actor,{reason:required(reason,'Reason'),inventory});return this.public(p);});}
  baseline(programId,{name,milestone,entries,actor,comment}){return this.transaction(programId,async p=>{if(!p.underDocumentControl)fail('Enable document control before establishing a baseline.');name=required(name,'Baseline name');if(p.baselines.some(b=>b.name===name))fail('This baseline name already exists.');if(!Array.isArray(entries)||!entries.length)fail('Select at least one released document version.',400);const seen=new Set();for(const e of entries){if(seen.has(e.documentId))fail('Select only one version per document.',400);seen.add(e.documentId);const d=this.doc(p,e.documentId),v=this.version(d,e.versionId);if(v.status!=='Released')fail(`${d.pn} must use a released version.`);if(d.checkout)fail(`${d.pn} has an active checkout.`);await this.bytes(v.hash);}
   const b={id:id(),name,milestone:text(milestone),entries:copy(entries),createdAt:now(),actor:actorName(actor),comment:required(comment,'Baseline note')};p.baselines.push(b);this.audit(p,'baseline-created',actor,{baseline:b.id});return copy(b);});}
- adoptBuild(programId,{artifacts,phase,actor,inputHash,workbookBytes,engineHash,mode='normal',acknowledge=false,expectedRevision,previous=null}){return this.transaction(programId,async p=>{
+ adoptBuild(programId,{artifacts,phase,actor,inputHash,workbookBytes,engineHash,mode='normal',acknowledge=false,expectedRevision,previous=null,requirements=null,requirementsHash=''}){return this.transaction(programId,async p=>{
   if(p.underDocumentControl&&p.revision!==expectedRevision)fail('The program changed while the build was running. Retry to review the latest versions.');
   if(!['normal','template-candidates'].includes(mode))fail('Invalid generation mode.',400);
   const build={id:id(),name:`${phase.toUpperCase()} Build ${String(p.builds.length+1).padStart(3,'0')}`,phase,createdAt:now(),actor:actorName(actor),inputHash,workbook:await this.blob(workbookBytes),engineHash,mode,underDocumentControl:p.underDocumentControl,entries:[],warnings:[],refresh:[]};
@@ -100,7 +101,10 @@ export class RepositoryStore {
    if(!d){const imported=p.documents.find(d=>d.pn.toLowerCase()===a.pn.toLowerCase());if(imported)fail(`${a.pn} already exists as an imported document. Link it to this generated document in the register before building.`);d=this.newDoc(p,{pn:a.pn,title:a.title,category:'Certification support',item:a.item,milestone:a.milestone,generationKey:a.key,delivery:'To be assigned'});}
    if(d.pn!==a.pn)fail('Generated PN differs from the registered PN for '+d.pn+'. Reconcile numbering before building.');
    const base=d.head?this.version(d,d.head):null;
-   const fingerprint=digest(Buffer.from(JSON.stringify([inputHash,engineHash,a.templateHash,a.pn])));
+   // Imported requirements go into an edited (refreshed) document only when the user chose it in Program Documents
+   // (owner, 6 December 2026). The choice is part of the fingerprint, so it is never satisfied by an earlier refresh.
+   const applyReq=!!(requirements&&requirementsHash&&d.applyRequirements);
+   const fingerprint=digest(Buffer.from(JSON.stringify([inputHash,engineHash,a.templateHash,a.pn,...(applyReq?['requirements-applied']:[])])));
    let v,reused=false;
    // Refresh customer content with the new configuration values (documents with ActaCert value tags): an edited
    // document supplied with this build, or the program's own edited working version when its inputs changed.
@@ -109,13 +113,16 @@ export class RepositoryStore {
     if(d.checkout&&p.underDocumentControl)fail(`${d.pn} is checked out. Complete the check-in before refreshing the controlled document.`);
     const asCandidate=!!base&&(p.underDocumentControl||p.everControlled||!!d.checkout);
     const prior=d.versions.findLast(x=>x.source.kind==='refreshed'&&x.fingerprint===fingerprint&&x.source.baseHash===refreshed.baseHash&&(!asCandidate||(x.status==='Candidate'&&!d.candidateDecisions[x.id])));
+    let requirementsApplied=false;
     if(prior){v=prior;reused=true;}else{
+     if(applyReq){const out=applyRequirements(refreshed.bytes,requirements);if(out.changed){refreshed.bytes=out.bytes;requirementsApplied=true;}}
      const r=refreshed.report,summary={updated:r.updated,kept:r.kept.length+r.filled.length,flagged:r.conflicts.length,notPlaced:r.notInDocument.length,replaced:!!r.replaced,headersFooters:r.headersFooters||0};
      v=await this.addVersion(d,refreshed.bytes,{actor,filename:a.filename,comment:summary.replaced?'Replaced with the newly generated document: the previous copy had not been edited':`Refreshed with the current configuration: ${summary.updated} values updated, ${summary.kept} customer changes kept, ${summary.flagged} flagged for review; header and footer from the current template`,source:{kind:'refreshed',buildId:build.id,baseHash:refreshed.baseHash,origin:refreshed.origin,summary,flagged:r.conflicts.slice(0,50).map(c=>({key:c.key,text:c.text,generated:c.generated})),notPlaced:r.notInDocument.slice(0,20).map(x=>x.key)},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:asCandidate?'Candidate':'Draft',fingerprint});
      if(!asCandidate){d.head=v.id;d.workflow='In preparation';}
      if(asCandidate)build.warnings.push(`${d.pn}: refreshed version saved for review (${v.label}); accept or reject it in Program Documents.`);
     }
-    build.refresh.push({pn:d.pn,documentId:d.id,versionId:v.id,label:v.label,candidate:v.status==='Candidate',reused,origin:v.source.origin,summary:v.source.summary,flagged:v.source.flagged,notPlaced:v.source.notPlaced});
+    if(!reused){v.source.requirements=requirementsApplied?requirementsHash:(base?.source?.requirements||'');if(requirementsApplied){v.source.requirementsApplied=true;delete d.applyRequirements;this.audit(p,'requirements-applied',actor,{document:d.id,version:v.id});}}
+    build.refresh.push({pn:d.pn,documentId:d.id,versionId:v.id,label:v.label,candidate:v.status==='Candidate',reused,origin:v.source.origin,summary:v.source.summary,flagged:v.source.flagged,notPlaced:v.source.notPlaced,requirementsApplied:!!v.source.requirementsApplied});
    }else if(mode==='normal'&&base&&base.source.kind!=='generated'&&base.fingerprint===fingerprint&&!d.checkout&&await this.taggedVersion(base)){
     // An edited document with ActaCert value tags that already reflects these inputs (refreshed before, or
     // checked in after a refresh): keep using it.
@@ -130,10 +137,11 @@ export class RepositoryStore {
     if(prior){v=prior;reused=true;}else{
      const isCandidate=!!base&&(mode==='template-candidates'||p.everControlled||d.checkout||base.source.kind!=='generated');
      v=await this.addVersion(d,a.bytes,{actor,filename:a.filename,comment:isCandidate?'Generated from the template for review; compare with the working version, which may hold customer content':'Generated from ActaCert master and workbook',source:{kind:isCandidate?'template-candidate':'generated',buildId:build.id},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:isCandidate?'Candidate':'Draft',fingerprint});
+     v.source.requirements=requirementsHash;
      if(!isCandidate){d.head=v.id;d.workflow='In preparation';}
     }
    }
-   build.entries.push({documentId:d.id,versionId:v.id,relPath:a.relPath,reused,source:v.source.kind});
+   build.entries.push({documentId:d.id,versionId:v.id,relPath:a.relPath,reused,source:v.source.kind,...(a.issue==='final'?{folder:a.milestone}:{})});
   }
   p.builds.push(build);this.audit(p,'build-snapshot-created',actor,{buildId:build.id,documents:build.entries.length});return copy(build);
  });}
@@ -148,6 +156,9 @@ export class RepositoryStore {
   try{const {bytes,report}=refreshDocx(from.bytes,a.bytes);return {bytes,report,origin:from.origin,baseHash:digest(from.bytes)};}
   catch(error){build.warnings.push(`${a.pn}: ${from.origin.name||'the working version'} was not refreshed: ${error.message}`);return null;}
  }
+ // Which edited documents take the imported requirements at the next build (owner, 6 December 2026). Cleared on a
+ // document once a build has applied them.
+ requirementsChoice(programId,{documentIds,apply,actor}){return this.transaction(programId,p=>{if(!Array.isArray(documentIds))fail('List the documents.',400);for(const docId of documentIds){const d=this.doc(p,String(docId));if(apply)d.applyRequirements=true;else delete d.applyRequirements;}this.audit(p,apply?'requirements-selected':'requirements-unselected',actor,{documents:documentIds.map(String)});return {documentIds:documentIds.map(String),apply:!!apply};});}
  link(programId,docId,{generationKey,actor}){return this.transaction(programId,p=>{const d=this.doc(p,docId);if(d.generationKey)fail('Document already linked to the generator.');if(!/^[A-Za-z0-9_.-]+::[A-Za-z0-9_.-]*$/.test(generationKey))fail('Use the document code and item ID shown in the generator, separated by ::.',400);if(p.documents.some(x=>x.generationKey===generationKey))fail('This generation key is already linked.');d.generationKey=generationKey;this.audit(p,'generator-linked',actor,{document:d.id,generationKey});return this.public({documents:[d]}).documents[0];});}
  saveConfiguration(programId,{data,filename,actor},bytes){return this.transaction(programId,async p=>{const identity=data?.program;if(!identity||identity.name!==p.name||identity.customer_name!==p.company||identity.doc_prefix!==p.prefix)fail('This workbook belongs to a different program.',422);const blob=await this.blob(bytes);if(p.configuration?.hash===blob.hash)return copy(p.configuration);p.configuration={...blob,filename:safeName(filename||'Program_Config.xlsx'),data:copy(data),savedAt:now(),actor:actorName(actor)};this.audit(p,'program-configuration-saved',actor,{hash:blob.hash,filename:p.configuration.filename});return copy(p.configuration);});}
  roadmap(programId){const p=this.read(programId);return p.documents.map(d=>{const pending=d.versions.filter(v=>v.status==='Candidate'&&!d.candidateDecisions[v.id]).length;const blockedBy=d.dependencies.filter(x=>{const dep=this.doc(p,x);return !dep.released||dep.head!==dep.released;}).map(x=>this.doc(p,x).pn);return {documentId:d.id,pn:d.pn,title:d.title,owner:d.owner,milestone:d.milestone,targetDate:d.targetDate,status:d.workflow,blockedBy,pendingCandidates:pending,checkedOutBy:d.checkout?.owner||null,overdue:!!d.targetDate&&d.targetDate<now().slice(0,10)&&d.workflow!=='Released'};});}

@@ -344,6 +344,10 @@
     .customer-access-key { margin: .8rem 0; padding: .7rem .9rem; border: 1px solid var(--border); border-radius: 8px; }
     .customer-access-row { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
     .customer-access-row input { flex: 1; min-width: 16rem; }
+    .customer-payment-timeline { margin:.6rem 0 .2rem; font-size:.86rem; }
+    #customerPaymentSection .customer-access-row { align-items:center; }
+    .customer-app-state { font-size:.86rem; }
+    .customer-app-off { color:#b42318; }
     #customerAccessKeyResult { margin-top: .6rem; background: #fff8e1; border: 1px solid #e3c766; border-radius: 8px; padding: .5rem .8rem; }
     #customerAccessKeyResult code { font-size: .95rem; user-select: all; }
     .build-busy-spinner { width:1.25rem;height:1.25rem;border:3px solid #cfd9e5;border-top-color:#2f6db5;border-radius:50%;animation:build-busy-spin .8s linear infinite; }
@@ -397,7 +401,13 @@
     .date-field .date-pick {padding:.15rem .4rem;font-size:.9rem;line-height:1;}
     .date-field input[type=date].date-native {position:absolute;opacity:0;width:1px;height:1px;pointer-events:none;}
     .config-row-tools {display:flex;gap:.75rem;align-items:center;margin:.25rem 0 .6rem;}
-    .build-output-options {display:flex;flex-direction:column;gap:.35rem;margin-top:.7rem;}
+    .build-output-options {display:flex;flex-direction:column;gap:.35rem;margin-top:.3rem;}
+    /* Build options box: hidden when nothing in it applies (Customer/Demo apps without imported requirements). */
+    #buildOptionsSection:not(:has(#buildOutputOptions:not(.hidden))):not(:has(#buildRequirementsNote:not(.hidden))),
+    body.role-user #buildOptionsSection:not(:has(#buildRequirementsNote:not(.hidden))) {display:none;}
+    #buildRequirementsNote {margin-top:.4rem;}
+    /* Output folder not used while the build saves into the working folder (owner, 5 December 2026). */
+    #outputFolderSection.wf-active #outputDir {opacity:.55;}
     .build-output-options.hidden {display:none;}
     main.app-locked > :not(#accessCallout) { opacity: .4; pointer-events: none; user-select: none; filter: grayscale(.4); } /* Admin-only watermark/PDF options: hidden in Customer and Demo apps */
     .build-output-options label {display:flex;align-items:center;gap:.45rem;font-size:.92rem;font-weight:500;}
@@ -635,6 +645,8 @@ header h1 {display:flex;align-items:center;gap:.75rem;}
 .config-toolbar > div {min-width:0;flex:1 1 240px;}
 #configFilePath,#drop-zone-hint,#drop-zone-text,#pnRules {overflow-wrap:anywhere;}
 #outputDir {min-width:0;}
+.config-do178-issue {display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;margin-left:.6rem;}
+.config-do178-issue select {padding:.25rem .4rem;}
 #apiKey {max-width:100%;}
 .pn-grid {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));}
 .pn-grid label {min-width:0;}
@@ -678,7 +690,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 <header id="mainHeader">
   <h1 id="headerTitle"><img id="headerLogo" src="img/brand/actacert-logo-reversed.svg" alt="ActaCert"><span id="headerBadge" class="header-badge hidden"></span></h1>
   <span class="version-block">
-    <span class="version" id="appVersion">v6.0.13</span>
+    <span class="version" id="appVersion">v6.0.18</span>
     <!-- The clock that dates generated documents. Read-only on purpose: it reflects
          program.time_zone, so if it disagrees with the wall clock the documents are
          already going to be dated wrong, and the fix is the field, not this display. -->
@@ -831,13 +843,13 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     </div>
   </div>
 
-  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><p id="repoMessage" role="status" class="repo-muted"></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoControl">Enable document control</button><button id="repoBaseline">Establish baseline</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoRecords"></div></div>
+  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><p id="repoMessage" role="status" class="repo-muted"></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoControl">Enable document control</button><button id="repoBaseline">Establish baseline</button></div><div id="repoRequirementsBar" class="repo-requirements-bar hidden"><span id="repoRequirementsNote" class="repo-muted"></span><label><input type="checkbox" id="repoRequirementsOlder"> Show only these</label><button type="button" class="secondary" id="repoRequirementsAll">Update all shown</button><button type="button" class="secondary" id="repoRequirementsNone">Keep all shown</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoRecords"></div></div>
   <div class="tab-panel hidden" id="panel-roadmap"><h3>Document roadmap</h3><p class="repo-muted">Assign owners, target dates and dependencies in each document's register entry.</p><div class="repo-toolbar"><input id="repoRoadmapSearch" placeholder="Search roadmap" aria-label="Search roadmap"><select id="repoRoadmapFilter" aria-label="Roadmap filter"><option value="">All documents</option><option value="blocked">Waiting for dependencies</option><option value="overdue">Overdue</option><option value="mine">Assigned to me</option></select></div><div id="repoRoadmap" class="repo-scroll"></div></div>
   <div class="tab-panel hidden" id="panel-customers" aria-labelledby="tab-customers">
     <div class="customers-heading"><h2>Customers</h2> <label class="privacy-switch" for="customerPrivacyToggle" title="Hide every customer except the demo customer, for showing the app to a prospect"><input type="checkbox" id="customerPrivacyToggle"><span class="privacy-switch-track" aria-hidden="true"></span><span class="privacy-switch-label">Demo view</span></label> <button type="button" class="secondary" id="customerSetupHelp" onclick="window.open('help/new-customer-setup.html','isafCustomerSetupHelp','width=900,height=820,scrollbars=yes,resizable=yes')">Setup New Customer Help</button> <button type="button" class="secondary" id="customerUsageHelp" onclick="window.open('help/usage-tracking-setup.html','_blank','noopener')">Usage Tracking Setup</button></div>
     <p class="repo-muted">Record each customer's license, licensed scope, deployed version and patch history, and create their Customer app from this Admin version. Customer records are confidential and are kept in the folder that holds your Admin app folders and zips, so they carry over to new Admin versions. Every Customer app you create or publish, and every license or scope change, adds a row to the Excel delivery register in that folder.</p>
     <form class="customer-find" id="customerFind" role="search" aria-label="Find license"><label for="customerFindInput">Find license</label><input id="customerFindInput" autocomplete="off" spellcheck="false" placeholder="Paste a license ID (ACTA-26-7K4P-K) or a whole seat code"><button type="submit" class="secondary" id="customerFindBtn">Find</button><span id="customerFindResult" class="hint" role="status" aria-live="polite"></span></form>
-    <div class="customer-actions"><button type="button" id="customerNew">New customer</button><button type="button" class="secondary" id="customerSave">Save customer</button><button type="button" class="secondary" id="customerCreateApp" disabled>Create Customer app</button><button type="button" class="secondary" id="customerPublishApp" disabled>Publish Customer app</button><button type="button" class="secondary" id="customerPublishAll" title="Publish this Admin version to every hosted customer that has a GitHub repository and an access key">Publish all customers</button><button type="button" class="secondary" id="customerOpenApp" disabled title="Open this customer's hosted app (Hosted URL) in a new tab">Open Customer app</button><button type="button" class="secondary" id="customerExport" disabled>Export record (Excel)</button><button type="button" class="secondary" id="customerDelete" disabled>Delete</button></div>
+    <div class="customer-actions"><button type="button" id="customerNew">New customer</button><button type="button" class="secondary" id="customerDuplicate" disabled title="Start a new customer with this customer's license, scope, deployment and contact details. The license ID, access keys, users, seat codes, hosted app, deployments, patches and notes are not copied.">Duplicate customer</button><button type="button" class="secondary" id="customerSave">Save customer</button><button type="button" class="secondary" id="customerCreateApp" disabled>Create Customer app</button><button type="button" class="secondary" id="customerPublishApp" disabled>Publish Customer app</button><button type="button" class="secondary" id="customerPublishAll" title="Publish this Admin version to every hosted customer that has a GitHub repository and an access key">Publish all customers</button><button type="button" class="secondary" id="customerOpenApp" disabled title="Open this customer's hosted app (Hosted URL) in a new tab">Open Customer app</button><button type="button" class="secondary" id="customerExport" disabled>Export record (Excel)</button><button type="button" class="secondary" id="customerDelete" disabled>Delete</button></div>
     <span id="customerBusy" class="build-busy hidden" role="status" aria-live="polite"><span class="build-busy-spinner" aria-hidden="true"></span><span id="customerBusyText">Building the Customer app…</span><span class="build-busy-bar" aria-hidden="true"></span><span id="customerBusyTime" class="build-busy-time">0:00</span></span>
     <p id="customerStatus" class="create-demo-status" role="status" aria-live="polite"></p>
     <div class="customer-layout"><nav id="customerList" class="customer-list" aria-label="Customers"></nav><div id="customerForm" class="customer-form"></div></div>
@@ -877,6 +889,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <span class="build-section-title" id="usageReportTitle">Usage report</span>
       <p class="hint">Your ActaCert license records who opened the app, which programs were built (date, user, program name, phases and document counts; never workbook or document contents) and, with login accounts, the accounts created, disabled or enabled and the seats in use. If this computer cannot reach the internet, download the report and send it to MX Aero when asked.</p>
       <button type="button" class="secondary" id="usageReportBtn">Download usage report</button> <span class="hint" id="usageReportStatus" role="status"></span>
+      <p class="hint" id="usageReportDue" role="status"></p>
     </section>
     <section id="documentMarkingBox" class="build-section hidden" aria-labelledby="documentMarkingTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="documentMarkingTitle">License ID in generated documents</span>
@@ -926,16 +939,9 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <div class="phase-checks" id="phaseRow"></div>
     </section>
 
-    <!-- Output folder -->
-    <section class="build-section" aria-labelledby="outputTitle">
-      <label id="outputTitle" class="build-section-title">Output folder</label>
-      <div class="hint" id="outputFolderHelp" style="margin-bottom:0.4rem;">Where generated documents will be saved.</div>
-      <div class="output-folder-row" style="display:flex;gap:0.4rem;">
-        <input id="outputDir" type="text" placeholder="(loading default…)" autocomplete="off" spellcheck="false"
-               style="flex:1;padding:0.45rem 0.75rem;border:1px solid var(--border);border-radius:6px;font-size:0.72rem;color:var(--text-muted);font-family:ui-monospace,'SF Mono',Menlo,monospace;">
-        <button class="secondary" id="browseOutputBtn" style="white-space:nowrap;">Browse…</button>
-        <button class="secondary" id="openOutputBtn" style="white-space:nowrap;">Open Folder</button>
-      </div>
+    <!-- Build options (owner, 5 December 2026: own box above the output folder) -->
+    <section class="build-section" id="buildOptionsSection" aria-labelledby="buildOptionsTitle">
+      <label id="buildOptionsTitle" class="build-section-title">Build options</label>
       <div id="buildOutputOptions" class="build-output-options">
         <div class="watermark-control"><label><input type="checkbox" id="buildWatermark"> Add Watermark</label><input type="text" id="buildWatermarkText" value="DEMO" maxlength="40" aria-label="Watermark text"><span class="repo-muted">Added to the generated documents (for sharing).</span></div>
         <label id="buildValueTagsRow"><input type="checkbox" id="buildValueTags" checked> Tag configuration values, so edited documents can be refreshed later. Clear to generate documents as before v5.3.26.</label>
@@ -945,6 +951,18 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <!-- Imported requirements attached in the Import tab. A build writes them into the documents
            it generates, so the owner is told before the build what will be written in. -->
       <div class="hint hidden" id="buildRequirementsNote" role="status"></div>
+    </section>
+
+    <!-- Output folder -->
+    <section class="build-section" id="outputFolderSection" aria-labelledby="outputTitle">
+      <label id="outputTitle" class="build-section-title">Output folder</label>
+      <div class="hint" id="outputFolderHelp" style="margin-bottom:0.4rem;">Where generated documents will be saved.</div>
+      <div class="output-folder-row" style="display:flex;gap:0.4rem;">
+        <input id="outputDir" type="text" placeholder="(loading default…)" autocomplete="off" spellcheck="false"
+               style="flex:1;padding:0.45rem 0.75rem;border:1px solid var(--border);border-radius:6px;font-size:0.72rem;color:var(--text-muted);font-family:ui-monospace,'SF Mono',Menlo,monospace;">
+        <button class="secondary" id="browseOutputBtn" style="white-space:nowrap;">Browse…</button>
+        <button class="secondary" id="openOutputBtn" style="white-space:nowrap;">Open Folder</button>
+      </div>
     </section>
 
     <!-- One logo control, in Config Data / Program Intake beside the other branding fields. This row
@@ -1229,6 +1247,11 @@ const FIELD_META = {
   cert_basis_part:         { label: 'Certification Regulations / Basis', desc: 'Applicable regulations, amendment level or controlled basis reference used in generated documents.' },
   cert_basis_type:         { label: 'Certification basis',     desc: 'The regulatory path being used.', options: ['TC','STC','TSO','ETSO','PMA','OTHER'] },
   cert_regime:             { label: 'Certification regime',    desc: 'Civil or Military.', options: ['CIVIL','MILITARY'] },
+  arp4754_revision:        { label: 'ARP4754 revision',        desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.arp4754_revision)||'Edition of SAE ARP4754 the system documents follow: A (2010, default) or B (2023).', options: ['A','B'] },
+  software_plans_scope:    { label: 'Software plans and standards', desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.software_plans_scope)||'Shared: one set for all software items. Separate: one per item.', options: ['Shared','Separate'] },
+  hardware_plans_scope:    { label: 'Hardware plans and standards', desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.hardware_plans_scope)||'Shared: one set for all hardware items. Separate: one per item.', options: ['Shared','Separate'] },
+  plans_scope:             { label: 'Plans and standards',     desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.plans_scope)||'Blank follows the program setting; Shared or Separate overrides it for this item.', options: ['','Shared','Separate'] },
+  do178_issue:             { label: 'DO-178 issue',            desc: (typeof CONFIG_FIELD_HELP!=='undefined'&&CONFIG_FIELD_HELP.do178_issue)||'Issue of RTCA DO-178 the software documents are agreed to: B or C (default).', options: ['B','C'] },
   do160_revision:          { label: 'DO-160 revision',         desc: 'Environmental qualification standard revision. ActaCert currently supports DO-160G only.', options: ['G'] },
   doc_revision:            { label: 'Document revision',       desc: 'Starting revision letter for generated documents.', options: ['A','B','C','D','IR'] },
   export_control_marking:  { label: 'Export control marking',  desc: 'Export control classification for generated documents.', options: ['Company Proprietary','CUI','ITAR','EAR','Unclassified/Unrestricted'] },
@@ -1244,6 +1267,8 @@ function getFieldMeta(key, section = activeConfigTab) {
   if(key==='type' && section==='authority')return {label:'Issue Type',desc:'Authority issue category: special condition, equivalent level of safety (FAA ELOS / EASA ESF), exemption, TSO / ETSO deviation, means / method of compliance issue paper or CRI, or other issue paper / CRI.',options:AUTHORITY_ISSUE_TYPES,optionLabels:AUTHORITY_ISSUE_TYPE_LABELS};
   if(key==='status' && section==='authority')return {label:'Issue Status',desc:'Agreement status of the issue with the certification authority.',options:AUTHORITY_ISSUE_STATUSES,optionLabels:AUTHORITY_ISSUE_STATUS_LABELS};
   if(key==='language' && ['software','software_items'].includes(section)) return {label:'Software language',desc:null};
+  // The program's own name reads "Program name" on the Program tab (owner, 5 December 2026); items keep "Name".
+  if(key==='name' && section==='program') return {...(FIELD_META.name||{}), label:'Program name'};
   return FIELD_META[key] || { label: key.replace(/_/g, ' '), desc: null, options: null, isColor: false };
 }
 
@@ -1263,6 +1288,7 @@ let starterWorkbook = '';
 let licensedValues = {};
 let hostedTrial = false; // hosted by MX Aero without a document register
 let hostedRegister = false; // hosted site that keeps a document register (owner, 26 November 2026)
+let unitLimits = null;          // customer app: licensed maximum systems and LRUs on the System/LRU sheet ({systems, lrus}); null means no limits
 let licensedProgramTypes = [];   // customer app: program types its license covers (AIRCRAFT, SYSTEM, LRU); others are unavailable          // customer app hosted by MX Aero: Document Control off, builds downloaded, nothing kept on the server          // customer-specific app: fields set by the license, shown read-only        // customer-specific app: starter configuration preloaded when the app opens // customer-specific Customer app: banner shows the licensed company, not the workbook company
 if (!isAdminEdition) {$('tab-create-demo').classList.add('hidden');$('tab-customers').classList.add('hidden');$('buildOutputOptions').classList.add('hidden');}
 // The Document Architecture reference is owner-internal. It starts hidden in the markup so a
@@ -1292,6 +1318,7 @@ window.isafEditionReady=(async () => {
         $('panel-build')?.prepend(note);
       }
       licensedProgramTypes = Array.isArray(h.licensedProgramTypes) ? h.licensedProgramTypes.map(String) : [];
+      unitLimits = h.unitLimits && typeof h.unitLimits === 'object' ? h.unitLimits : null;
       if (hostedTrial) {
         $('topFileCreateProgram')?.classList.add('hidden');
         $('tab-documents')?.classList.add('hidden');
@@ -1367,15 +1394,15 @@ function updateHeaderCustomer() {
 // build options and Help pages; the server refuses those routes too). Owner and Admin look the same. An Admin app
 // without accounts yet counts as Admin; Customer apps have no Admin-level accounts until customer accounts arrive.
 const roleView={edition:'full',version:''};
-const ROLE_BANNER={full:['#1F3A5F','#0E1E33'],customer:['#2F3B47','#1C252E'],demo:['#673AB7','#673AB7']};
+const ROLE_BANNER={full:['#1F3A5F','#0E1E33'],customer:['#673AB7','#673AB7'],demo:['#2F3B47','#1C252E']};
 // Customer apps (owner, 22 November 2026): the Customer Admin (account role "owner") gets the darker banner and "Admin".
 function roleIsAdmin(){const a=window.isafAccount;if(roleView.edition==='full')return !a||a.role!=='user';return !!a&&a.role!=='user';}
 function applyRoleView(){
   const admin=roleIsAdmin(),colors=ROLE_BANNER[roleView.edition]||ROLE_BANNER.full;
   $('mainHeader').style.background=admin?colors[1]:colors[0];
-  // Navy Admin and charcoal Customer banners (owner, 29 November 2026: charcoal instead of green so the green "Cert" shows):
-  // the reversed logo. Purple Demo banner: the same sheets with an all-white name.
-  $('headerLogo').src=roleView.edition==='demo'?'img/brand/actacert-logo-banner-white-text.svg':'img/brand/actacert-logo-reversed.svg';
+  // Every banner shows the reversed logo with the green "Cert" (owner, 4 December 2026: navy Admin, purple Customer,
+  // charcoal Demo; the green Cert reads fine on purple).
+  $('headerLogo').src='img/brand/actacert-logo-reversed.svg';
 
   if(roleView.version)$('appVersion').textContent=(admin?'Admin ':'')+'v'+roleView.version;
   document.body.classList.toggle('role-user',!!window.isafAccount&&window.isafAccount.role==='user');
@@ -1929,6 +1956,12 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   window.isafEditionReady?.then(h=>{
     if(h.edition!=='customer'){$('topMenuUpdates').classList.add('hidden');return;}
     $('usageReportBox').classList.remove('hidden');
+    // Usage report lockout (owner, 6 December 2026): when the last report reached MX Aero and when builds would stop.
+    const showReportDue=()=>fetch('/api/usage/report-status',{headers:authHeaders()}).then(r=>r.ok?r.json():null).then(r=>{const el=$('usageReportDue');if(!el||!r||!r.on||!r.due)return;
+      const last=r.last_report?`Last usage report: ${r.last_report.slice(0,10)} (${r.how==='collector'?'sent automatically':'report file downloaded'}).`:'No usage report sent yet.';
+      el.textContent=r.locked?`${last} Builds are stopped until a usage report is sent: download it here and send it to MX Aero.`:`${last} Builds stop on ${r.due.slice(0,10)} (${r.daysLeft} days) if no usage report reaches MX Aero by then.`;
+      el.style.color=r.locked||r.daysLeft<=7?'#b42318':'';}).catch(()=>{});
+    showReportDue();window.isafShowReportDue=showReportDue;
     // License ID in generated documents: shown to everyone, changed only by an Admin (owner, 30 November 2026).
     fetch('/api/document-settings',{headers:authHeaders()}).then(r=>r.ok?r.json():null).then(d=>{
       if(!d?.available)return;
@@ -1951,7 +1984,7 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   $('usageReportBtn').addEventListener('click',async()=>{const st=$('usageReportStatus');st.textContent='Preparing…';
     try{const r=await fetch('/api/usage/report',{headers:authHeaders()});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'The usage report could not be prepared.');
       const name=(r.headers.get('Content-Disposition')||'').match(/filename="?([^";]+)"?/)?.[1]||'ActaCert_Usage_Report.jsonl',url=URL.createObjectURL(await r.blob()),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);st.textContent='Downloaded '+name+'.';}
-    catch(e){st.textContent=e.message;}});
+    catch(e){st.textContent=e.message;}window.isafShowReportDue?.();});
   window.isafApplyUser=who=>{const name=String(who?.user||'').trim();if(!name)return;window.isafUserName=name;
     $('topCustomerName').textContent=name;$('topAvatar').textContent=name.split(/[^A-Za-z0-9]+/).filter(Boolean).slice(0,2).map(w=>w[0].toUpperCase()).join('')||'U';
     $('topCustomer').title=`${name} · ${who.company||window.isafCompanyName||''}`;if(person.rows[0])person.rows[0][1]=name;};
@@ -1993,6 +2026,7 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
     if(h.authRequired){$('topUserLogout').classList.remove('hidden');$('topUserLogoutSep').classList.remove('hidden');signInWord=h.authMode==='oidc'?'sign in again':'enter your access key again';}
     about={rows:[['Licensed to',h.customerName||'—'],['License ID',h.licenseId||'—'],['ActaCert version','v'+(h.version||'')],['Edition',edition+(h.hostedTrial&&h.hostedRegister?' — hosted, with document register':h.hostedTrial?' — hosted trial':h.hosted?' — hosted':' — installed')],
       ['Program types',(h.licensedProgramTypes||[]).join(', ')||'All'],['Phases',(h.licensedPhases||[]).map(p=>PHASE_NAMES[p]||p).join(', ')||'All'],
+      ...(h.unitLimits?[['Licensed units',[h.unitLimits.systems?`${h.unitLimits.systems} system${h.unitLimits.systems===1?'':'s'}`:'',h.unitLimits.lrus?`${h.unitLimits.lrus} LRU${h.unitLimits.lrus===1?'':'s'}`:''].filter(Boolean).join(', ')]]:[]),
       ['Your data',h.hostedTrial&&h.hostedRegister?'The document register (Program Documents and Roadmap) is kept on this site. Download your builds and keep your configuration workbook.':h.hostedTrial?'Nothing is kept on this server. Download your builds and keep your configuration workbook.':'Configuration workbooks and documents stay on your computer or network.']],
       foot:`Need help? Open <a href="${guide}" target="_blank" rel="noopener">the User Guide</a> or contact your ActaCert representative at MX Aero LLC.`};
     window.isafCompanyName=company;
@@ -2164,6 +2198,28 @@ function configTabLabel(tab) {
   return tab.label;
 }
 function systemsTabName() { return isLruProgram() ? 'LRU' : 'System/LRU'; }
+// Licensed unit caps (owner, 12 November 2026): a Customer app's license sets the most systems and LRUs the
+// System/LRU sheet may list. A System row counts as a system (subsystems included); every other row as an LRU.
+// The systems cap does not apply in an LRU program. The same rule runs on save and in the build validator.
+function unitCapState(){
+  const rows=(configData?.systems||[]).filter(r=>String(r?.id??'').trim()||String(r?.name??'').trim());
+  const systems=rows.filter(r=>String(r.unit_type||'').trim().toUpperCase()==='SYSTEM').length,lrus=rows.length-systems;
+  const sysCap=!isLruProgram()&&unitLimits?.systems||null,lruCap=unitLimits?.lrus||null;
+  return {systems,lrus,sysCap,lruCap,sysFull:sysCap!==null&&systems>=sysCap,lruFull:lruCap!==null&&lrus>=lruCap};
+}
+// The reason a new row of this Type cannot be added, or '' when it can. Type is 'SYSTEM' or anything else (an LRU).
+window.unitCapBlock=function(type){
+  const c=unitCapState(),system=String(type||'').toUpperCase()==='SYSTEM';
+  if(system&&c.sysFull)return `This license allows ${c.sysCap} system${c.sysCap===1?'':'s'}, and the System/LRU sheet already lists ${c.systems}. Subsystems count as systems. To add another, ask MX Aero to raise the licensed number.`;
+  if(!system&&c.lruFull)return `This license allows ${c.lruCap} LRU${c.lruCap===1?'':'s'}, and the System/LRU sheet already lists ${c.lrus}. To add another, ask MX Aero to raise the licensed number.`;
+  return '';
+};
+function unitCapSummary(){
+  const c=unitCapState(),parts=[];
+  if(c.sysCap!==null)parts.push(`${c.systems} of ${c.sysCap} licensed systems`);
+  if(c.lruCap!==null)parts.push(`${c.lrus} of ${c.lruCap} licensed LRUs`);
+  return parts.join(' · ');
+}
 // An Aircraft or System program holds systems and the LRUs inside them on this one tab.
 function isTwoLevelProgram() { return /^(AIRCRAFT|SYSTEM)$/.test(String(configData?.program?.type||'').toUpperCase()); }
 
@@ -2178,6 +2234,7 @@ const CONFIG_TABS = [
   { id: 'suppliers', label: 'Suppliers',       path: 'suppliers' },
   { id: 'tools',     label: 'Tools',           path: 'tools' },
   { id:'dev_environment',label:'Development Environment',path:'dev_environment' },
+  { id:'program_milestones',label:'Program Milestones',path:'program_milestones' },
   { id:'environmental_baseline',label:'Environmental Evidence',path:'environmental_baseline' },
   { id:'environmental_flow_down',label:'Environmental Requirements',path:'environmental_flow_down' },
   // Intake answers are shown on the Program tab (configTabEntries); no separate Intake Details tab.
@@ -2471,8 +2528,8 @@ function syncColorPicker(hexInput) {
 const PROGRAM_TAB_INTAKE=[
  ['cage_code','customer_name'],['company_address','cage_code'],
  ['product_description','type'],
- ['approval_path','cert_basis_type',true],['separate_cdp','approval_path'],['authority_project_reference','separate_cdp'],
- ['software_scope','product_description'],['hardware_scope','software_scope'],['supplier_scope','hardware_scope'],
+ ['approval_path','cert_basis_type',true],['separate_cdp','approval_path'],['include_pmp','separate_cdp'],['include_scp','include_pmp'],['customer_pscp_number','include_scp'],['customer_pscp_revision','customer_pscp_number'],['authority_project_reference','customer_pscp_revision'],
+ ['aircraft_name','product_description'],['software_scope','aircraft_name'],['hardware_scope','software_scope'],['supplier_scope','hardware_scope'],
  ['supplier_scope_basis','supplier_scope'],['oversight_plan','supplier_scope_basis'],
  ['installation_applicant',null],['installation_basis',null], // optional, at the bottom of the Program tab
  ['survey_owner',null],['survey_notes',null]
@@ -2493,6 +2550,11 @@ function configTabEntries(data,tabPath){
  // Company Logo Path sits under Company Address (owner, 29 November 2026). Brand colors were removed; an older
  // workbook may still hold them, and they are not shown.
  entries=entries.filter(e=>!/^brand_color_/.test(e.key));
+ // Program dates moved to the Program Milestones tab (owner, 6 December 2026); the old date fields are derived
+ // from that table and are not edited here.
+ entries=entries.filter(e=>!/^target_[a-z0-9_]+_date$/.test(e.key));
+ // DO-178 issue is set on the Software Items tab, beside Add Item (owner, 5 December 2026).
+ entries=entries.filter(e=>e.key!=='do178_issue');
  const logo=entries.findIndex(e=>e.path==='program.logo_path');
  if(logo>=0){const [e]=entries.splice(logo,1);const at=entries.findIndex(x=>x.path==='intake.company_address');entries.splice(at<0?entries.length:at+1,0,e);}
  return entries;
@@ -2605,8 +2667,21 @@ function renderArrayTab(data, tab) {
   // "Add Item" everywhere (owner, 19 November 2026). On the System/LRU tab of an Aircraft or System
   // program it first asks which kind to add, and the new row's Type is set to the answer.
   const askKind = tab.path==='systems' && isTwoLevelProgram();
-  const chooser = askKind ? `<span class="config-add-kind" id="configAddKind" role="group" aria-label="Kind of item to add" hidden><span>Add a</span><button type="button" class="secondary" data-add-kind="SYSTEM">System</button><button type="button" class="secondary" data-add-kind="LRU">LRU</button></span>` : '';
-  const toolbar = rowsEditable ? `<div class="config-row-tools"><button type="button" class="secondary" data-add-row="${escapeHtml(tab.path)}"${askKind?' data-ask-kind="1" aria-haspopup="true" aria-controls="configAddKind"':''}>+ Add Item</button>${chooser}<span class="hint" id="configRowStatus" role="status"></span></div>` : '';
+  const capped = tab.path==='systems' && unitLimits ? unitCapState() : null;
+  const kindBlock = k => capped ? window.unitCapBlock(k) : '';
+  const kindButton = (k,label) => { const why = kindBlock(k); return `<button type="button" class="secondary" data-add-kind="${k}"${why?` disabled title="${escapeHtml(why)}"`:''}>${label}</button>`; };
+  const chooser = askKind ? `<span class="config-add-kind" id="configAddKind" role="group" aria-label="Kind of item to add" hidden><span>Add a</span>${kindButton('SYSTEM','System')}${kindButton('LRU','LRU')}</span>` : '';
+  // The Add button is disabled only when nothing more can be added: in an LRU program the LRU cap, otherwise both caps.
+  const addBlocked = capped ? (askKind ? (capped.sysFull && capped.lruFull ? `${kindBlock('SYSTEM')} ${kindBlock('LRU')}` : '') : kindBlock('LRU')) : '';
+  const capNote = capped ? `<span class="hint config-unit-cap">${escapeHtml(unitCapSummary())}</span>` : '';
+  let toolbar = rowsEditable ? `<div class="config-row-tools"><button type="button" class="secondary" data-add-row="${escapeHtml(tab.path)}"${askKind?' data-ask-kind="1" aria-haspopup="true" aria-controls="configAddKind"':''}${addBlocked?` disabled title="${escapeHtml(addBlocked)}"`:''}>+ Add Item</button>${chooser}${capNote}<span class="hint" id="configRowStatus" role="status">${addBlocked?escapeHtml(isLruProgram()?kindBlock('LRU'):'The licensed numbers of systems and LRUs are reached. To add another, ask MX Aero to raise them.'):''}</span></div>` : '';
+  // DO-178 issue (B or C), a program setting shown on the Software Items tab beside Add Item, in every app
+  // (owner, 5 December 2026). DO-254 and DO-330 have one issue each and need no choice.
+  if (tab.path==='software_items') {
+    const issue = configData?.program?.do178_issue==='B' ? 'B' : 'C';
+    const select = `<label class="config-do178-issue">DO-178 Issue <select data-path="program.do178_issue" aria-label="DO-178 issue">${['B','C'].map(v=>`<option value="${v}"${v===issue?' selected':''}>${v}</option>`).join('')}</select>${makeInfoBtn('do178_issue',getFieldMeta('do178_issue','program'),'program.do178_issue')}</label>`;
+    toolbar = toolbar ? toolbar.replace('<span class="hint" id="configRowStatus"', select + '<span class="hint" id="configRowStatus"') : `<div class="config-row-tools">${select}</div>`;
+  }
   if (!data.length) { $('configTabContent').innerHTML = toolbar + '<p class="hint">No items.</p>'; return; }
   const keys = Object.keys(data[0]).filter(k => (typeof data[0][k] !== 'object'||Array.isArray(data[0][k]))&&k!=='flow_down_letter_signed'&&configKeyVisible(tab.path,k));
   // Type of item is the first column on the System/LRU tab (owner, 19 November 2026).
@@ -2732,7 +2807,7 @@ function buildStartNote(text){const n=$('buildStartNote');if(!n)return;n.textCon
 $('build-btn').addEventListener('click', async () => {
   buildStartNote('');
   // Working folder: ask for access now, while the click still counts as the user's action.
-  const useFolder=!!(window.workingFolder?.handle&&$('wfUse')?.checked&&!$('wfUseRow')?.classList.contains('hidden'));
+  const useFolder=buildUsesWorkingFolder();
   if(useFolder){
     buildStartNote(`Asking for permission to use the working folder "${window.workingFolder.name?.()||''}". If the browser shows a prompt near the address bar, allow it.`);
     let allowed=false;
@@ -2813,7 +2888,7 @@ $('build-btn').addEventListener('click', async () => {
         if (previousDocs.length && phase === phasesToBuild[0]) $('log').textContent += 'Reuse edited documents applies to builds from your own workbook, not to the sample workbooks. The selected documents were not used.\n';
         resp = await fetch('/api/build-demo', {
           method: 'POST', headers: { ...authHeaders(), 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: selectedDemoPath, phase, outputDir: isHostedService?null:($('outputDir').value || null), ...repositoryOptions, ...outputOptions, ...(attachedRequirements?{requirements:attachedRequirements}:{}), async:true }),
+          body: JSON.stringify({ path: selectedDemoPath, phase, outputDir: isHostedService||useFolder?null:($('outputDir').value || null), workingFolder: useFolder, ...repositoryOptions, ...outputOptions, ...(attachedRequirements?{requirements:attachedRequirements}:{}), async:true }),
         });
         resp = await resolveBuildJob(resp);
       } else {
@@ -2821,7 +2896,8 @@ $('build-btn').addEventListener('click', async () => {
         if(attachedRequirements)fd.append('requirements',JSON.stringify(attachedRequirements));
         for (const [key,value] of Object.entries({...repositoryOptions,...outputOptions})) fd.append(key,String(value));
         if (phase !== 'all') fd.append('phase', phase);
-        if (!isHostedService&&$('outputDir').value.trim()) fd.append('outputDir', $('outputDir').value.trim());
+        if (!isHostedService&&!useFolder&&$('outputDir').value.trim()) fd.append('outputDir', $('outputDir').value.trim());
+        if (useFolder) fd.append('workingFolder', 'true');
         fd.append('async', '1');
         resp = await fetch('/api/build', { method: 'POST', headers: authHeaders(), body: fd });
         resp = await resolveBuildJob(resp);
@@ -3247,13 +3323,24 @@ $('reuseDocsFolderBtn').addEventListener('click',()=>$('reuseDocsFolder').click(
 for(const id of ['reuseDocsFiles','reuseDocsFolder'])$(id).addEventListener('change',async e=>{const files=[...(e.target.files||[])];e.target.value='';$('reuseDocsStatus').textContent='Reading the selected documents…';
  const copies=await Promise.all(files.map(f=>/\.docx$/i.test(f.name)&&f.size<=10*1024*1024?memoryCopy(f).catch(()=>null):f));setReuseDocs(copies.filter(Boolean));});
 $('reuseDocsClear').addEventListener('click',()=>{reuseDocs=[];setReuseDocs([]);});
+// A build that saves into the working folder writes no output folder copy (owner, 5 December 2026): the output
+// folder path and its two buttons are disabled while "save the build into it" is checked, enabled again when not.
+function buildUsesWorkingFolder(){return !!(window.workingFolder?.handle&&$('wfUse')?.checked&&!$('wfUseRow')?.classList.contains('hidden'));}
+function syncOutputFolderState(){
+  if(isHostedService)return; // hosted: already disabled (ZIP download)
+  const on=buildUsesWorkingFolder(),note=on?'Not used: the build saves into the working folder below. Clear "Read edited documents from this folder and save the build into it" to save into an output folder.':'';
+  for(const id of ['outputDir','browseOutputBtn','openOutputBtn']){const el=$(id);if(!el)continue;el.disabled=on;el.title=note;}
+  $('outputFolderSection')?.classList.toggle('wf-active',on);
+  const help=$('outputFolderHelp');if(help)help.textContent=on?note:'Where generated documents will be saved.';
+}
 // Working folder (working-folder.js): shown in the Build tab and the Import tab.
 document.addEventListener('DOMContentLoaded',()=>{
   const wf=window.workingFolder;if(!wf)return;
   if(!wf.supported()){$('wfChoose').classList.add('hidden');$('wfStatus').textContent='This browser cannot save into a folder. Use Chrome or Edge (or the ActaCert desktop app) for a working folder; until then builds download as a ZIP.';return;}
   $('wfChoose').addEventListener('click',async()=>{try{await wf.choose();}catch(e){if(e?.name!=='AbortError')alert(e.message);}});
   $('wfForget').addEventListener('click',()=>wf.forget());
-  wf.onChange(h=>{$('wfStatus').textContent=h?`Working folder: ${h.name}`:'No working folder.';$('wfChoose').textContent=h?'Choose another folder…':'Choose working folder…';$('wfForget').classList.toggle('hidden',!h);$('wfUseRow').classList.toggle('hidden',!h);});
+  wf.onChange(h=>{$('wfStatus').textContent=h?`Working folder: ${h.name}`:'No working folder.';$('wfChoose').textContent=h?'Choose another folder…':'Choose working folder…';$('wfForget').classList.toggle('hidden',!h);$('wfUseRow').classList.toggle('hidden',!h);syncOutputFolderState();});
+  $('wfUse').addEventListener('change',syncOutputFolderState);syncOutputFolderState();
 });
 $('configSearch').addEventListener('input',searchConfig);
 $('clearConfigSearch').addEventListener('click',()=>{$('configSearch').value='';searchConfig();$('configSearch').focus();});

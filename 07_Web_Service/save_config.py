@@ -69,6 +69,12 @@ FIELD_MAP['program']['fields']['ata_chapter'] = 'C14'  # located by its program.
 # The IANA time zone that dates documents. Located by its program.time_zone key like the rest;
 # C49 is the fallback for a workbook written before the key row existed.
 FIELD_MAP['program']['fields']['time_zone'] = 'C49'
+# Shared or separate plans and standards per discipline (owner, 5 December 2026). Located by their keys; C66/C67 are the layout rows.
+FIELD_MAP['program']['fields']['software_plans_scope'] = 'C66'
+FIELD_MAP['program']['fields']['hardware_plans_scope'] = 'C67'
+FIELD_MAP['program']['fields']['do178_issue'] = 'C68'
+# ARP4754 edition, A or B (owner, 4 December 2026). Located by its program.arp4754_revision key; C44 is the layout row.
+FIELD_MAP['program']['fields']['arp4754_revision'] = 'C44'
 FIELD_MAP['suppliers']['fields'].update({'country':'J','work_countries':'K','outside_us_percent':'L','percentage_basis':'M','oversight_notes':'N'})
 
 from engineering_workbook import SCHEMA as ENGINEERING_SCHEMA, ensure_engineering
@@ -78,6 +84,9 @@ for section,spec in ENGINEERING_SCHEMA.items():
 
 def apply_modifications(wb, modifications):
     from workbook_layout import normalize_workbook,ensure_document_pns
+    # The Program Milestones sheet is created (with the old Program sheet dates) before the Program sheet is
+    # normalized: that layout no longer has the date rows (owner, 6 December 2026).
+    ensure_engineering(wb)
     normalize_workbook(wb)
     ensure_engineering(wb)
     from intake_workbook import supplier_headers,save_intake,read_intake
@@ -170,6 +179,49 @@ def apply_modifications(wb, modifications):
         applied += 1
     return applied
 
+def units_over_cap(wb, limits):
+    """Licensed unit caps (owner, 12 November 2026), the same rule as unit_links.js unitsOverCap: System
+    rows count as systems (subsystems included), every other row as an LRU, and the systems cap does not
+    apply in an LRU program. A blank or zero cap is no cap. Returns a message, or '' when within the caps."""
+    if not isinstance(limits, dict):
+        return ''
+    def cap(v):
+        try:
+            n = int(str(v if v is not None else '').strip())
+        except ValueError:
+            return None
+        return n if n > 0 else None
+    sys_cap, lru_cap = cap(limits.get('systems')), cap(limits.get('lrus'))
+    spec = ITEM_SHEETS['sheets']['systems']
+    if (sys_cap is None and lru_cap is None) or spec['sheet'] not in wb.sheetnames:
+        return ''
+    ws = wb[spec['sheet']]
+    type_col = fixed_item_columns('systems').get('unit_type', 'L')
+    systems = lrus = 0
+    for row in range(6, spec['endRow'] + 1):
+        if ws[f'A{row}'].value is None or not str(ws[f'A{row}'].value).strip():
+            continue
+        if str(ws[f'{type_col}{row}'].value or '').strip().upper() == 'SYSTEM':
+            systems += 1
+        else:
+            lrus += 1
+    program_type = ''
+    if '1. Program' in wb.sheetnames:
+        pws = wb['1. Program']
+        for r in range(1, pws.max_row + 1):
+            if pws.cell(r, 2).value == 'program.type':
+                program_type = str(pws.cell(r, 3).value or '').strip().upper()
+                break
+    problems = []
+    if sys_cap is not None and program_type != 'LRU' and systems > sys_cap:
+        problems.append(f'{systems} systems (this license allows {sys_cap}; subsystems count as systems)')
+    if lru_cap is not None and lrus > lru_cap:
+        problems.append(f'{lrus} LRUs (this license allows {lru_cap}; a row with no Type counts as an LRU)')
+    if not problems:
+        return ''
+    return ('The configuration was not saved. The System/LRU sheet would list ' + ' and '.join(problems) +
+            '. Remove rows, or ask MX Aero to raise the licensed number.')
+
 def main():
     data = json.load(sys.stdin)
     source_path = data['source']
@@ -184,6 +236,10 @@ def main():
     applied = apply_modifications(wb, modifications)
     from workbook_layout import normalize_workbook
     normalize_workbook(wb)
+    over = units_over_cap(wb, data.get('unit_limits'))
+    if over:
+        print(json.dumps({"error": over}))
+        return
 
     # Save to new versioned file
     destination = data.get('output_dir')

@@ -41,7 +41,7 @@ PN_TYPES=[
     ('POL','Policy','Quality policy, records retention policy'),
 ]
 TARGETS={key:row for _,_,fields in SPEC['groups'] for row,key in fields}
-LABELS={'logo_path':'Company Logo Path','no_end_user':'No End User','purchaser_name':'End User Name','purchaser_address':'End User Address','contract_number':'Contract Number','security_assurance_level':'Security Assurance Level','customer_name':'Company Name','customer_short_name':'Company Short Name','name':'Program Name','short_name':'Program Short Name','type':'Program Type','doc_prefix':'Document Prefix','doc_revision':'Document Revision','brand_color_primary':'Primary Color','brand_color_accent':'Accent Color','target_tc_date':'Target Certification / Authorization Date','tso_category':'Applicable TSO / ETSO'}
+LABELS={'do178_issue':'DO-178 Issue','software_plans_scope':'Software Plans And Standards','hardware_plans_scope':'Hardware Plans And Standards','arp4754_revision':'ARP4754 Revision','logo_path':'Company Logo Path','no_end_user':'No End User','purchaser_name':'End User Name','purchaser_address':'End User Address','contract_number':'Contract Number','security_assurance_level':'Security Assurance Level','customer_name':'Company Name','customer_short_name':'Company Short Name','name':'Program Name','short_name':'Program Short Name','type':'Program Type','doc_prefix':'Document Prefix','doc_revision':'Document Revision','brand_color_primary':'Primary Color','brand_color_accent':'Accent Color','target_tc_date':'Target Certification / Authorization Date','tso_category':'Applicable TSO / ETSO'}
 REQUIRED=set(SPEC['required'])
 def title(key):
     return ' '.join({'soi1':'SOI 1','soi2':'SOI 2','soi3':'SOI 3','soi4':'SOI 4','codr':'CoDR','pdr':'PDR','cdr':'CDR','trr':'TRR','eis':'EIS','mtow':'MTOW','kg':'kg','do160':'DO-160','tso':'TSO','tc':'TC','ata':'ATA','pn':'P/N','dal':'DAL','fdal':'FDAL','idal':'IDAL'}.get(w,w.title()) for w in key.split('_'))
@@ -93,7 +93,7 @@ def normalize_workbook(wb):
                 ws.cell(r,3).fill=PatternFill('solid',fgColor='E2EFD9');ws.cell(r,3).comment=comments.get(k)
                 ws.row_dimensions[r].height=max(28,((len(str(values.get(k) or ''))+53)//54)*14+8)
         ws.freeze_panes='A5';ws.sheet_view.showGridLines=False
-        validations={'type':['AIRCRAFT','SYSTEM','LRU'],'target_authority_primary':['FAA','EASA','TCCA','ANAC','CAAC','OTHER'],'cert_basis_type':['TC','STC','TSO','ETSO','PMA','OTHER'],'cert_regime':['CIVIL','MILITARY'],'do160_in_scope':['Yes','No']}
+        validations={'type':['AIRCRAFT','SYSTEM','LRU'],'target_authority_primary':['FAA','EASA','TCCA','ANAC','CAAC','OTHER'],'cert_basis_type':['TC','STC','TSO','ETSO','PMA','OTHER'],'cert_regime':['CIVIL','MILITARY'],'arp4754_revision':['A','B'],'software_plans_scope':['Shared','Separate'],'hardware_plans_scope':['Shared','Separate'],'do160_in_scope':['Yes','No'],'do160_revision':['G']}
         for k,options in validations.items():
             dv=DataValidation(type='list',formula1='"'+','.join(options)+'"',allow_blank=True);ws.add_data_validation(dv);dv.add('C'+str(TARGETS[k]))
     # Program values are located by their key in column B, and the key column is written only by
@@ -112,6 +112,54 @@ def normalize_workbook(wb):
             cell.font=Font(name='Arial',size=9,color='777777');cell.alignment=Alignment(wrap_text=True,vertical='center')
             cell.border=Border(left=keyline,right=keyline,top=keyline,bottom=keyline)
             ws.cell(r,3).fill=PatternFill('solid',fgColor='E2EFD9')
+    # DO-160 revision: G only (owner, 4 December 2026). Older workbooks offered G, F, E and D in the drop-down.
+    r=TARGETS['do160_revision']
+    if str(ws.cell(r,2).value or '')=='program.do160_revision':
+        addr='C'+str(r)
+        for dv in list(ws.data_validations.dataValidation):
+            if addr in dv.sqref:
+                dv.sqref.remove(addr)
+                if not str(dv.sqref).strip(): ws.data_validations.dataValidation.remove(dv)
+        dv=DataValidation(type='list',formula1='"G"',allow_blank=True);ws.add_data_validation(dv);dv.add(addr)
+    # ARP4754 edition (owner, 4 December 2026): a workbook laid out before the row existed gets the drop-down and A.
+    r=TARGETS['arp4754_revision']
+    if str(ws.cell(r,2).value or '')=='program.arp4754_revision':
+        addr='C'+str(r)
+        if not any(addr in dv for dv in ws.data_validations.dataValidation):
+            dv=DataValidation(type='list',formula1='"A,B"',allow_blank=True);ws.add_data_validation(dv);dv.add(addr)
+        if not str(ws.cell(r,3).value or '').strip():ws.cell(r,3).value='A'
+        for col,font in [(1,Font(name='Arial',size=11,bold=True)),(3,Font(name='Arial',size=11)),(5,Font(name='Arial',size=11))]:
+            ws.cell(r,col).font=font;ws.cell(r,col).alignment=Alignment(wrap_text=True,vertical='center');ws.cell(r,col).border=Border(left=keyline,right=keyline,top=keyline,bottom=keyline)
+        ws.row_dimensions[r].hidden=False
+    # Plans and standards, Shared (default) or Separate, per discipline (owner, 5 December 2026): a workbook laid
+    # out before the group existed gets its heading, the two rows, the drop-downs and Shared.
+    hr=next(h for h,t,_ in SPEC['groups'] if t=='Plans And Standards')
+    if not any(str(a).startswith('A%d:'%hr) for a in ws.merged_cells.ranges):
+        ws.merge_cells(start_row=hr,start_column=1,end_row=hr,end_column=5)
+    c=ws.cell(hr,1);c.fill=PatternFill('solid',fgColor='1F3A5F');c.font=Font(name='Arial',size=11,bold=True,color='FFFFFF');ws.row_dimensions[hr].height=28;ws.row_dimensions[hr].hidden=False
+    for k in ('software_plans_scope','hardware_plans_scope'):
+        r=TARGETS[k]
+        if str(ws.cell(r,2).value or '')!='program.'+k:continue
+        addr='C'+str(r)
+        if not any(addr in dv for dv in ws.data_validations.dataValidation):
+            dv=DataValidation(type='list',formula1='"Shared,Separate"',allow_blank=True);ws.add_data_validation(dv);dv.add(addr)
+        if not str(ws.cell(r,3).value or '').strip():ws.cell(r,3).value='Shared'
+        ws.cell(r,4).value=ws.cell(r,4).value or 'All Programs'
+        for col,font in [(1,Font(name='Arial',size=11,bold=True)),(3,Font(name='Arial',size=11)),(4,Font(name='Arial',size=11)),(5,Font(name='Arial',size=11))]:
+            ws.cell(r,col).font=font;ws.cell(r,col).alignment=Alignment(wrap_text=True,vertical='center');ws.cell(r,col).border=Border(left=keyline,right=keyline,top=keyline,bottom=keyline)
+        ws.cell(r,3).fill=PatternFill('solid',fgColor='E2EFD9');ws.row_dimensions[r].height=28;ws.row_dimensions[r].hidden=False
+    # DO-178 issue, B or C (owner, 5 December 2026; edited in the app on the Software Items tab): a workbook laid out
+    # before the row existed gets the drop-down and C.
+    r=TARGETS['do178_issue']
+    if str(ws.cell(r,2).value or '')=='program.do178_issue':
+        addr='C'+str(r)
+        if not any(addr in dv for dv in ws.data_validations.dataValidation):
+            dv=DataValidation(type='list',formula1='"B,C"',allow_blank=True);ws.add_data_validation(dv);dv.add(addr)
+        if not str(ws.cell(r,3).value or '').strip():ws.cell(r,3).value='C'
+        ws.cell(r,4).value=ws.cell(r,4).value or 'All Programs'
+        for col,font in [(1,Font(name='Arial',size=11,bold=True)),(3,Font(name='Arial',size=11)),(4,Font(name='Arial',size=11)),(5,Font(name='Arial',size=11))]:
+            ws.cell(r,col).font=font;ws.cell(r,col).alignment=Alignment(wrap_text=True,vertical='center');ws.cell(r,col).border=Border(left=keyline,right=keyline,top=keyline,bottom=keyline)
+        ws.cell(r,3).fill=PatternFill('solid',fgColor='E2EFD9');ws.row_dimensions[r].height=28;ws.row_dimensions[r].hidden=False
     # Brand colors were removed (owner, 29 November 2026): clear the rows an older workbook still has for them.
     for r in range(1,ws.max_row+1):
         if str(ws.cell(r,2).value or '').startswith('program.brand_color_'):
@@ -134,6 +182,7 @@ def normalize_workbook(wb):
         for r in range(6,31 if name=='4. Systems' else 61):sheet[col+str(r)].fill=PatternFill('solid',fgColor='E2EFD9');sheet[col+str(r)].alignment=Alignment(wrap_text=True,vertical='center')
     ensure_system_ata(wb)
     ensure_item_ata(wb)
+    ensure_item_plans_scope(wb)
     ensure_unit_type(wb)
     ensure_article_characteristics(wb)
 
@@ -246,6 +295,34 @@ def ensure_item_ata(wb):
         for r in range(6, last_row):
             sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
             sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
+
+def ensure_item_plans_scope(wb):
+    """Add the per-item Plans And Standards column (owner, 5 December 2026).
+
+    Blank follows the program's Software / Hardware Plans And Standards setting; Shared puts the item in
+    the one set written for the shared items; Separate gives it its own development, verification,
+    configuration management and quality assurance plans and standards. Column O on Software Items and
+    N on Hardware Items (workbook-items.json), one past ata_chapter. Nothing is back-filled.
+    """
+    for sheet_name, col, key in (('6. Software Items', 'O', 'sw.plans_scope'), ('7. Hardware Items', 'N', 'hw.plans_scope')):
+        if sheet_name not in wb.sheetnames: continue
+        sheet = wb[sheet_name]
+        if str(sheet[col + '5'].value or '').strip() != key:
+            sheet[col + '4'] = 'Plans And Standards'; sheet[col + '5'] = key
+            sheet[col + '4'].font = Font(name='Arial', size=11, bold=True, color='FFFFFF')
+            sheet[col + '4'].fill = PatternFill('solid', fgColor='1F3A5F')
+            sheet.column_dimensions[col].width = 20
+            sheet[col + '4'].comment = Comment(
+                'Optional. Blank follows the program setting (1. Program, Plans And Standards). Separate gives this '
+                'item its own development, verification, configuration management and quality assurance plans and '
+                'standards; Shared puts it in the one set written for the shared items.', 'ISAF')
+            for r in range(6, 61):
+                sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
+                sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
+        rng = '%s6:%s60' % (col, col)
+        if not any(rng in str(dv.sqref) for dv in sheet.data_validations.dataValidation):
+            dv = DataValidation(type='list', formula1='"Shared,Separate"', allow_blank=True); sheet.add_data_validation(dv); dv.add(rng)
+
 
 def ensure_system_ata(wb):
     """Add the per-system ATA chapter column (always K, after the PN columns) to an older workbook.

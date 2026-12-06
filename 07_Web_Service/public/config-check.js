@@ -5,8 +5,8 @@
 //   - each tab starts with a "Checks for this tab" panel whose items jump to the field or row;
 //   - the Build tab shows the status and does not start a build while blocking problems remain.
 (function(){
- const SECTION_TAB={program:'program',intake:'program',personnel:'personnel',authority:'authority',systems:'systems',safety:'safety',software_items:'software',hardware_items:'hardware',suppliers:'suppliers',tools:'tools',dev_environment:'dev_environment',environmental_baseline:'environmental_baseline',environmental_flow_down:'environmental_flow_down'};
- const ROW_SECTIONS=['systems','software_items','hardware_items','suppliers','tools','environmental_baseline','environmental_flow_down'];
+ const SECTION_TAB={program:'program',intake:'program',personnel:'personnel',authority:'authority',systems:'systems',safety:'safety',software_items:'software',hardware_items:'hardware',suppliers:'suppliers',tools:'tools',dev_environment:'dev_environment',environmental_baseline:'environmental_baseline',environmental_flow_down:'environmental_flow_down',program_milestones:'program_milestones'};
+ const ROW_SECTIONS=['systems','software_items','hardware_items','suppliers','tools','environmental_baseline','environmental_flow_down','program_milestones'];
  let findings=[],checkedSig='',pending=null,running=null,failed=false;
  // While a workbook loads, and until the first check of a newly loaded configuration has finished, no results
  // are shown (they would belong to the previous workbook or to a half-applied configuration).
@@ -26,7 +26,7 @@
  // Work out which Config Data tab (and, when possible, which field or row) a validator message refers to.
  function locate(message){
   const m=String(message||'');let x;
-  if((x=/\b(software_items|hardware_items|systems|suppliers|tools|environmental_baseline|environmental_flow_down)\[(\d+)\](?:\.([a-z0-9_]+))?/.exec(m))){
+  if((x=/\b(software_items|hardware_items|systems|suppliers|tools|environmental_baseline|environmental_flow_down|program_milestones)\[(\d+)\](?:\.([a-z0-9_]+))?/.exec(m))){
    const field=x[3]||(/\)?:\s*([a-z_]+)\b(?: is required| "| is invalid)/.exec(m)||[])[1];
    return {tab:SECTION_TAB[x[1]],path:field?`${x[1]}[${x[2]}].${field}`:null,row:{section:x[1],index:+x[2]}};
   }
@@ -101,10 +101,10 @@
   }
  }
  // Show messages in screen terms: field paths become their on-screen labels, sections their tab names.
- const SECTION_NAME={software_items:'Software Items',hardware_items:'Hardware Items',systems:'System/LRU',suppliers:'Suppliers',tools:'Tools',environmental_baseline:'Environmental Evidence',environmental_flow_down:'Environmental Requirements',dev_environment:'Development Environment'};
+ const SECTION_NAME={software_items:'Software Items',hardware_items:'Hardware Items',systems:'System/LRU',suppliers:'Suppliers',tools:'Tools',environmental_baseline:'Environmental Evidence',environmental_flow_down:'Environmental Requirements',dev_environment:'Development Environment',program_milestones:'Program Milestones'};
  function friendly(message){
   let m=String(message||'');
-  m=m.replace(/\b(software_items|hardware_items|systems|suppliers|tools|environmental_baseline|environmental_flow_down)\[(\d+)\](?: \(([^)]+)\))?/g,(_,sec,i,id)=>`${sec==='systems'&&typeof systemsTabName==='function'?systemsTabName():SECTION_NAME[sec]} row ${+i+1}${id?` (${id})`:''}`);
+  m=m.replace(/\b(software_items|hardware_items|systems|suppliers|tools|environmental_baseline|environmental_flow_down|program_milestones)\[(\d+)\](?: \(([^)]+)\))?/g,(_,sec,i,id)=>`${sec==='systems'&&typeof systemsTabName==='function'?systemsTabName():SECTION_NAME[sec]} row ${+i+1}${id?` (${id})`:''}`);
   m=m.replace(/\b(program|intake|personnel|authority|safety|dev_environment)\.([a-z0-9_]+(?:\.[a-z0-9_]+)?)\b/g,(all,sec,rest)=>{
    const key=rest.split('.').at(-1);let label='';try{label=typeof configLabel==='function'?configLabel(key,`${sec}.${rest}`):'';}catch{}
    if(sec==='personnel'&&rest.includes('.')){const role=rest.split('.')[0].replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()).replace(/\b(Pm|Qa|Pa|Cm)\b/g,x=>x.toUpperCase());const f=key==='email'?'Email':key==='name'?'Name':label||key;return `${role} ${f}`;}
