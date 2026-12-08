@@ -1,6 +1,7 @@
 /* Shared Config field descriptions, grounded in workbook reader and validator. */
 const CONFIG_FIELD_HELP = {
-  "pn": "Company-assigned part number of this system, software or hardware item. Kept separate from its internal item ID and document PN. Used in configuration identification and index documents; enter a controlled PN before certification release.",
+  "pn": "Base part number of this system, LRU, software or hardware item, set by you, for example 1234. Kept separate from its internal item ID and document PN. Documents print it followed by the Dash number (Base-Dash); enter a controlled PN before certification release.",
+  "pn_dash": "Dash number of the delivered configuration, set by you, for example 001 for 1234-001. It usually changes with each formal delivery (lab or rig testing, flight test aircraft, production) to match the purchase order it is delivered under. Every document prints it after the Base part number when it is generated, so regenerating the DDP and the DO-160 plans and reports picks up a new dash quickly; the DDP also shows it in its own cell, which you can change in each DDP issue.",
   "customer_name": "Legal company name used on document covers.",
   "include_scp": "Suppliers to a TC or STC applicant: Yes makes the program-level plan the Supplier Certification Plan, holding your commitment dates and the customer gates they lead; No (direct software or hardware item delivery) puts those dates in the PSAC and PHAC. Blank: Yes for a System or LRU program.",
   "customer_pscp_number": "Document number of the customer's or installer's Project Specific Certification Plan. Reference tables list it with this number instead of a prompt.",
@@ -67,8 +68,8 @@ const CONFIG_FIELD_HELP = {
   "function_summary": "Description of system function and scope used in system document context.",
   "fdal": "Assigned function development assurance level supplied by the safety/development process; used in system document context.",
   "idal_max": "Highest assigned item development assurance level for the system, used in system document context.",
-  "software_item_count": "Configured count of software items belonging to the system, supplied to system planning context.",
-  "hardware_item_count": "Configured count of hardware items belonging to the system, supplied to system planning context.",
+  "software_item_count": "Counted automatically from the Software Items rows whose Parent System is this unit or a unit below it; not typed.",
+  "hardware_item_count": "Counted automatically from the Hardware Items rows whose Parent System is this unit or a unit below it; not typed.",
   "primary_supplier": "Organization primarily responsible for this system, supplied to system planning context.",
   "aircraft_fha_classification_max": "Highest aircraft failure-condition classification established by the FHA. Enter the safety assessment result; ActaCert does not calculate it. Used in safety and system planning context.",
   "system_fha_classification_max": "Highest system failure-condition classification established by the FHA. Enter the safety assessment result; ActaCert does not calculate it. Used in safety and system planning context.",

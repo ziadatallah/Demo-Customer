@@ -38,9 +38,9 @@
  for(const key of ['software_scope','hardware_scope','supplier_scope','separate_cdp'])FIELD_META[key]={...FIELD_META[key],options:['','Yes','No']};
  FIELD_META.fdal={label:'FDAL',options:['','A','B','C','D','E']};FIELD_META.idal_max={label:'Maximum IDAL',options:['','A','B','C','D','E']};
  const templates={
- systems:{id:'',name:'',pn:'',short_name:'',function_summary:'',fdal:'',idal_max:'',software_item_count:'',hardware_item_count:'',primary_supplier:'',ata_chapter:'',unit_type:'',parent_unit:'',tso_numbers:'',modification_standard:'',unit_weight:'',unit_dimensions:'',time_rating:'',radio_transmitter:'',pressure_loads:'',measuring_accuracy:''},
- software_items:{id:'',name:'',pn:'',parent_system:'',dal:'',supplier:'',language:'',loc_estimate:'',formal_methods:false,notes:'',additional_documents:'',software_control_category:'',worst_case_severity:'',ata_chapter:'',plans_scope:''},
- hardware_items:{id:'',name:'',pn:'',parent_system:'',dal:'',supplier:'',technology:'',complexity:'',notes:'',language:'',additional_documents:'',do160_applies:false,ata_chapter:'',plans_scope:''},
+ systems:{id:'',name:'',pn:'',pn_dash:'',short_name:'',function_summary:'',fdal:'',idal_max:'',software_item_count:'',hardware_item_count:'',primary_supplier:'',ata_chapter:'',unit_type:'',parent_unit:'',tso_numbers:'',modification_standard:'',unit_weight:'',unit_dimensions:'',time_rating:'',radio_transmitter:'',pressure_loads:'',measuring_accuracy:''},
+ software_items:{id:'',name:'',pn:'',pn_dash:'',parent_system:'',dal:'',supplier:'',language:'',loc_estimate:'',formal_methods:false,notes:'',additional_documents:'',software_control_category:'',worst_case_severity:'',ata_chapter:'',plans_scope:''},
+ hardware_items:{id:'',name:'',pn:'',pn_dash:'',parent_system:'',dal:'',supplier:'',technology:'',complexity:'',notes:'',language:'',additional_documents:'',do160_applies:false,ata_chapter:'',plans_scope:''},
  suppliers:{id:'',name:'',role:'',items_delivered:[],highest_dal:'',cert_lead_name:'',cert_lead_email:'',flow_down_signed:'No',flow_down_date:'',country:'',work_countries:'',outside_us_percent:'',percentage_basis:'',oversight_notes:''},
  tools:{id:'',name:'',vendor:'',intended_use:'',lifecycle_data_affected:'',qualification_required:false,tql:'',qualification_status:''}
  };
@@ -200,8 +200,32 @@
   message=`Copied ${source.name||source.id||'the row'} as ${copy.id}. Give it its own PN and name before building.`;
   render();refreshConfig();return '';
  }
- function removeRow(section,index){
-  const item=configData[section][index];if(!confirm('Remove '+(item.name||item.id)+' from this configuration draft? Review any references to its ID. Stored documents are retained.'))return;
+ // Reorder rows (owner, 6 December 2026: program milestones). The whole table is saved in its new order; open
+ // decisions that name a row follow it.
+ function reorder(section,order){
+  const rows=configData[section]||[];if(order.every((from,to)=>from===to))return false;
+  configData[section]=order.map(i=>rows[i]);syncRows(section);
+  const where=new Map(order.map((from,to)=>[from,to]));
+  if(typeof openDecisionList==='function'&&typeof commitOpenDecisions==='function'&&openDecisionList().length){
+   commitOpenDecisions(openDecisionList().map(d=>{const m=new RegExp('^'+section+'\\[(\\d+)\\]').exec(d.path);return m&&where.has(Number(m[1]))?{...d,path:d.path.replace('['+m[1]+']','['+where.get(Number(m[1]))+']')}:d;}));
+  }
+  render();refreshConfig();return true;
+ }
+ function moveRow(section,index,by){
+  const rows=configData[section]||[],to=index+by;if(!rows[index]||to<0||to>=rows.length)return '';
+  const order=rows.map((_,i)=>i);order.splice(index,1);order.splice(to,0,index);
+  reorder(section,order);return `Moved ${rows[index]?.milestone||rows[index]?.name||rows[index]?.id||'the row'} ${by<0?'up':'down'}.`;
+ }
+ function sortMilestonesByDate(){
+  const rows=configData.program_milestones||[];
+  const day=r=>{const v=String(r?.target_date||'').trim();return /^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';};
+  const order=rows.map((_,i)=>i).sort((a,b)=>{const x=day(rows[a]),y=day(rows[b]);if(x&&y)return x<y?-1:x>y?1:a-b;if(x)return -1;if(y)return 1;return a-b;});
+  const undated=order.filter(i=>!day(rows[i])).length;
+  return reorder('program_milestones',order)?`Milestones sorted by target date.${undated?` ${undated} without a date kept their order at the end.`:''}`:'The milestones are already in date order.';
+ }
+ // options.confirmed: the caller has already asked (the Diagram's delete dialog, graphical builder chunk 6).
+ function removeRow(section,index,options={}){
+  const item=configData[section][index];if(!item)return;if(!options.confirmed&&!confirm('Remove '+(item.name||item.id)+' from this configuration draft? Review any references to its ID. Stored documents are retained.'))return;
   configData[section].splice(index,1);syncRows(section);
   const decisions=openDecisionList().filter(d=>!d.path.startsWith(`${section}[${index}].`)).map(d=>{const m=new RegExp('^'+section+'\\[(\\d+)\\]').exec(d.path);return m&&Number(m[1])>index?{...d,path:d.path.replace('['+m[1]+']','['+(Number(m[1])-1)+']')}:d;});commitOpenDecisions(decisions);render();refreshConfig();
  }
@@ -315,6 +339,7 @@
   for(const f of configFields())if(configRequired(f.path)&&String(configAt(f.path)??'').trim()==='')mark(f.path,true);
   // Capture current values after Config Data edits, then drop obsolete row-index cell patches.
   for(const section of Object.keys(configDraftMods._intakeRows||{}))syncRows(section);
+  if(configDraftMods._layout&&window.architectureBuilder?.layoutSnapshot)configDraftMods._layout=window.architectureBuilder.layoutSnapshot();
   return clone(configDraftMods);
  }
  async function createWorkbook(saveAs=false){
@@ -375,5 +400,5 @@
  function prepareNew(){if(busy)return;message='';render();toTop();chooseKind();}
  // File → Save Configuration (outside Config Data): the intake save, or a prompt when nothing is loaded.
  function save(saveAs){if(busy)return;if(!configData){message='Nothing to save yet. Start a new intake or load a configuration first.';render();toTop();return;}toTop();createWorkbook(saveAs===true);}
- window.intakeUI={prepareNew,save,render,chooseWorkbookDestination,deliverWorkbook,discardEmptyDestination,addRow,removeRow,duplicateRow,lastMessage:()=>message,reviewPanel,syncAll,canAddRows:section=>section in templates};render();
+ window.intakeUI={prepareNew,save,render,chooseWorkbookDestination,deliverWorkbook,discardEmptyDestination,addRow,removeRow,duplicateRow,moveRow,sortMilestonesByDate,lastMessage:()=>message,reviewPanel,syncAll,canAddRows:section=>section in templates};render();
 })();

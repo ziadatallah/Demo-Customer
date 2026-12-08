@@ -58,7 +58,12 @@ def ensure_engineering(wb):
     col=f['column'];ws[col+'4']=f['label'];ws[col+'4'].comment=Comment(f['help'],'ActaCert');ws[col+'5']=section+'.'+f['key'];ws.column_dimensions[col].width=32 if col not in ['A','B'] else 23
    ws.row_dimensions[5].hidden=True;ws.row_dimensions[4].height=36
    if section=='program_milestones':
-    for col,opts in (('F','Regulatory,Internal'),('G','Ours,Customer')):
+    # Source "Ours" is "Internal" (owner, 6 December 2026): an earlier workbook's values and list follow.
+    for row in range(6,ws.max_row+1):
+     if str(ws[f'G{row}'].value or '').strip()=='Ours':ws[f'G{row}'].value='Internal'
+    for d in ws.data_validations.dataValidation:
+     if d.formula1 and 'Ours' in d.formula1:d.formula1=d.formula1.replace('Ours','Internal')
+    for col,opts in (('F','Regulatory,Internal'),('G','Internal,Customer')):
      if not any(str(d.sqref)==f'{col}6:{col}500' for d in ws.data_validations.dataValidation):
       dv=DataValidation(type='list',formula1=f'"{opts}"',allow_blank=True);ws.add_data_validation(dv);dv.add(f'{col}6:{col}500')
    if section=='environmental_baseline' and not any(str(d.sqref)=='D6:D500' for d in ws.data_validations.dataValidation):

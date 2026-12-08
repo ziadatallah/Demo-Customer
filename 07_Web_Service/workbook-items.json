@@ -80,7 +80,8 @@
         "time_rating": "R",
         "radio_transmitter": "S",
         "pressure_loads": "T",
-        "measuring_accuracy": "U"
+        "measuring_accuracy": "U",
+        "pn_dash": "V"
       },
       "columns": [
         [
@@ -166,6 +167,10 @@
         [
           "U",
           "measuring_accuracy"
+        ],
+        [
+          "V",
+          "pn_dash"
         ]
       ]
     },
@@ -175,7 +180,8 @@
       "endRow": 60,
       "fixedColumns": {
         "ata_chapter": "N",
-        "plans_scope": "O"
+        "plans_scope": "O",
+        "pn_dash": "P"
       },
       "columns": [
         [
@@ -237,6 +243,10 @@
         [
           "O",
           "plans_scope"
+        ],
+        [
+          "P",
+          "pn_dash"
         ]
       ]
     },
@@ -246,7 +256,8 @@
       "endRow": 60,
       "fixedColumns": {
         "ata_chapter": "M",
-        "plans_scope": "N"
+        "plans_scope": "N",
+        "pn_dash": "O"
       },
       "columns": [
         [
@@ -305,6 +316,10 @@
         [
           "N",
           "plans_scope"
+        ],
+        [
+          "O",
+          "pn_dash"
         ]
       ]
     }
@@ -315,5 +330,11 @@
     "the program (Software / Hardware Plans And Standards: Shared, the default, or Separate). Shared items get one",
     "set written for all of them; a Separate item gets its own. Column O on Software Items and N on Hardware Items:",
     "one past ata_chapter, fixed so it never rides the PN shift."
+  ],
+  "_pnDash": [
+    "Base and Dash part numbers (owner, 6 December 2026): pn is the Base part number, pn_dash the Dash number,",
+    "both entered and controlled by the user. One column past the last each sheet uses, pinned so it never rides the PN shim:",
+    "V on Systems, P on Software Items, O on Hardware Items. Every document prints Base-Dash (build.js); the DDP also shows",
+    "Base and Dash in their own cells."
   ]
 }

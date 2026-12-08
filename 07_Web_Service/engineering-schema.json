@@ -287,9 +287,9 @@
         "key": "source",
         "column": "G",
         "label": "Source",
-        "help": "Ours: a commitment of this program. Customer: a gate set by the customer's or installer's PSCP, shown as an external dependency.",
+        "help": "Internal: a date this program sets and controls. Customer: a gate set by the customer's or installer's PSCP, shown as an external dependency.",
         "options": [
-          "Ours",
+          "Internal",
           "Customer"
         ]
       }

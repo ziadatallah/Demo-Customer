@@ -1,6 +1,6 @@
 ActaCert — Certification Document Generation Engine
 ================================================
-Version 6.0.18
+Version 6.0.23
 
 ActaCert generates a structured set of certification document templates from a
 populated configuration workbook. Each document is placed in the milestone

@@ -23,6 +23,10 @@ export const MIN_PASSWORD = 8; // owner, 19 November 2026
 const MAX_PASSWORD = 128;
 const SESSION_IDLE_MS = 8 * 60 * 60 * 1000;      // signed out after 8 hours without activity
 const SESSION_MAX_MS = 24 * 60 * 60 * 1000;      // and after 24 hours in any case
+// The Admin app on the owner's own computer (owner, 6 December 2026: "extend my inactivity in the admin app so i
+// don't have to relogin and lose my work"): 7 days without activity, 30 days in any case. Customer apps and a
+// hosted Admin service keep 8 and 24 hours.
+export const ADMIN_LOCAL_SESSION = Object.freeze({idleMs: 7 * 24 * 60 * 60 * 1000, maxMs: 30 * 24 * 60 * 60 * 1000});
 const LOCK_AFTER = 5;                            // consecutive wrong passwords before a lock
 const LOCK_MS = 15 * 60 * 1000;
 const SCRYPT = {N: 16384, r: 8, p: 1, keylen: 64};
@@ -78,7 +82,7 @@ export function temporaryPassword() {
   return Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
 }
 
-export function createAccountStore({file, eventsFile, clock = () => Date.now(), seats = null, singleSession = false, onEvent = null} = {}) {
+export function createAccountStore({file, eventsFile, clock = () => Date.now(), seats = null, singleSession = false, onEvent = null, idleMs = SESSION_IDLE_MS, maxMs = SESSION_MAX_MS} = {}) {
   if (!file) throw new Error("createAccountStore needs a file");
   const sessions = new Map(); // sha256(token) -> {accountId, created, seen}
   const replaced = new Map(); // sha256(token) -> time: sessions ended because the login signed in elsewhere
@@ -226,7 +230,7 @@ export function createAccountStore({file, eventsFile, clock = () => Date.now(), 
       const key = hashToken(token), s = sessions.get(key);
       if (!s) return null;
       const t = clock();
-      if (t - s.seen > SESSION_IDLE_MS || t - s.created > SESSION_MAX_MS) { sessions.delete(key); return null; }
+      if (t - s.seen > idleMs || t - s.created > maxMs) { sessions.delete(key); return null; }
       const account = load().accounts.find(a => a.id === s.accountId);
       if (!account || account.disabled) { sessions.delete(key); return null; }
       s.seen = t;

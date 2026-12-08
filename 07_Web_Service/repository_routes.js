@@ -1,4 +1,8 @@
 import path from 'node:path';
+import fs from 'node:fs';
+import os from 'node:os';
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import express from 'express';
 import multer from 'multer';
 import archiver from 'archiver';
@@ -18,6 +22,20 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  const program=req=>req.params.programId;
 
  const body=req=>req.auth?.mode==='oidc'?{...req.body,actor:requestActor(req)}:req.body;
+ // Export the Program Documents table to Excel (owner, 7 December 2026, Admin and Customer apps). The browser sends
+ // the table as shown (every document, current sort); the server checks the program and writes the workbook.
+ router.post('/programs/:programId/documents-export',authorize('repository.read'),run(async(req,res)=>{
+  const p=await store.read(program(req)),columns=req.body?.columns,rows=req.body?.rows;
+  if(!Array.isArray(columns)||!Array.isArray(rows)||columns.length>40||rows.length>20000)throw new RepositoryError('Send the table columns and rows to export.',400);
+  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'actacert-export-')),out=path.join(dir,'export.xlsx');
+  try{
+   await new Promise((resolve,reject)=>{const child=execFile(process.platform==='win32'?'python':'python3',[path.join(path.dirname(fileURLToPath(import.meta.url)),'table_xlsx.py'),out],{timeout:60000,maxBuffer:5*1024*1024},e=>e?reject(e):resolve());
+    child.stdin.on('error',()=>{});child.stdin.end(JSON.stringify({sheet:'Program Documents',title:`${p.name} · Program Documents · ${new Date().toISOString().slice(0,10)}`,columns:columns.map(String),widths:req.body?.widths,rows:rows.map(r=>Array.isArray(r)?r.map(v=>String(v??'')):[])}));});
+   const name=`${safeName(p.name||'Program')}_Program_Documents_${new Date().toISOString().slice(0,10)}.xlsx`;
+   res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+   res.setHeader('Content-Disposition',`attachment; filename="${name.replace(/[^\x20-\x7e]/g,'_').replace(/"/g,'')}"; filename*=UTF-8''${encodeURIComponent(name)}`);res.send(fs.readFileSync(out));
+  }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ }));
  router.get('/programs',authorize('repository.read'),run(async(req,res)=>res.json(await store.list())));
  router.post('/programs',authorize('program.create'),run(async(req,res)=>res.status(201).json(await store.create(req.body,requestActor(req,req.body.actor)))));
  // requirementsHash: the requirements the next build writes in, so Program Documents can show which edited documents

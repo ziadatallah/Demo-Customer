@@ -9,6 +9,8 @@
  let demoUser='';
  const actor=()=>String(window.isafUserName||demoUser||window.isafCompanyName||'').trim()||'ActaCert user';
  let selectedId='';
+ // List or Document tree (owner, 6 December 2026); the tree draws the same register (document-tree.js).
+ let docView='list';
  const tokenKey=(pid,did)=>'isaf.checkout.'+pid+'.'+did;
  const token=(did)=>tokens.get(tokenKey(program.id,did))||storage.get(tokenKey(program.id,did));
  const remember=(did,value)=>{const k=tokenKey(program.id,did);value?tokens.set(k,value):tokens.delete(k);storage.set(k,value);};
@@ -40,6 +42,25 @@
  // has until the user chooses to update it here (owner, 6 December 2026); a generated one takes them at the next build.
  const REQUIREMENT_TARGETS=new Set(['HLR','LLR','HRD','REQ-Sys','Trace','SVCP','VMAT-Sys','PR-SWRD','PR-SDD','PR-HRD','Sys-SRR']);
  let nameSort='';
+ let shownDocs=[];
+ const EXPORT_COLUMNS=['Document PN','Name','Category','Owner','Milestone','Working version','Released','Checkout','Pending review','Requirements'];
+ const EXPORT_WIDTHS=[26,34,16,18,12,16,14,16,10,22];
+ function exportRow(d){const head=version(d,d.head),released=version(d,d.released),state=requirementsState(d);
+  return [d.pn,d.title,d.category,d.owner||'Unassigned',d.milestone||'—',head?.label||'—',released?.label||'—',d.checkout?.owner||'Available',
+   String(d.versions.filter(v=>v.status==='Candidate'&&!d.candidateDecisions[v.id]).length),
+   state==='current'?'Current':state==='next-build'?'At next build':state==='older'?(d.applyRequirements?'Older, update at next build':'Older, keep'):'—'];}
+ async function exportDocuments(buttonEl){
+  if(!program)return;
+  const docs=shownDocs;
+  buttonEl.disabled=true;
+  try{
+   const r=await fetch(`/api/repository/programs/${encodeURIComponent(program.id)}/documents-export`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({columns:EXPORT_COLUMNS,widths:EXPORT_WIDTHS,rows:docs.map(exportRow)})});
+   if(!r.ok){let m=`Export failed (${r.status}).`;try{m=(await r.json()).error||m;}catch{}throw new Error(m);}
+   const blob=await r.blob(),name=/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')||'')?.[1]||'Program_Documents.xlsx';
+   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+   setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);
+  }catch(e){notify(e.message,true);}finally{buttonEl.disabled=false;}
+ }
  function requirementsState(d){
   const code=String(d.generationKey||'').split('::')[0];
   if(!REQUIREMENT_TARGETS.has(code)||!program.requirementsHash)return '';
@@ -48,13 +69,26 @@
   return head.source?.kind==='generated'?'next-build':'older';
  }
  async function chooseRequirements(ids,apply){if(!ids.length)return;await api(route('/requirements-choice'),{method:'POST',body:{documentIds:ids,apply,actor:actor()}});for(const d of program.documents)if(ids.includes(d.id)){if(apply)d.applyRequirements=true;else delete d.applyRequirements;}renderDocuments();notify(apply?`${ids.length} document(s) will take the imported requirements at the next build.`:`${ids.length} document(s) will keep their current requirements.`);}
- function renderDocuments(){const host=$('repoDocuments');host.replaceChildren();if(!program){host.innerHTML='<p class="repo-empty">Load a configuration and build documents, or create a program here to import existing files.</p>';$('repoRequirementsBar').classList.add('hidden');return;}
+ function renderDocuments(){const host=$('repoDocuments');host.replaceChildren();if(!program){host.classList.remove('hidden');$('repoTree').classList.add('hidden');host.innerHTML='<p class="repo-empty">Load a configuration and build documents, or create a program here to import existing files.</p>';$('repoRequirementsBar').classList.add('hidden');return;}
   const q=$('repoSearch').value.toLowerCase(),category=$('repoCategory').value,olderOnly=$('repoRequirementsOlder').checked;
   let docs=program.documents.filter(d=>(!category||d.category===category)&&(!olderOnly||requirementsState(d)==='older')&&[d.pn,d.title,d.owner,d.item,d.milestone,d.category].join(' ').toLowerCase().includes(q));
+  const tree=$('repoTree');$('repoViewList').setAttribute('aria-pressed',String(docView==='list'));$('repoViewTree').setAttribute('aria-pressed',String(docView==='tree'));
+  host.classList.toggle('hidden',docView==='tree');tree.classList.toggle('hidden',docView!=='tree');
+  if(docView==='tree'){const shown=new Set(docs.map(d=>d.id)),filtered=docs.length!==program.documents.length;$('repoRequirementsBar').classList.add('hidden');$('repoDocumentCount').textContent=filtered?`${docs.length} of ${program.documents.length} documents match; the others are dimmed`:'';
+   window.isafDocTree.render(tree,{documents:program.documents,structure:program.structure,builds:program.builds,match:filtered?d=>shown.has(d.id):null,onOpen:id=>showDocument(id)});return;}
+  tree.replaceChildren();
   if(nameSort)docs=[...docs].sort((a,b)=>(nameSort==='asc'?1:-1)*String(a.title).localeCompare(String(b.title),'en',{sensitivity:'base',numeric:true})||String(a.pn).localeCompare(String(b.pn),'en'));
   const older=program.documents.filter(d=>requirementsState(d)==='older');
   $('repoRequirementsBar').classList.toggle('hidden',!older.length&&!olderOnly);
   $('repoRequirementsNote').textContent=older.length?`${older.length} edited document(s) hold older imported requirements. Tick the ones that should take the current requirements at the next build; the others keep what they have.`:'No edited document holds older imported requirements.';
+  // Export to Excel, top right of the table (owner, 7 December 2026, Admin and Customer apps): exactly the rows the
+  // table shows (search, category and Show only these applied), in its sort, with its columns.
+  shownDocs=docs;
+  const tools=document.createElement('div');tools.className='repo-table-tools';
+  const exportButton=document.createElement('button');exportButton.type='button';exportButton.id='repoExportXlsx';exportButton.className='repo-icon-button';
+  exportButton.title=`Export the ${docs.length} document${docs.length===1?'':'s'} shown to Excel`;exportButton.setAttribute('aria-label',exportButton.title);
+  exportButton.innerHTML='<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="2.5" y="2.5" width="11" height="15" rx="1.5" fill="#fff" stroke="#1d6f42" stroke-width="1.4"/><path d="M5 6.5h6M5 9.5h6M5 12.5h6M8 5v10" stroke="#1d6f42" stroke-width="1.1"/><path d="M13 10h5.5M16 7.5l2.5 2.5-2.5 2.5" fill="none" stroke="#1d6f42" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  exportButton.addEventListener('click',()=>exportDocuments(exportButton));tools.appendChild(exportButton);host.appendChild(tools);
   const table=document.createElement('table');table.className='repo-table repo-docs-table';
   const sortTitle=dir=>dir==='asc'?'Sort by name, A to Z':'Sort by name, Z to A';
   table.innerHTML=`<thead><tr><th>Document PN</th><th>Name <span class="repo-sort"><button type="button" data-sort="asc" title="${sortTitle('asc')}" aria-label="${sortTitle('asc')}"${nameSort==='asc'?' aria-pressed="true"':''}>&#9650;</button><button type="button" data-sort="desc" title="${sortTitle('desc')}" aria-label="${sortTitle('desc')}"${nameSort==='desc'?' aria-pressed="true"':''}>&#9660;</button></span></th><th>Category</th><th>Owner</th><th>Milestone</th><th>Working version</th><th>Released</th><th>Checkout</th><th>Pending review</th><th>Requirements</th></tr></thead>`;
@@ -157,9 +191,10 @@
  $('repoImport').onclick=()=>importDialog();$('repoBaseline').onclick=()=>baselineDialog();
  $('repoControl').onclick=()=>action(async()=>{if(!program)return;const enabled=!program.underDocumentControl;const message=enabled?`Enable document control for ${program.documents.length} documents? Current versions become the starting inventory; they are not automatically approved.`:'Turn document control off? History and baselines remain protected; new builds of documents that were controlled are still saved for review (Pending review).';if(!confirm(message))return;const reason=prompt('Reason for this change:');if(!reason)return;await api(route('/control'),{method:'POST',body:{enabled,confirm:true,reason,actor:actor()}});await refresh(program.id);});
  $('repoBuildMode').onchange=()=>{$('repoAcknowledge').checked=false;renderBuildSource();};
+ $('repoViewList').onclick=()=>{docView='list';renderDocuments();};$('repoViewTree').onclick=()=>{docView='tree';renderDocuments();};
  $('repoSearch').oninput=renderDocuments;$('repoRequirementsOlder').onchange=renderDocuments;$('repoCategory').onchange=renderDocuments;$('repoRoadmapSearch').oninput=()=>action(renderRoadmap);$('repoRoadmapFilter').onchange=()=>action(renderRoadmap);
  // Hosted trial: Document Control is off, so repository calls are skipped (index.html sets hostedTrial).
  const trial=()=>typeof hostedTrial!=='undefined'&&hostedTrial;
- window.repoUI={current:()=>program,actor,create:()=>{if(!trial())createDialog();},invalidateSwitch(){++loadSequence;},refresh:()=>trial()?Promise.resolve():action(()=>refresh()),onTab:()=>{if(!trial())action(()=>refresh());},async forConfiguration(){if(trial())return;const data=configData?.program;if(!data)return;await refresh();const match=programs.find(p=>p.name===data.name&&p.company===data.customer_name&&p.prefix===data.doc_prefix);await loadProgram(match?.id||'');if(match)await saveCurrentConfiguration(match.id);},buildOptions(){return {programId:program?.id||'',actor:actor(),mode:$('repoBuildMode').value,acknowledge:$('repoAcknowledge').checked};},async afterBuild(result){if(trial())return;await refresh(result.programId);try{await saveCurrentConfiguration(result.programId);}catch(error){notify('Build saved; configuration connection needs attention: '+error.message,true);return;}notify(`${result.buildName}: ${result.docCount} document versions recorded.`);}};
+ window.repoUI={current:()=>program,showDocument:id=>showDocument(id),actor,create:()=>{if(!trial())createDialog();},invalidateSwitch(){++loadSequence;},refresh:()=>trial()?Promise.resolve():action(()=>refresh()),onTab:()=>{if(!trial())action(()=>refresh());},async forConfiguration(){if(trial())return;const data=configData?.program;if(!data)return;await refresh();const match=programs.find(p=>p.name===data.name&&p.company===data.customer_name&&p.prefix===data.doc_prefix);await loadProgram(match?.id||'');if(match)await saveCurrentConfiguration(match.id);},buildOptions(){return {programId:program?.id||'',actor:actor(),mode:$('repoBuildMode').value,acknowledge:$('repoAcknowledge').checked};},async afterBuild(result){if(trial())return;await refresh(result.programId);try{await saveCurrentConfiguration(result.programId);}catch(error){notify('Build saved; configuration connection needs attention: '+error.message,true);return;}notify(`${result.buildName}: ${result.docCount} document versions recorded.`);}};
  (window.isafEditionReady||Promise.resolve({edition:document.body.dataset.edition||'full'})).then(health=>{demoUser=health?.edition==='demo'?String(health.demoProfile?.user||''):'';if(health?.authRequired&&!$('apiKey')?.value){const editionName=health?.edition==='demo'?'Demo':'Customer';notify(`Enter the ${editionName} access key under Tools \u2192 Access key\u2026, then select a sample workbook.`);render();return;}if(trial())return;return action(()=>refresh());});
 })();

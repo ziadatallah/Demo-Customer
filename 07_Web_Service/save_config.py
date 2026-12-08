@@ -104,8 +104,12 @@ def apply_modifications(wb, modifications):
         save_intake(wb,modifications['_intake']);applied += 1
     if '_documentPNs' in modifications:
         ensure_document_pns(wb,modifications['_documentPNs']);applied += 1
+    if '_layout' in modifications:
+        # Diagram block positions (graphical builder chunk 6): view data on its own sheet, never a register cell.
+        from diagram_layout import save_layout
+        save_layout(wb,modifications['_layout']);applied += 1
     for mod_path, value in modifications.items():
-        if mod_path in ['_intakeRows','_intake','_documentPNs']:continue
+        if mod_path in ['_intakeRows','_intake','_documentPNs','_layout']:continue
         if mod_path.startswith('intake.'):
             from intake_workbook import save_intake
             existing=read_intake(wb)
@@ -179,6 +183,68 @@ def apply_modifications(wb, modifications):
         applied += 1
     return applied
 
+def item_counts(units, software, hardware):
+    """Software and hardware items per System/LRU row, counted from the item rows (owner, 6 December 2026: the counts
+    are never typed). A unit counts the items whose Parent System is the unit itself or any unit below it (Parent
+    Unit chain). With one unit only, every item belongs to it, whatever its Parent System says.
+    units: [(id, parent_unit)], software/hardware: [parent_system text]. Returns {id: (sw, hw)}."""
+    ids = [u for u, _ in units]
+    parent = {u: p for u, p in units}
+    def below(root):
+        out = {root}
+        changed = True
+        while changed:
+            changed = False
+            for u in ids:
+                if u not in out and parent.get(u) in out:
+                    out.add(u); changed = True
+        return out
+    split = lambda text: {x.strip() for x in str(text or '').replace(';', ',').split(',') if x.strip()}
+    result = {}
+    for u in ids:
+        if len(ids) == 1:
+            result[u] = (len(software), len(hardware)); continue
+        scope = below(u)
+        result[u] = (sum(1 for t in software if split(t) & scope), sum(1 for t in hardware if split(t) & scope))
+    return result
+
+def fill_item_counts(wb):
+    """Write the derived counts into the System/LRU sheet. Columns are found by their row-5 keys, as the workbook
+    reader finds them (a sample workbook can order them differently); nothing is written when a key is missing."""
+    spec = ITEM_SHEETS['sheets']
+    def keyed(ws, *names):
+        wanted = {n.lower() for n in names}
+        for c in range(1, ws.max_column + 1):
+            if str(ws.cell(5, c).value or '').strip().lower() in wanted:
+                return c
+        return None
+    if spec['systems']['sheet'] not in wb.sheetnames:
+        return
+    ws = wb[spec['systems']['sheet']]
+    c_id = keyed(ws, 'system.id', 'sys.id')
+    c_parent = keyed(ws, 'sys.parent_unit', 'system.parent_unit')
+    c_sw = keyed(ws, 'system.software_items.count', 'system.software_item_count', 'sys.software_item_count')
+    c_hw = keyed(ws, 'system.hardware_items.count', 'system.hardware_item_count', 'sys.hardware_item_count')
+    if not (c_id and c_sw and c_hw):
+        return
+    units = []
+    for row in range(spec['systems']['startRow'], spec['systems']['endRow'] + 1):
+        uid = str(ws.cell(row, c_id).value or '').strip()
+        if uid:
+            units.append((row, uid, str(ws.cell(row, c_parent).value or '').strip() if c_parent else ''))
+    def parents(section, prefix):
+        if spec[section]['sheet'] not in wb.sheetnames:
+            return []
+        sh = wb[spec[section]['sheet']]
+        c_item, c_ps = keyed(sh, f'{prefix}.id'), keyed(sh, f'{prefix}.parent_system')
+        if not c_item:
+            return []
+        return [sh.cell(r, c_ps).value if c_ps else '' for r in range(spec[section]['startRow'], spec[section]['endRow'] + 1)
+                if str(sh.cell(r, c_item).value or '').strip()]
+    counts = item_counts([(u, p) for _, u, p in units], parents('software_items', 'sw'), parents('hardware_items', 'hw'))
+    for row, uid, _ in units:
+        ws.cell(row, c_sw).value, ws.cell(row, c_hw).value = counts[uid]
+
 def units_over_cap(wb, limits):
     """Licensed unit caps (owner, 12 November 2026), the same rule as unit_links.js unitsOverCap: System
     rows count as systems (subsystems included), every other row as an LRU, and the systems cap does not
@@ -236,6 +302,7 @@ def main():
     applied = apply_modifications(wb, modifications)
     from workbook_layout import normalize_workbook
     normalize_workbook(wb)
+    fill_item_counts(wb)
     over = units_over_cap(wb, data.get('unit_limits'))
     if over:
         print(json.dumps({"error": over}))

@@ -1,6 +1,6 @@
 {
   "name": "isaf-web-service",
-  "version": "6.0.18",
+  "version": "6.0.23",
   "description": "ActaCert Document Generation Web Service",
   "type": "module",
   "main": "server.js",

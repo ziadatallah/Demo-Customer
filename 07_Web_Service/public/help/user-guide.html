@@ -48,7 +48,7 @@
 <body>
 <header class="guide-head">
   <h1>ActaCert User Guide</h1>
-  <p>Integrated Standards Assurance Framework — Customer Edition, version 6.0.18. Step-by-step instructions for preparing your configuration and generating your certification documents.</p>
+  <p>Integrated Standards Assurance Framework — Customer Edition, version 6.0.23. Step-by-step instructions for preparing your configuration and generating your certification documents.</p>
 </header>
 <div class="wrap">
 <div class="toolbar"><button type="button" onclick="window.print()">Print or save as PDF</button></div>
@@ -212,6 +212,20 @@ LibreOffice is not needed. <code>START.command</code> and <code>START.bat</code>
 </table>
 <figure><img src="img/user-guide/10-config-personnel.jpg" alt="Personnel tab with list of missing names and emails"><figcaption>Figure 9. Personnel. The panel at the top of each tab lists what is missing on that tab.</figcaption></figure>
 <figure><img src="img/user-guide/11-config-software.jpg" alt="Software Items tab with no rows yet"><figcaption>Figure 10. Software Items. When software is in scope but no item exists yet, the panel says so; select the message to jump to <span class="ui">+ Add Item</span>.</figcaption></figure>
+<h3 id="diagram">The Diagram view</h3>
+<p>Select <span class="ui">Diagram</span> at the end of the Config Data tabs to see and edit the systems and LRUs as a block diagram. The Program block is at the top, and each system or LRU sits under the system its Parent Unit names. The diagram shows the same rows as the System/LRU tab: a change in one shows in the other, and nothing is kept until you save the configuration workbook.</p>
+<ul>
+  <li><b>Add.</b> Drag System or LRU from the palette onto the canvas (or select it and press Enter). The new row gets its ID the same way <span class="ui">+ Add Item</span> does, and the licensed limit applies.</li>
+  <li><b>Move.</b> Drag a block, or select it and use the arrow keys (hold Shift for bigger steps).</li>
+  <li><b>Zoom and pan.</b> Use the &minus;, percentage, + and <span class="ui">Fit</span> buttons at the top right of the canvas, hold Ctrl (&#8984; on a Mac) and turn the mouse wheel or pinch on a trackpad, or press &minus;, + and 0 while a block is selected. Select the percentage to go back to 100%, and <span class="ui">Fit</span> to see the whole diagram. Drag an empty part of the canvas to move the view. Zoom changes only the view; block positions are saved at their real size.</li>
+  <li><b>Link.</b> Drag the dot at the top of a block onto the system it belongs to, or onto the Program block to clear its parent. The target turns green when the link is allowed and red when it is not; the status line says why. Only a system can contain other units, and no unit can end up inside itself. Without a mouse, press L on a block, then pick the parent and press Enter.</li>
+  <li><b>Software and hardware items.</b> Each item is a slim block (software teal, hardware brown) in a column under the system or LRU its Parent System names first; a dotted line joins it to any other unit it is also in. Drag Software item or Hardware item from the palette onto a system or LRU to add one inside it (or onto empty canvas for one with no Parent System). Drag the dot on an item's left onto a system or LRU to add that unit to its Parent System, keeping the others, or onto the Program block to clear it. In an LRU program with more than one LRU, every item must name at least one, so the Program block refuses it. To take one unit off an item, open the item's fields and clear it in Parent System. Clear <span class="ui">Show items</span> to see the units alone.</li>
+  <li><b>Edit fields.</b> Double-click a block, press Enter on a selected block, or select <span class="ui">Edit fields…</span>. The dialog shows the same fields as the tab, with the same help notes.</li>
+  <li><b>Delete.</b> Select a block and select <span class="ui">Delete…</span> (or press Delete). An item's row is removed from its sheet. When the block is a system with units inside, choose to keep those units or to delete them too. Kept units stay intact and become parentless (Parent Unit N/A). Software and hardware items are never deleted with a unit; an item that named it as its Parent System loses that entry and is parentless if it had no other, so check its Parent System afterwards. To remove a unit or item, delete it specifically.</li>
+  <li><b>Auto-arrange.</b> Puts every block back in the automatic layout.</li>
+  <li><b>Undo and Redo.</b> Select <span class="ui">Undo</span> or <span class="ui">Redo</span>, or press Ctrl+Z and Ctrl+Y (&#8984;Z and &#8679;&#8984;Z on a Mac), to step back and forward through the changes made on the diagram: adding, moving, linking, deleting, auto-arrange, and each visit to a block's fields. A change made on a tab or in Program Intake is not undone here; after one, the diagram's history starts again. Loading or saving the workbook also starts it again.</li>
+</ul>
+<p>Where you place the blocks is saved with the workbook, in the sheet <span class="ui">19. Diagram Layout</span>. It only affects the picture: no document or check reads it, and deleting the sheet just returns the diagram to the automatic layout.</p>
 
 <h2 id="checks">8. Fix problems before you build</h2>
 <p>ActaCert checks your configuration with the same rules the build uses, while you work, so you see problems before you press Build.</p>

@@ -1,0 +1,105 @@
+/* Graphical architecture builder: the Diagram view beside the Config Data tabs (architecture-builder.js). */
+.config-tab-bar button.config-tab-diagram { margin-left: .9rem !important; }
+
+.ab-root { margin-top: .2rem; }
+.ab-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .55rem; }
+.ab-hint { margin: 0; font-size: .86rem; line-height: 1.45; color: var(--text-muted, #596579); flex: 1 1 22rem; }
+.ab-bar button { flex: none; font-size: .82rem; padding: .35rem .8rem; }
+.ab-status { flex: 1 0 100%; margin: 0; min-height: 1.2em; font-size: .84rem; color: var(--text, #1A1F2B); }
+.ab-body-row { display: flex; gap: .8rem; align-items: stretch; }
+
+.ab-palette { flex: 0 0 11.5rem; border: 1px solid var(--border, #B8C2CE); border-radius: 8px; background: var(--surface, #fff); padding: .6rem; align-self: flex-start; }
+.ab-palette h3 { margin: 0 0 .5rem; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted, #596579); }
+.ab-entry { display: flex; gap: .5rem; align-items: center; padding: .4rem .45rem; margin-bottom: .4rem; border: 1px solid #D5DDE6; border-radius: 6px; background: #F7F9FB; cursor: default; touch-action: none; user-select: none; }
+.ab-entry[role="button"][aria-disabled="false"] { cursor: grab; }
+.ab-entry[role="button"][aria-disabled="false"]:hover { background: #EEF3F8; border-color: #9FB3C8; }
+.ab-entry[role="button"]:focus-visible { outline: 2px solid #2F80ED; outline-offset: 1px; }
+.ab-entry strong { display: block; font-size: .85rem; color: var(--text, #1A1F2B); }
+.ab-entry small { display: block; font-size: .72rem; line-height: 1.3; color: var(--text-muted, #596579); }
+.ab-swatch { flex: none; width: 22px; height: 16px; border-radius: 3px; border: 2px solid #64748b; border-top-width: 6px; background: #fff; }
+.ab-entry-program .ab-swatch { border-color: #0f1f36; }
+.ab-entry-system .ab-swatch { border-color: #1F3A5F; }
+.ab-entry-lru .ab-swatch { border-color: #3A6B9F; }
+.ab-entry-capped { opacity: .55; }
+.ab-entry-capped small { color: #B23A3A; }
+.ab-legend { display: flex; flex-direction: column; gap: .3rem; margin-top: .7rem; padding-top: .55rem; border-top: 1px solid #E3E8EE; font-size: .72rem; color: var(--text-muted, #596579); }
+.ab-legend span { display: inline-flex; align-items: center; gap: .4rem; }
+
+.ab-canvas-wrap { flex: 1 1 auto; min-width: 0; position: relative; }
+.ab-scroll { min-width: 0; overflow: auto; max-height: 74vh; border: 1px solid var(--border, #B8C2CE); border-radius: 8px; background: #f4f7fb; }
+.ab-scroll.ab-drop-target { outline: 2px dashed #2F80ED; outline-offset: -2px; }
+.ab-canvas { display: block; font-family: inherit; min-width: 100%; min-height: 26rem; touch-action: none; user-select: none; }
+.ab-block { cursor: grab; outline: none; }
+.ab-block.ab-dragging { cursor: grabbing; }
+.ab-halo { fill: none; stroke: none; }
+.ab-block.ab-selected .ab-halo { stroke: #2F80ED; stroke-width: 2.5; }
+.ab-block:focus-visible .ab-halo { stroke: #2F80ED; stroke-width: 1.5; stroke-dasharray: 4 3; }
+.ab-block.ab-selected:focus-visible .ab-halo { stroke-width: 2.5; stroke-dasharray: none; }
+.ab-ghost { position: fixed; z-index: 1000; width: 196px; height: 66px; box-sizing: border-box; pointer-events: none; border: 1.5px solid #3A6B9F; border-top-width: 20px; border-radius: 7px; background: rgba(255, 255, 255, .85); padding: .45rem .6rem; font-size: 13px; font-weight: 700; color: #1A1F2B; opacity: .9; box-shadow: 0 4px 12px rgba(15, 23, 42, .18); }
+.ab-ghost-system { border-color: #1F3A5F; }
+.ab-body { fill: #fff; stroke-width: 1.5; }
+.ab-block { filter: drop-shadow(0 1px 1px rgba(15, 23, 42, .1)); }
+.ab-kind { fill: #fff; font-size: 9.5px; font-weight: 700; letter-spacing: .05em; }
+.ab-flag { fill: #fff; font-size: 12px; font-weight: 800; }
+.ab-name { fill: #1A1F2B; font-size: 13px; font-weight: 700; }
+.ab-program .ab-name { font-size: 15px; }
+.ab-meta { fill: #596579; font-size: 11px; }
+.ab-link { fill: none; stroke: #475569; stroke-width: 1.6; }
+.ab-link-broken { stroke: #B23A3A; stroke-dasharray: 6 4; }
+.ab-flag-warn { fill: #B7791F; stroke: #fff; stroke-width: 1; }
+
+/* Links (chunk 4): the dot a link is dragged from, the line that follows the pointer, and the target's verdict. */
+.ab-handle { cursor: crosshair; }
+.ab-handle-hit { fill: transparent; }
+.ab-handle-dot { fill: #fff; stroke-width: 2; }
+.ab-handle:hover .ab-handle-dot, .ab-linking .ab-handle-dot { fill: #2F80ED; stroke: #2F80ED; }
+.ab-rubber { fill: none; stroke: #2F80ED; stroke-width: 2; stroke-dasharray: 5 4; pointer-events: none; }
+.ab-block.ab-linking .ab-halo { stroke: #2F80ED; stroke-width: 2.5; stroke-dasharray: 5 4; }
+.ab-block.ab-target-ok .ab-halo { stroke: #2E7D4F; stroke-width: 3; stroke-dasharray: none; }
+.ab-block.ab-target-no .ab-halo { stroke: #B23A3A; stroke-width: 3; stroke-dasharray: none; }
+
+@media (max-width: 720px) {
+  .ab-body-row { flex-direction: column; }
+  .ab-palette { flex-basis: auto; align-self: stretch; }
+}
+
+/* Property dialog (chunk 5): the item's fields, in the card layout of its Config Data tab. */
+.ab-actions { display: inline-flex; gap: .4rem; flex-wrap: wrap; }
+.ab-dialog { width: min(980px, 94vw); max-height: 88vh; margin: auto; padding: 0; border: 1px solid #c7d2df; border-radius: 9px; background: var(--surface, #fff); color: var(--text, #1A1F2B); box-shadow: 0 12px 36px rgba(15, 23, 42, .25); }
+.ab-dialog::backdrop { background: #172b4d80; }
+.ab-dialog-card { border: 0; border-radius: 9px; display: flex; flex-direction: column; max-height: 88vh; }
+.ab-dialog-card > .config-card-head { position: sticky; top: 0; z-index: 1; }
+.ab-dialog-kind { font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: #fff; background: #1F3A5F; border-radius: 4px; padding: .1rem .4rem; flex: none; }
+.ab-dialog-note { margin: .6rem .9rem 0; font-size: .82rem; }
+.ab-dialog-status { margin: .25rem .9rem 0; min-height: 1.1em; font-size: .84rem; color: var(--text, #1A1F2B); }
+.ab-dialog-body { overflow: auto; min-height: 0; }
+.ab-dialog-body > .config-table { margin: .6rem .9rem .9rem; width: calc(100% - 1.8rem); }
+/* Chunk 6: the delete confirmation. */
+.ab-confirm { width: min(560px, 94vw); }
+.ab-confirm-card { padding: 1rem 1.1rem; }
+.ab-confirm-card h4 { margin: 0 0 .5rem; font-size: 1.05rem; color: var(--brand, #1F3A5F); }
+.ab-confirm-text { margin: 0 0 .4rem; font-size: .9rem; }
+.ab-confirm-list { margin: .2rem 0 .5rem 1.2rem; padding: 0; font-size: .86rem; max-height: 9rem; overflow: auto; }
+.ab-confirm-items { margin: .2rem 0 .6rem; font-size: .82rem; }
+.ab-confirm-actions { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; margin-top: .6rem; }
+.ab-confirm-actions .danger { background: #B23A3A; border-color: #B23A3A; color: #fff; }
+.ab-confirm-actions .danger:hover, .ab-confirm-actions .danger:focus-visible { background: #8f2d2d; }
+/* Pan and zoom (chunk 8b): the zoom buttons float over the canvas's top right corner, clear of its scroll bar. */
+.ab-zoom { position: absolute; top: .5rem; right: 1.25rem; display: inline-flex; gap: 2px; padding: 2px; background: #fff; border: 1px solid var(--border, #B8C2CE); border-radius: 7px; box-shadow: 0 1px 4px rgba(15, 23, 42, .12); }
+.ab-zoom button { font-size: .8rem; padding: .2rem .55rem; min-width: 2rem; border: 0; }
+.ab-zoom .ab-zoom-reset { min-width: 3.4rem; font-variant-numeric: tabular-nums; }
+.ab-canvas.ab-panning { cursor: grabbing; }
+.ab-ghost { transform-origin: 0 0; }
+/* Software and hardware items (chunk 8c). */
+.ab-item .ab-item-name { font-size: 12.5px; }
+.ab-item .ab-meta { font-size: 10.5px; }
+.ab-link-item { stroke-width: 1.3; }
+.ab-link-also { stroke-dasharray: 2 3; opacity: .75; }
+.ab-entry-software .ab-swatch, .ab-entry-hardware .ab-swatch { height: 13px; border-width: 1.5px 1.5px 1.5px 6px; }
+.ab-entry-software .ab-swatch { border-color: #2E7D6B; }
+.ab-entry-hardware .ab-swatch { border-color: #8A5A2B; }
+.ab-ghost-software, .ab-ghost-hardware { width: 172px; height: 42px; border-width: 1.5px 1.5px 1.5px 6px; padding: .55rem .7rem; font-size: 12px; }
+.ab-ghost-software { border-color: #2E7D6B; }
+.ab-ghost-hardware { border-color: #8A5A2B; }
+.ab-show-items { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; white-space: nowrap; cursor: pointer; }
+

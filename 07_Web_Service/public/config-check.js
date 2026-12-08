@@ -30,10 +30,19 @@
    const field=x[3]||(/\)?:\s*([a-z_]+)\b(?: is required| "| is invalid)/.exec(m)||[])[1];
    return {tab:SECTION_TAB[x[1]],path:field?`${x[1]}[${x[2]}].${field}`:null,row:{section:x[1],index:+x[2]}};
   }
+  // V170 names the milestone, not its row: find the row on the Program Milestones tab by its name (owner report,
+  // 6 December 2026: these warnings opened the Program tab).
+  if((x=/^Program milestone "([^"]*)" has no target date/.exec(m))){const list=data()?.program_milestones||[];const i=list.findIndex(r=>r&&(r.milestone===x[1]||r.id===x[1]));return {tab:'program_milestones',path:i>=0?`program_milestones[${i}].target_date`:null,row:i>=0?{section:'program_milestones',index:i}:null};}
   if((x=/\b(program|intake|personnel|authority|safety|dev_environment)\.([a-z0-9_]+(?:\.[a-z0-9_]+)?)/.exec(m)))return {tab:SECTION_TAB[x[1]],path:`${x[1]}.${x[2]}`};
   if((x=/\b(environmental_baseline|environmental_flow_down) row (\d+)/.exec(m)))return {tab:SECTION_TAB[x[1]],row:{section:x[1],index:+x[2]-1}};
   if(/Environmental_Baseline/.test(m))return {tab:'environmental_baseline'};
   if(/Environmental_FlowDown/.test(m))return {tab:'environmental_flow_down'};
+  // Repeated PN: the second row with that PN, at its PN field (owner, 6 December 2026: every finding on its own tab).
+  if((x=/^Repeated PN "([^"]+)" in (systems|software_items|hardware_items)\b/.exec(m))){const list=data()?.[x[2]]||[];let first=-1,i=-1;list.forEach((r,k)=>{if(String(r?.pn||'').trim().toUpperCase()===x[1].trim().toUpperCase()){if(first<0)first=k;else if(i<0)i=k;}});const at=i>=0?i:first;return {tab:SECTION_TAB[x[2]],path:at>=0?`${x[2]}[${at}].pn`:null,row:at>=0?{section:x[2],index:at}:null};}
+  // Licensed unit caps are about the System/LRU rows.
+  if(/^The System\/LRU sheet lists \d+ (systems|LRUs); this license allows/.test(m))return {tab:'systems'};
+  // Unit tree findings name the unit and its field: systems "id": parent_unit / unit_type ...
+  if((x=/^systems "([^"]+)": (parent_unit|unit_type)\b/.exec(m))){const r=rowById(x[1]);return {tab:'systems',row:r,path:r?`systems[${r.index}].${x[2]}`:null};}
   if((x=/^(systems|software_items|hardware_items) item "([^"]+)"/.exec(m)))return {tab:SECTION_TAB[x[1]],row:rowById(x[2]),pnOf:x[2]};
   if((x=/^(software_items|hardware_items) "([^"]+)"/.exec(m)))return {tab:SECTION_TAB[x[1]],row:rowById(x[2])};
   if((x=/^(software_items|hardware_items|suppliers|systems|tools)\b/.exec(m)))return {tab:SECTION_TAB[x[1]]};
@@ -126,11 +135,12 @@
   const el=document.createElement('section');el.className='config-issues '+(t.blockers.length?'has-blockers':t.warnings.length?'has-warnings':'is-clear');el.setAttribute('aria-live','polite');
   const others=blockers.length-t.blockers.length;
   const otherLine=others>0?`<p class="issue-other">${others} more problem${others>1?'s':''} on other tabs (shown in red above).</p>`:'';
-  if(!items.length){el.innerHTML=`<p class="issue-ok">${failed?'Checks could not run; they will run again after the next change.':'No problems found on this tab.'}</p>${otherLine}`;return el;}
+  if(!items.length){requestAnimationFrame(markFields);el.innerHTML=`<p class="issue-ok">${failed?'Checks could not run; they will run again after the next change.':'No problems found on this tab.'}</p>${otherLine}`;return el;}
   panelItems=items;
   const title=t.blockers.length?`${t.blockers.length} problem${t.blockers.length>1?'s':''} to fix on this tab before building`:`${t.warnings.length} warning${t.warnings.length>1?'s':''} on this tab`;
   el.innerHTML=`<h3>${esc(title)}</h3><p class="issue-help">Select an item to go to the field.</p><ul>${items.map(itemHtml).join('')}</ul>${otherLine}`;
   el.addEventListener('click',e=>{const b=e.target.closest('.issue-link');if(b)go(panelItems[+b.dataset.issue]);});
+  requestAnimationFrame(markFields);
   return el;
  }
  function go(item){
@@ -161,11 +171,25 @@
   box.innerHTML=`<strong>${blockers.length} problem${blockers.length>1?'s':''} must be fixed in Config Data before building.</strong><ul>${Object.entries(groups).map(([tab,list])=>`<li><button type="button" class="issue-link" data-tab="${esc(tab)}">${esc(tabLabel(tab))}</button>: ${esc(friendly(list[0].message).replace(new RegExp('^'+tabLabel(tab).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+':\\s*'),''))}${list.length>1?` <span class="issue-hint">and ${list.length-1} more</span>`:''}</li>`).join('')}</ul>`;
   box.onclick=e=>{const b=e.target.closest('.issue-link');if(b)go(groups[b.dataset.tab][0]);};
  }
+ // Outline the field each finding points to: red for a problem to fix, orange for a warning (owner, 6 December
+ // 2026). A finding that names a row but no field outlines the row.
+ function markFields(){
+  const host=document.getElementById('configTabContent');if(!host)return;
+  for(const el of host.querySelectorAll('.field-issue-blocker,.field-issue-warning'))el.classList.remove('field-issue-blocker','field-issue-warning');
+  if(!data()||settling())return;
+  const {byTab}=summary(),t=byTab[typeof activeConfigTab!=='undefined'?activeConfigTab:'program'];if(!t)return;
+  const fields=[...host.querySelectorAll('[data-path]')];
+  for(const [list,cls] of [[t.warnings,'field-issue-warning'],[t.blockers,'field-issue-blocker']])for(const i of list){
+   let el=i.path&&fields.filter(e=>e.dataset.path===i.path);
+   if((!el||!el.length)&&i.row){const pre=`${i.row.section}[${i.row.index}]`;const f=fields.find(e=>e.dataset.path.startsWith(pre+'.'));el=f?[f.closest('tr')||f.closest('.config-card')||f]:[];}
+   for(const e of el||[]){e.classList.remove('field-issue-warning');e.classList.add(cls);}
+  }
+ }
  function refreshUi(){
-  decorateTabs();buildStatus();
+  decorateTabs();buildStatus();requestAnimationFrame(markFields);
   const host=document.getElementById('configTabContent'),old=host?.querySelector(':scope > .config-issues');
   if(old&&typeof activeConfigTab!=='undefined'){const fresh=panel(activeConfigTab);if(fresh)old.replaceWith(fresh);}
  }
  document.addEventListener('change',e=>{if(e.target?.dataset?.path)schedule(600);});
- window.configCheck={schedule,ensure,run,panel,decorateTabs,refreshUi,summary,go,loading,fresh,settling};
+ window.configCheck={schedule,ensure,run,panel,decorateTabs,refreshUi,summary,go,loading,fresh,settling,markFields};
 })();

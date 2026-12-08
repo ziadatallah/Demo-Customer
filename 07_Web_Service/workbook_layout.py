@@ -176,13 +176,14 @@ def normalize_workbook(wb):
         if k=='target_codr_date': ws.cell(r,3).comment=Comment('Planned Conceptual Design Review date. Enter YYYY-MM-DD or Not applicable: reason. Available to program scheduling templates.','ActaCert')
     ensure_document_pns(wb)
     for name,col in SPEC['pnColumns'].items():
-        sheet=wb[name];move_pn_after_name(sheet, {'4. Systems':'J','6. Software Items':'M','7. Hardware Items':'L'}[name]);sheet[col+'4']='PN';sheet[col+'5']={'4. Systems':'sys.pn','6. Software Items':'sw.pn','7. Hardware Items':'hw.pn'}[name]
+        sheet=wb[name];move_pn_after_name(sheet, {'4. Systems':'J','6. Software Items':'M','7. Hardware Items':'L'}[name]);sheet[col+'4']='Base PN';sheet[col+'5']={'4. Systems':'sys.pn','6. Software Items':'sw.pn','7. Hardware Items':'hw.pn'}[name]
         sheet[col+'4'].font=Font(name='Arial',size=11,bold=True,color='FFFFFF');sheet[col+'4'].fill=PatternFill('solid',fgColor='1F3A5F');sheet.column_dimensions[col].width=26
         sheet[col+'4'].comment=Comment('Required: company-assigned item PN, separate from item ID and document PN. Used in configuration index and identification documents.','ActaCert')
         for r in range(6,31 if name=='4. Systems' else 61):sheet[col+str(r)].fill=PatternFill('solid',fgColor='E2EFD9');sheet[col+str(r)].alignment=Alignment(wrap_text=True,vertical='center')
     ensure_system_ata(wb)
     ensure_item_ata(wb)
     ensure_item_plans_scope(wb)
+    ensure_pn_dash(wb)
     ensure_unit_type(wb)
     ensure_article_characteristics(wb)
 
@@ -322,6 +323,28 @@ def ensure_item_plans_scope(wb):
         rng = '%s6:%s60' % (col, col)
         if not any(rng in str(dv.sqref) for dv in sheet.data_validations.dataValidation):
             dv = DataValidation(type='list', formula1='"Shared,Separate"', allow_blank=True); sheet.add_data_validation(dv); dv.add(rng)
+
+
+def ensure_pn_dash(wb):
+    """Add the Dash number column (owner, 6 December 2026: the PN has two parts, Base and Dash, both set by the user).
+
+    The PN column is the Base part number; Dash is the dash number of the delivered configuration, for example 001
+    for 1234-001. Every document prints Base-Dash; the DDP also shows them in their own cells. Column V on
+    Systems, P on Software Items, O on Hardware Items (workbook-items.json). Nothing is back-filled.
+    """
+    for sheet_name, col, key, last in (('4. Systems', 'V', 'sys.pn_dash', 31), ('6. Software Items', 'P', 'sw.pn_dash', 61), ('7. Hardware Items', 'O', 'hw.pn_dash', 61)):
+        if sheet_name not in wb.sheetnames: continue
+        sheet = wb[sheet_name]
+        if str(sheet[col + '5'].value or '').strip() == key: continue
+        sheet[col + '4'] = 'Dash'; sheet[col + '5'] = key
+        sheet[col + '4'].font = Font(name='Arial', size=11, bold=True, color='FFFFFF')
+        sheet[col + '4'].fill = PatternFill('solid', fgColor='1F3A5F')
+        sheet.column_dimensions[col].width = 12
+        sheet[col + '4'].comment = Comment(
+            'Optional. Dash number of the delivered configuration, for example 001 for 1234-001. The PN column holds the Base part number. Every document prints the part number as Base-Dash when it is generated; the DDP also shows Base and Dash in their own cells.', 'ActaCert')
+        for r in range(6, last):
+            sheet[col + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
+            sheet[col + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
 
 
 def ensure_system_ata(wb):

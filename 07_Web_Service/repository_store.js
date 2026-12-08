@@ -5,6 +5,7 @@ import {ensureDemoWatermarkSync,updateDocxRevisionSync,updateDocxRevisionOffThre
 import {FileObjectStore} from './persistence/object_store.js';
 import {inspectDocx,refreshDocx,syncStoredValues} from './value_refresh.js';
 import {applyImport as applyRequirements} from './requirements_docs.js';
+import PizZip from '../03_Build_Engine/node_modules/pizzip/js/index.js';
 
 const DEMO_EDITION=(()=>{try{return JSON.parse(fs.readFileSync(new URL('../EDITION.json',import.meta.url),'utf8')).edition==='demo';}catch{return false;}})();
 
@@ -14,6 +15,17 @@ const now=()=>new Date().toISOString();
 const id=()=>crypto.randomUUID();
 export const digest=buffer=>crypto.createHash('sha256').update(buffer).digest('hex');
 const copy=value=>structuredClone(value);
+// What a generated document says, for deciding whether a new build changed it (owner, 6 December 2026: a document
+// whose content did not change keeps its version). Word parts only, without the ids Word and the engine assign at
+// random on every run, and with the build's own date masked: a rebuild on another day is not a change.
+// Keep this stable across app versions: the hash is stored in the program register, and changing what it reads or
+// masks gives every document one extra draft on the next build.
+const ID_NOISE=/<w:id w:val="[^"]*"\/>| (?:w:id|w14:paraId|w14:textId|w:rsid\w*|wp14:anchorId|wp14:editId)="[^"]*"/g;
+export function contentHash(bytes,buildDay=''){
+ try{const zip=new PizZip(bytes),h=crypto.createHash('sha256');
+  for(const name of Object.keys(zip.files).filter(n=>/^word\/.*\.xml$/.test(n)).sort()){let x=zip.file(name).asText().replace(ID_NOISE,'');if(buildDay)x=x.split(buildDay).join('<build-day>');h.update(name).update(x);}
+  return h.digest('hex');}catch{return '';}
+}
 const text=(value,max=500)=>String(value??'').trim().slice(0,max);
 function required(value,label){const v=text(value);if(!v)fail(`${label} is required.`,400);return v;}
 function safeId(value){if(!/^[a-f0-9-]{36}$/.test(String(value)))fail('Invalid repository identifier.',400);return value;}
@@ -89,7 +101,8 @@ export class RepositoryStore {
  control(programId,{enabled,actor,confirm,reason}){return this.transaction(programId,p=>{if(typeof enabled!=='boolean'||confirm!==true)fail('Confirm the document-control change.',400);if(enabled&&!p.documents.length)fail('Import or generate the initial document inventory first.');if(p.documents.some(d=>d.checkout))fail('Resolve checkouts before changing document control.');p.underDocumentControl=enabled;p.everControlled=p.everControlled||enabled;const inventory=p.documents.filter(d=>d.head).map(d=>({documentId:d.id,versionId:d.head}));this.audit(p,'document-control-'+(enabled?'enabled':'disabled'),actor,{reason:required(reason,'Reason'),inventory});return this.public(p);});}
  baseline(programId,{name,milestone,entries,actor,comment}){return this.transaction(programId,async p=>{if(!p.underDocumentControl)fail('Enable document control before establishing a baseline.');name=required(name,'Baseline name');if(p.baselines.some(b=>b.name===name))fail('This baseline name already exists.');if(!Array.isArray(entries)||!entries.length)fail('Select at least one released document version.',400);const seen=new Set();for(const e of entries){if(seen.has(e.documentId))fail('Select only one version per document.',400);seen.add(e.documentId);const d=this.doc(p,e.documentId),v=this.version(d,e.versionId);if(v.status!=='Released')fail(`${d.pn} must use a released version.`);if(d.checkout)fail(`${d.pn} has an active checkout.`);await this.bytes(v.hash);}
   const b={id:id(),name,milestone:text(milestone),entries:copy(entries),createdAt:now(),actor:actorName(actor),comment:required(comment,'Baseline note')};p.baselines.push(b);this.audit(p,'baseline-created',actor,{baseline:b.id});return copy(b);});}
- adoptBuild(programId,{artifacts,phase,actor,inputHash,workbookBytes,engineHash,mode='normal',acknowledge=false,expectedRevision,previous=null,requirements=null,requirementsHash=''}){return this.transaction(programId,async p=>{
+ adoptBuild(programId,{artifacts,phase,actor,inputHash,workbookBytes,engineHash,mode='normal',acknowledge=false,expectedRevision,previous=null,requirements=null,requirementsHash='',buildDay='',structure=null}){return this.transaction(programId,async p=>{
+  if(structure)p.structure=structure;
   if(p.underDocumentControl&&p.revision!==expectedRevision)fail('The program changed while the build was running. Retry to review the latest versions.');
   if(!['normal','template-candidates'].includes(mode))fail('Invalid generation mode.',400);
   const build={id:id(),name:`${phase.toUpperCase()} Build ${String(p.builds.length+1).padStart(3,'0')}`,phase,createdAt:now(),actor:actorName(actor),inputHash,workbook:await this.blob(workbookBytes),engineHash,mode,underDocumentControl:p.underDocumentControl,entries:[],warnings:[],refresh:[]};
@@ -100,6 +113,8 @@ export class RepositoryStore {
    let d=p.documents.find(d=>d.generationKey===a.key);
    if(!d){const imported=p.documents.find(d=>d.pn.toLowerCase()===a.pn.toLowerCase());if(imported)fail(`${a.pn} already exists as an imported document. Link it to this generated document in the register before building.`);d=this.newDoc(p,{pn:a.pn,title:a.title,category:'Certification support',item:a.item,milestone:a.milestone,generationKey:a.key,delivery:'To be assigned'});}
    if(d.pn!==a.pn)fail('Generated PN differs from the registered PN for '+d.pn+'. Reconcile numbering before building.');
+   // Discipline (SYS, SW, HW) and type (PLN, STD, SPEC, PROC, RPT, REG, CHK) from the number register, for the document tree.
+   for(const k of ['scope','discipline','docType'])if(a[k])d[k]=a[k];
    const base=d.head?this.version(d,d.head):null;
    // Imported requirements go into an edited (refreshed) document only when the user chose it in Program Documents
    // (owner, 6 December 2026). The choice is part of the fingerprint, so it is never satisfied by an earlier refresh.
@@ -114,7 +129,15 @@ export class RepositoryStore {
     const asCandidate=!!base&&(p.underDocumentControl||p.everControlled||!!d.checkout);
     const prior=d.versions.findLast(x=>x.source.kind==='refreshed'&&x.fingerprint===fingerprint&&x.source.baseHash===refreshed.baseHash&&(!asCandidate||(x.status==='Candidate'&&!d.candidateDecisions[x.id])));
     let requirementsApplied=false;
-    if(prior){v=prior;reused=true;}else{
+    // Nothing to change in the working version (no value updated or flagged, nothing replaced, no requirements to
+    // write in) and the source is that same version: keep it, under its own version and name (owner, 6 December 2026).
+    // Header and footer fields are rewritten on every refresh and stamped with the new label, so the test is the
+    // content: the refreshed document, stamped with the working version's own label, says what that version says.
+    const rr=refreshed.report;
+    let unchanged=!prior&&!applyReq&&!asCandidate&&base&&base.id===d.head&&!rr.updated&&!rr.conflicts.length&&!rr.replaced&&(refreshed.origin.from==='register'||refreshed.baseHash===base.hash);
+    if(unchanged){try{let stamped=updateDocxRevisionSync(refreshed.bytes,base.label,{filename:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${base.label}.docx`)}).bytes;if(this.demoEdition)stamped=ensureDemoWatermarkSync(stamped);unchanged=contentHash(stamped,buildDay)===contentHash(await this.bytes(base.hash),buildDay);}catch{unchanged=false;}}
+    if(unchanged){v=base;reused=true;}
+    else if(prior){v=prior;reused=true;}else{
      if(applyReq){const out=applyRequirements(refreshed.bytes,requirements);if(out.changed){refreshed.bytes=out.bytes;requirementsApplied=true;}}
      const r=refreshed.report,summary={updated:r.updated,kept:r.kept.length+r.filled.length,flagged:r.conflicts.length,notPlaced:r.notInDocument.length,replaced:!!r.replaced,headersFooters:r.headersFooters||0};
      v=await this.addVersion(d,refreshed.bytes,{actor,filename:a.filename,comment:summary.replaced?'Replaced with the newly generated document: the previous copy had not been edited':`Refreshed with the current configuration: ${summary.updated} values updated, ${summary.kept} customer changes kept, ${summary.flagged} flagged for review; header and footer from the current template`,source:{kind:'refreshed',buildId:build.id,baseHash:refreshed.baseHash,origin:refreshed.origin,summary,flagged:r.conflicts.slice(0,50).map(c=>({key:c.key,text:c.text,generated:c.generated})),notPlaced:r.notInDocument.slice(0,20).map(x=>x.key)},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:asCandidate?'Candidate':'Draft',fingerprint});
@@ -134,14 +157,19 @@ export class RepositoryStore {
    }else{
     const needsCandidate=!!base&&(mode==='template-candidates'||p.everControlled||d.checkout||base.source.kind!=='generated');
     const prior=d.versions.findLast(v=>v.fingerprint===fingerprint&&(!needsCandidate||v.status==='Candidate')&&['generated','template-candidate'].includes(v.source.kind)&&!d.candidateDecisions[v.id]);
-    if(prior){v=prior;reused=true;}else{
+    const content=contentHash(a.bytes,buildDay);
+    // Same content as the current generated version (the inputs changed elsewhere, or only the build day did): keep
+    // that version, its revision label and its file name (owner, 6 December 2026).
+    const same=!prior&&!needsCandidate&&base&&base.id===d.head&&base.source.kind==='generated'&&content&&base.source.contentHash===content;
+    if(same){v=base;reused=true;}
+    else if(prior){v=prior;reused=true;}else{
      const isCandidate=!!base&&(mode==='template-candidates'||p.everControlled||d.checkout||base.source.kind!=='generated');
      v=await this.addVersion(d,a.bytes,{actor,filename:a.filename,comment:isCandidate?'Generated from the template for review; compare with the working version, which may hold customer content':'Generated from ActaCert master and workbook',source:{kind:isCandidate?'template-candidate':'generated',buildId:build.id},major:base?.status==='Released'?nextMajor(base.major):base?.major||a.major||'A',status:isCandidate?'Candidate':'Draft',fingerprint});
-     v.source.requirements=requirementsHash;
+     v.source.requirements=requirementsHash;v.source.contentHash=content;
      if(!isCandidate){d.head=v.id;d.workflow='In preparation';}
     }
    }
-   build.entries.push({documentId:d.id,versionId:v.id,relPath:a.relPath,reused,source:v.source.kind,...(a.issue==='final'?{folder:a.milestone}:{})});
+   build.entries.push({documentId:d.id,versionId:v.id,relPath:a.relPath,reused,source:v.source.kind,...(a.issue&&a.issue!=='preliminary'?{folder:a.milestone}:{})});
   }
   p.builds.push(build);this.audit(p,'build-snapshot-created',actor,{buildId:build.id,documents:build.entries.length});return copy(build);
  });}

@@ -183,6 +183,12 @@
     /* Required field still empty: red outline and tint in Config Data and Program Intake (all editions). */
     [data-path].field-missing, .config-table [data-path].field-missing {border:1px solid #b42318 !important;background-color:#fff1f0 !important;box-shadow:0 0 0 1px #b42318 inset;}
     [data-path].field-missing:focus {outline:2px solid #b42318;outline-offset:1px;}
+    /* Checks findings (owner, 6 December 2026): the field a problem points to is outlined red, a warning orange; a
+       finding about a row without a field outlines the row. */
+    [data-path].field-issue-blocker, .config-table [data-path].field-issue-blocker {border:1px solid #b42318 !important;background-color:#fff1f0 !important;box-shadow:0 0 0 1px #b42318 inset;}
+    [data-path].field-issue-warning, .config-table [data-path].field-issue-warning {border:1px solid #d97706 !important;background-color:#fff8ed !important;box-shadow:0 0 0 1px #d97706 inset;}
+    tr.field-issue-blocker > td, .config-card.field-issue-blocker {box-shadow:inset 0 0 0 2px #b42318;}
+    tr.field-issue-warning > td, .config-card.field-issue-warning {box-shadow:inset 0 0 0 2px #d97706;}
     /* Proactive checks: red Config Data sub-tabs, per-tab checks panel, Build tab status. */
     #drop-zone.load-failed, .drop-zone.load-failed {border-color:#b42318 !important;background:#fff5f4 !important;color:#9b1c13;}
     /* Banner + top bar: always visible (sticky). --chrome-h is kept current by script so scrolled-to targets
@@ -344,6 +350,9 @@
     .customer-access-key { margin: .8rem 0; padding: .7rem .9rem; border: 1px solid var(--border); border-radius: 8px; }
     .customer-access-row { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
     .customer-access-row input { flex: 1; min-width: 16rem; }
+    input[data-derived][readonly] { background:#f3f4f6; color:#374151; cursor:default; }
+    .config-move-row { font-size:.65rem; line-height:1; color:#475467; }
+    .config-move-row:disabled { opacity:.3; cursor:default; }
     .customer-payment-timeline { margin:.6rem 0 .2rem; font-size:.86rem; }
     #customerPaymentSection .customer-access-row { align-items:center; }
     .customer-app-state { font-size:.86rem; }
@@ -675,6 +684,8 @@ header h1 {display:flex;align-items:center;gap:.75rem;}
 }
 </style>
 <link rel="stylesheet" href="repository.css">
+<link rel="stylesheet" href="document-tree.css">
+<link rel="stylesheet" href="architecture-builder.css">
 <link rel="stylesheet" href="program-intake.css">
 <link rel="stylesheet" href="certification-package.css">
 <link rel="stylesheet" href="export-control.css">
@@ -690,7 +701,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 <header id="mainHeader">
   <h1 id="headerTitle"><img id="headerLogo" src="img/brand/actacert-logo-reversed.svg" alt="ActaCert"><span id="headerBadge" class="header-badge hidden"></span></h1>
   <span class="version-block">
-    <span class="version" id="appVersion">v6.0.18</span>
+    <span class="version" id="appVersion">v6.0.23</span>
     <!-- The clock that dates generated documents. Read-only on purpose: it reflects
          program.time_zone, so if it disagrees with the wall clock the documents are
          already going to be dated wrong, and the fix is the field, not this display. -->
@@ -843,7 +854,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     </div>
   </div>
 
-  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><p id="repoMessage" role="status" class="repo-muted"></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoControl">Enable document control</button><button id="repoBaseline">Establish baseline</button></div><div id="repoRequirementsBar" class="repo-requirements-bar hidden"><span id="repoRequirementsNote" class="repo-muted"></span><label><input type="checkbox" id="repoRequirementsOlder"> Show only these</label><button type="button" class="secondary" id="repoRequirementsAll">Update all shown</button><button type="button" class="secondary" id="repoRequirementsNone">Keep all shown</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoRecords"></div></div>
+  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><button id="repoControl">Enable document control</button><p id="repoMessage" role="status" class="repo-muted"></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoBaseline">Establish baseline</button><span class="dt-views repo-view-toggle" role="group" aria-label="Register view"><button type="button" id="repoViewList" aria-pressed="true">List</button><button type="button" id="repoViewTree" aria-pressed="false">Document tree</button></span></div><div id="repoRequirementsBar" class="repo-requirements-bar hidden"><span id="repoRequirementsNote" class="repo-muted"></span><label><input type="checkbox" id="repoRequirementsOlder"> Show only these</label><button type="button" class="secondary" id="repoRequirementsAll">Update all shown</button><button type="button" class="secondary" id="repoRequirementsNone">Keep all shown</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoTree" class="hidden"></div><div id="repoRecords"></div></div>
   <div class="tab-panel hidden" id="panel-roadmap"><h3>Document roadmap</h3><p class="repo-muted">Assign owners, target dates and dependencies in each document's register entry.</p><div class="repo-toolbar"><input id="repoRoadmapSearch" placeholder="Search roadmap" aria-label="Search roadmap"><select id="repoRoadmapFilter" aria-label="Roadmap filter"><option value="">All documents</option><option value="blocked">Waiting for dependencies</option><option value="overdue">Overdue</option><option value="mine">Assigned to me</option></select></div><div id="repoRoadmap" class="repo-scroll"></div></div>
   <div class="tab-panel hidden" id="panel-customers" aria-labelledby="tab-customers">
     <div class="customers-heading"><h2>Customers</h2> <label class="privacy-switch" for="customerPrivacyToggle" title="Hide every customer except the demo customer, for showing the app to a prospect"><input type="checkbox" id="customerPrivacyToggle"><span class="privacy-switch-track" aria-hidden="true"></span><span class="privacy-switch-label">Demo view</span></label> <button type="button" class="secondary" id="customerSetupHelp" onclick="window.open('help/new-customer-setup.html','isafCustomerSetupHelp','width=900,height=820,scrollbars=yes,resizable=yes')">Setup New Customer Help</button> <button type="button" class="secondary" id="customerUsageHelp" onclick="window.open('help/usage-tracking-setup.html','_blank','noopener')">Usage Tracking Setup</button></div>
@@ -1234,7 +1245,9 @@ const FIELD_META = {
   no_end_user: { label: 'No End User', desc: null, options: null, isColor: false },
   purchaser_name: { label: 'End User Name', desc: null, options: null, isColor: false },
   purchaser_address: { label: 'End User Address', desc: null, options: null, isColor: false },
-  pn: {label:'PN'},
+  // The PN has two parts, Base and Dash, both set by the user (owner, 6 December 2026).
+  pn: {label:'Base PN'},
+  pn_dash: {label:'Dash'},
   ata_chapter: {label:'ATA Chapter', desc:'ATA iSpec 2200 chapter of the product (for example 24 for Electrical Power). Shown on document cover pages.'},
   customer_name: {label:'Company Name'},
   customer_short_name: {label:'Company Short Name'},
@@ -1840,7 +1853,21 @@ $('accessKeyInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('accessK
   }
   new MutationObserver(()=>refreshMenus()).observe(document.querySelector('[role="tablist"][aria-label="Main view"]')||document.body,{subtree:true,attributes:true,attributeFilter:['class','style']});
 
-  for(const x of menus)x.btn.addEventListener('click',e=>{e.stopPropagation();const open=x.menu.classList.contains('hidden');closeMenus(x);closeInfo();if(open)refreshMenus();x.menu.classList.toggle('hidden',!open);x.btn.setAttribute('aria-expanded',String(open));if(open)x.menu.querySelector(usable)?.focus();});
+  for(const x of menus)x.btn.addEventListener('click',e=>{e.stopPropagation();
+    // A menu the pointer already opened stays open on click and takes the keyboard focus.
+    if(x.hoverOpen&&!x.menu.classList.contains('hidden')){x.hoverOpen=false;x.menu.querySelector(usable)?.focus();return;}
+    x.hoverOpen=false;const open=x.menu.classList.contains('hidden');closeMenus(x);closeInfo();if(open)refreshMenus();x.menu.classList.toggle('hidden',!open);x.btn.setAttribute('aria-expanded',String(open));if(open)x.menu.querySelector(usable)?.focus();});
+  // Hovering a top menu opens it, as in macOS and Windows menu bars (owner, 6 December 2026, Admin and Customer
+  // apps). A menu opened only by hovering closes a moment after the pointer leaves it (the pause lets the pointer
+  // cross the gap to the list). Once a menu is clicked open, the bar is active as in macOS and Windows: moving over
+  // another title switches to that menu, and the menus stay open until an item is chosen, Esc or a click elsewhere.
+  for(const x of menus){
+    x.wrap.addEventListener('mouseenter',()=>{clearTimeout(x.leaveTimer);if(!x.menu.classList.contains('hidden'))return;
+      const active=menus.some(m=>m!==x&&!m.menu.classList.contains('hidden')&&!m.hoverOpen);
+      closeMenus(x);closeInfo();refreshMenus();x.hoverOpen=!active;x.menu.classList.remove('hidden');x.btn.setAttribute('aria-expanded','true');});
+    x.wrap.addEventListener('mouseleave',()=>{clearTimeout(x.leaveTimer);if(!x.hoverOpen)return;
+      x.leaveTimer=setTimeout(()=>{if(!x.hoverOpen||x.wrap.contains(document.activeElement)&&document.activeElement!==x.btn)return;x.hoverOpen=false;x.menu.classList.add('hidden');x.btn.setAttribute('aria-expanded','false');},300);});
+  }
   // Arrow keys move within an open menu; Left and Right move to the neighbouring menu.
   for(const x of menus)x.menu.addEventListener('keydown',e=>{
     if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();const open=menus.filter(m=>!m.wrap.classList.contains('hidden'));const i=open.indexOf(x);open[(i+(e.key==='ArrowRight'?1:open.length-1))%open.length].btn.click();return;}
@@ -2225,6 +2252,8 @@ function isTwoLevelProgram() { return /^(AIRCRAFT|SYSTEM)$/.test(String(configDa
 
 const CONFIG_TABS = [
   { id: 'program',   label: 'Program',        path: 'program' },
+  // Right after Program (owner, 6 December 2026).
+  { id:'program_milestones',label:'Program Milestones',path:'program_milestones' },
   { id: 'personnel', label: 'Personnel',       path: 'personnel' },
   { id: 'authority', label: 'Authority',       path: 'authority' },
   { id: 'systems',   label: 'System/LRU',      path: 'systems' },
@@ -2234,7 +2263,6 @@ const CONFIG_TABS = [
   { id: 'suppliers', label: 'Suppliers',       path: 'suppliers' },
   { id: 'tools',     label: 'Tools',           path: 'tools' },
   { id:'dev_environment',label:'Development Environment',path:'dev_environment' },
-  { id:'program_milestones',label:'Program Milestones',path:'program_milestones' },
   { id:'environmental_baseline',label:'Environmental Evidence',path:'environmental_baseline' },
   { id:'environmental_flow_down',label:'Environmental Requirements',path:'environmental_flow_down' },
   // Intake answers are shown on the Program tab (configTabEntries); no separate Intake Details tab.
@@ -2261,6 +2289,7 @@ function renderConfigTabs() {
   const bar = $('configTabBar');
   bar.innerHTML = '';
   if (!configTabVisible(CONFIG_TABS.find(t => t.id === activeConfigTab) || {})) activeConfigTab = 'program';
+  if (activeConfigTab === 'diagram' && !window.architectureBuilder) activeConfigTab = 'program';
   CONFIG_TABS.filter(configTabVisible).forEach(tab => {
     const btn = document.createElement('button');
     // In an LRU program every row on this sheet is an LRU, so the tab says so. Labeling it
@@ -2273,10 +2302,26 @@ function renderConfigTabs() {
     btn.addEventListener('click', () => { activeConfigTab = tab.id; renderConfigTabs(); });
     bar.appendChild(btn);
   });
+  // Graphical architecture builder (architecture-builder.js): a view of the System/LRU sheet, not a second copy of
+  // its fields, so it is not in CONFIG_TABS and the search, checks and tab counters do not see it.
+  if (window.architectureBuilder) {
+    const btn = document.createElement('button');
+    btn.textContent = 'Diagram';
+    btn.dataset.view = 'diagram';
+    btn.className = 'config-tab-diagram' + (activeConfigTab === 'diagram' ? ' active' : '');
+    btn.addEventListener('click', () => { activeConfigTab = 'diagram'; renderConfigTabs(); });
+    bar.appendChild(btn);
+  }
   if (!configData) {
     searchConfig();
     $('configTabContent').innerHTML = `<section class="config-empty-state" aria-labelledby="configEmptyTitle"><span class="empty-icon" aria-hidden="true">i</span><div><h3 id="configEmptyTitle">${lastParseError?'The workbook could not be loaded':'No configuration workbook loaded'}</h3><p>${lastParseError?escapeHtml(lastParseError)+' Open it again from the Build tab.':'Choose a sample workbook or upload your own .xlsx file from the Build tab. Once it is loaded, return here to view and edit its configuration data.'}</p><button type="button" id="configEmptyGoBuild">Open Build tab</button></div></section>`;
     $('configEmptyGoBuild').addEventListener('click',()=>switchMainTab('build'));
+    return;
+  }
+  if (activeConfigTab === 'diagram') {
+    window.architectureBuilder.render($('configTabContent'));
+    searchConfig();
+    window.configCheck?.decorateTabs();
     return;
   }
   const tab = CONFIG_TABS.find(t => t.id === activeConfigTab);
@@ -2391,8 +2436,19 @@ function multiPickCell(fullPath,val,ids,names,cfg){
     +`</div>${hintHtml}</td>`;
 }
 
+function derivedItemCount(path,key){
+  const units=Array.isArray(configData?.systems)?configData.systems:[],unit=units[Number(/\[(\d+)\]/.exec(path)[1])];if(!unit)return 0;
+  const items=(key==='software_item_count'?configData?.software_items:configData?.hardware_items)||[];
+  if(units.filter(u=>String(u?.id||'').trim()).length<=1)return items.filter(i=>String(i?.id||'').trim()).length;
+  const scope=new Set([String(unit.id||'').trim()]);let grew=true;
+  while(grew){grew=false;for(const u of units){const id=String(u?.id||'').trim(),parent=String(u?.parent_unit||'').trim();if(id&&!scope.has(id)&&scope.has(parent)){scope.add(id);grew=true;}}}
+  return items.filter(i=>String(i?.id||'').trim()&&String(i?.parent_system||'').split(/[,;]/).some(p=>scope.has(p.trim()))).length;
+}
 function makeValueCell(key, val, path) {
   const meta = getFieldMeta(key,path.split(/[.[]/)[0]);
+  // Software and hardware item counts are never typed (owner, 6 December 2026): counted from the item rows whose Parent
+  // System is this unit or a unit below it; with one unit, every item. save_config.py fill_item_counts writes the same.
+  if(/^systems\[\d+\]$/.test(path)&&(key==='software_item_count'||key==='hardware_item_count')){const n=derivedItemCount(path,key);return `<td><input type="text" data-path="${path}.${key}" data-derived="item-count" value="${n}" readonly aria-readonly="true" title="Counted from the ${key==='software_item_count'?'Software':'Hardware'} Items rows"><span class="hint" style="display:block;margin-top:.35rem">Counted from the ${key==='software_item_count'?'Software':'Hardware'} Items rows.</span></td>`;}
   if(path==='program'&&key==='cert_basis_type'&&approvalBasisValue())return `<td><input type="text" data-path="program.cert_basis_type" data-derived="approval-path" value="${escapeHtml(approvalBasisValue())}" readonly aria-readonly="true" title="Set automatically from Approval Path"><span class="hint" style="display:block;margin-top:.35rem">Set automatically from Approval Path.</span></td>`;
   const fullPath=`${path}.${key}`;
   if(CONFIG_BOOLEAN_KEYS.has(key)||typeof val==='boolean')return `<td>${configTbdSelect(fullPath,['Yes','No'],configDisplayValue(key,val))}</td>`;
@@ -2559,14 +2615,18 @@ function configTabEntries(data,tabPath){
  if(logo>=0){const [e]=entries.splice(logo,1);const at=entries.findIndex(x=>x.path==='intake.company_address');entries.splice(at<0?entries.length:at+1,0,e);}
  return entries;
 }
-function renderObjectTab(data, tab) {
-  let html = '<table class="config-table"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>';
-  for (const {key,val,path} of configTabEntries(data,tab.path)) {
+// The rows of a one-record tab (Program, Authority...): a label with its help button, and the value control. Also the
+// body of the Program block's dialog on the Diagram (architecture-builder.js), so the two are the same fields.
+function configObjectRows(data, tabPath) {
+  let html = '';
+  for (const {key,val,path} of configTabEntries(data,tabPath)) {
     const meta=getFieldMeta(key,path.split('.')[0]);
     html+=`<tr><td class="key"><div class="key-cell">${configFieldLabel(key,path)}${makeInfoBtn(key,meta,path)}</div></td>${makeValueCell(key,val,path.slice(0,path.lastIndexOf('.')))}</tr>`;
   }
-  html += '</tbody></table>';
-  $('configTabContent').innerHTML = html;
+  return html;
+}
+function renderObjectTab(data, tab) {
+  $('configTabContent').innerHTML = '<table class="config-table"><thead><tr><th>Field</th><th>Value</th></tr></thead><tbody>' + configObjectRows(data, tab.path) + '</tbody></table>';
 }
 
 function renderPersonnelTab(data, tab) {
@@ -2617,7 +2677,13 @@ function configViewMode(tabPath, keyCount) {
 // already reads, so nothing else changed.
 function rowIconButtons(tabPath, i, noun) {
   const p = escapeHtml(tabPath);
-  return `<span class="row-icon-group">`
+  // Program milestones can be put in any order (owner, 6 December 2026): move up and down.
+  const rows = configData?.[tabPath] || [];
+  const move = tabPath === 'program_milestones'
+    ? `<button type="button" class="row-icon-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="-1" title="Move this milestone up" aria-label="Move this milestone up"${i===0?' disabled':''}>&#9650;</button>`
+    + `<button type="button" class="row-icon-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="1" title="Move this milestone down" aria-label="Move this milestone down"${i>=rows.length-1?' disabled':''}>&#9660;</button>`
+    : '';
+  return `<span class="row-icon-group">` + move
     + `<button type="button" class="row-icon-btn config-duplicate-row" data-duplicate-row="${p}" data-row-index="${i}" title="Duplicate: copy this ${noun}'s details into a new one. The copy gets its own ID and an empty PN." aria-label="Duplicate this ${noun}"><img src="img/duplicate.png" alt=""></button>`
     + `<button type="button" class="row-icon-btn config-remove-row" data-remove-row="${p}" data-row-index="${i}" title="Remove this ${noun}" aria-label="Remove this ${noun}"><img src="img/remove.png" alt=""></button>`
     + `</span>`;
@@ -2644,6 +2710,14 @@ function sizeRowIconButtons(root) {
 const configCollapsedCards = new Set();
 const configCardKey = (tabPath, item, i) => tabPath + '::' + String(item?.id || ('#' + i));
 
+// One field of a card: its label (with the required mark), its help button and its value control. Also the body of a
+// unit block's dialog on the Diagram (architecture-builder.js), so the card and the dialog show the same fields.
+function configCardField(tabPath, k, item, i) {
+  const meta = getFieldMeta(k), path = `${tabPath}[${i}]`;
+  const wide = CONFIG_LONG_FIELDS.has(k) ? ' config-field-wide' : '';
+  return `<div class="config-field${wide}"><div class="config-field-label">${configFieldLabel(k, `${path}.${k}`, configRequired(`${path}.${k}`))}${makeInfoBtn(k, meta, `${path}.${k}`)}</div>${configValueControl(k, item[k], path)}</div>`;
+}
+
 function renderArrayCards(data, tab, keys, rowsEditable) {
   return '<div class="config-cards">' + data.map((item, i) => {
     const title = escapeHtml(String(item.name || item.id || `Item ${i + 1}`));
@@ -2651,15 +2725,27 @@ function renderArrayCards(data, tab, keys, rowsEditable) {
     // Duplicate (owner, v5.3.41): copies the details that save typing into a new item with its own
     // ID and an empty PN, so a second LRU, software item or hardware item is a click and two edits.
     const remove = rowsEditable ? `<span class="config-card-actions">${rowIconButtons(tab.path, i, 'item')}</span>` : '';
-    const fields = keys.map(k => {
-      const meta = getFieldMeta(k), path = `${tab.path}[${i}]`;
-      const wide = CONFIG_LONG_FIELDS.has(k) ? ' config-field-wide' : '';
-      return `<div class="config-field${wide}"><div class="config-field-label">${configFieldLabel(k, `${path}.${k}`, configRequired(`${path}.${k}`))}${makeInfoBtn(k, meta, `${path}.${k}`)}</div>${configValueControl(k, item[k], path)}</div>`;
-    }).join('');
+    const fields = keys.map(k => configCardField(tab.path, k, item, i)).join('');
     const cardKey = configCardKey(tab.path, item, i);
     const collapsed = configCollapsedCards.has(cardKey);
     return `<article class="config-card${collapsed ? ' is-collapsed' : ''}"><header class="config-card-head"><h4 data-fallback="Item ${i + 1}"><button type="button" class="config-card-toggle" data-card-toggle="${escapeHtml(cardKey)}" aria-expanded="${collapsed ? 'false' : 'true'}"><span class="config-card-chevron" aria-hidden="true"></span><span class="config-card-title">${title}${sub}</span></button></h4>${remove}</header><div class="config-card-fields">${fields}</div></article>`;
   }).join('') + '</div>';
+}
+
+// The fields of a register tab, in the order the grid shows them. The unit dialog on the Diagram uses the same list.
+function configArrayKeys(data, tabPath) {
+  if (!data?.length) return [];
+  const keys = Object.keys(data[0]).filter(k => (typeof data[0][k] !== 'object'||Array.isArray(data[0][k]))&&k!=='flow_down_letter_signed'&&configKeyVisible(tabPath,k));
+  // Type of item is the first column on the System/LRU tab (owner, 19 November 2026).
+  // Parent Unit follows it, so the containing system is visible without scrolling (owner, 19 November 2026).
+  if (tabPath==='systems') {
+    const t = keys.indexOf('unit_type'); if (t > 0) keys.unshift(...keys.splice(t, 1));
+    const pu = keys.indexOf('parent_unit'), at = keys.indexOf('unit_type') + 1;
+    if (pu > at) keys.splice(at, 0, ...keys.splice(pu, 1));
+  }
+  // Dash sits right after Base PN (owner, 6 December 2026).
+  { const d = keys.indexOf('pn_dash'); if (d > -1 && keys.includes('pn')) { keys.splice(d, 1); keys.splice(keys.indexOf('pn') + 1, 0, 'pn_dash'); } }
+  return keys;
 }
 
 function renderArrayTab(data, tab) {
@@ -2674,7 +2760,7 @@ function renderArrayTab(data, tab) {
   // The Add button is disabled only when nothing more can be added: in an LRU program the LRU cap, otherwise both caps.
   const addBlocked = capped ? (askKind ? (capped.sysFull && capped.lruFull ? `${kindBlock('SYSTEM')} ${kindBlock('LRU')}` : '') : kindBlock('LRU')) : '';
   const capNote = capped ? `<span class="hint config-unit-cap">${escapeHtml(unitCapSummary())}</span>` : '';
-  let toolbar = rowsEditable ? `<div class="config-row-tools"><button type="button" class="secondary" data-add-row="${escapeHtml(tab.path)}"${askKind?' data-ask-kind="1" aria-haspopup="true" aria-controls="configAddKind"':''}${addBlocked?` disabled title="${escapeHtml(addBlocked)}"`:''}>+ Add Item</button>${chooser}${capNote}<span class="hint" id="configRowStatus" role="status">${addBlocked?escapeHtml(isLruProgram()?kindBlock('LRU'):'The licensed numbers of systems and LRUs are reached. To add another, ask MX Aero to raise them.'):''}</span></div>` : '';
+  let toolbar = rowsEditable ? `<div class="config-row-tools"><button type="button" class="secondary" data-add-row="${escapeHtml(tab.path)}"${askKind?' data-ask-kind="1" aria-haspopup="true" aria-controls="configAddKind"':''}${addBlocked?` disabled title="${escapeHtml(addBlocked)}"`:''}>+ Add Item</button>${tab.path==='program_milestones'?`<button type="button" class="secondary" data-sort-milestones="1" title="Order the milestones by target date, earliest first. Milestones without a date keep their order after the dated ones.">Sort by date</button>`:''}${chooser}${capNote}<span class="hint" id="configRowStatus" role="status">${addBlocked?escapeHtml(isLruProgram()?kindBlock('LRU'):'The licensed numbers of systems and LRUs are reached. To add another, ask MX Aero to raise them.'):''}</span></div>` : '';
   // DO-178 issue (B or C), a program setting shown on the Software Items tab beside Add Item, in every app
   // (owner, 5 December 2026). DO-254 and DO-330 have one issue each and need no choice.
   if (tab.path==='software_items') {
@@ -2683,14 +2769,7 @@ function renderArrayTab(data, tab) {
     toolbar = toolbar ? toolbar.replace('<span class="hint" id="configRowStatus"', select + '<span class="hint" id="configRowStatus"') : `<div class="config-row-tools">${select}</div>`;
   }
   if (!data.length) { $('configTabContent').innerHTML = toolbar + '<p class="hint">No items.</p>'; return; }
-  const keys = Object.keys(data[0]).filter(k => (typeof data[0][k] !== 'object'||Array.isArray(data[0][k]))&&k!=='flow_down_letter_signed'&&configKeyVisible(tab.path,k));
-  // Type of item is the first column on the System/LRU tab (owner, 19 November 2026).
-  // Parent Unit follows it, so the containing system is visible without scrolling (owner, 19 November 2026).
-  if (tab.path==='systems') {
-    const t = keys.indexOf('unit_type'); if (t > 0) keys.unshift(...keys.splice(t, 1));
-    const pu = keys.indexOf('parent_unit'), at = keys.indexOf('unit_type') + 1;
-    if (pu > at) keys.splice(at, 0, ...keys.splice(pu, 1));
-  }
+  const keys = configArrayKeys(data, tab.path);
   // The tab is now named LRUs in an LRU program, so the note no longer has to explain away a
   // label that contradicts its own rows. What is left is the part a user still needs: that items
   // must name their LRU once more than one is listed.
@@ -2761,6 +2840,8 @@ async function saveConfigWorkbook(saveAs){
   const pn=readPN();if(pn.errors.length)throw Error('Correct the Document PNs errors before saving the configuration workbook.');
   window.intakeUI?.syncAll?.();
   const modifications={...configDraftMods,_documentPNs:pn.settings};
+  // Diagram positions keyed on the ids as they are now (an id renamed after a block was moved keeps its place).
+  if(modifications._layout&&window.architectureBuilder?.layoutSnapshot)modifications._layout=window.architectureBuilder.layoutSnapshot();
   let headers={...authHeaders(),'Content-Type':'application/json'},body=JSON.stringify({source,modifications,saveToken,saveTarget});
   if(selectedFile){body=new FormData();body.append('workbook',selectedFile);body.append('source',source);if(outputDir)body.append('outputDir',outputDir);if(saveToken)body.append('saveToken',saveToken);if(saveTarget)body.append('saveTarget',saveTarget);body.append('modifications',JSON.stringify(modifications));headers=authHeaders();}
   const response=await fetch('/api/save-config',{method:'POST',headers,body});
@@ -2940,7 +3021,13 @@ $('build-btn').addEventListener('click', async () => {
       <div class="summary-tile"><div class="label">Documents</div><div class="value">${totalDocs}</div></div>
       <div class="summary-tile"><div class="label">Failures</div><div class="value">${totalFails}</div></div>
       <div class="summary-tile"><div class="label">Time</div><div class="value">${elapsed}s</div></div>`;
-    $('summary').querySelectorAll('.build-result-actions,.build-output-location').forEach(node=>node.remove());
+    $('summary').querySelectorAll('.build-result-actions,.build-output-location,.build-tree-action').forEach(node=>node.remove());
+    // Document tree of the program this build went into (owner, 6 December 2026); a document opens its register
+    // entry in Program Documents. Not on the hosted trial, which keeps no register.
+    if(!hostedTrial&&window.repoUI?.current()&&window.isafDocTree){const treeRow=document.createElement('div');treeRow.className='build-tree-action';treeRow.style.cssText='margin-top:.8rem;';
+      const treeButton=document.createElement('button');treeButton.type='button';treeButton.className='secondary';treeButton.id='buildDocTree';treeButton.textContent='Document tree';
+      treeButton.addEventListener('click',()=>{const p=window.repoUI.current();if(!p)return;window.isafDocTree.openDialog({title:`Document tree · ${p.name}`,documents:p.documents,structure:p.structure,builds:p.builds,onOpen:id=>{switchMainTab('documents');setTimeout(()=>window.repoUI.showDocument(id),300);}});});
+      treeRow.appendChild(treeButton);$('summary').appendChild(treeRow);}
     if(buildDownloads.length){
       // Hosted builds: nothing downloads by itself. The build reports success and offers the download
       // buttons (one ZIP for all phases when several were built); the user downloads when ready
@@ -3120,6 +3207,15 @@ function renderAppClock(){
 renderAppClock();
 setInterval(renderAppClock, 30000);
 
+// The one write into the configuration: the modification Save sends, and the value in configData. The Config Data
+// grid (applyConfigInput) and the Diagram (architecture-builder.js, a drawn link writes the child's Parent Unit) both
+// write through it, so the two cannot write differently.
+function writeConfigValue(path,value){
+ configDraftMods[path]=value;
+ const parts=path.replace(/\[(\d+)\]/g,'.$1').split('.');let obj=configData;
+ for(const k of parts.slice(0,-1))obj=obj?.[k];if(obj)obj[parts.at(-1)]=value;
+}
+window.writeConfigValue=writeConfigValue;
 function applyConfigInput(el){
  if(!el.dataset.path)return;
  if(el.dataset.path==='program.cert_basis_type'&&approvalBasisValue()){el.value=approvalBasisValue();return;}
@@ -3129,9 +3225,7 @@ function applyConfigInput(el){
  // selection, so an item in two LRUs would lose one of them on every edit.
  const value=el.multiple?[...el.selectedOptions].map(o=>o.value).filter(Boolean)
             :el.type==='color'?el.value.replace('#',''):CONFIG_BOOLEAN_KEYS.has(fieldKey)?configYes(el.value):el.value;
- configDraftMods[el.dataset.path]=value;
- const parts=el.dataset.path.replace(/\[(\d+)\]/g,'.$1').split('.');let obj=configData;
- for(const k of parts.slice(0,-1))obj=obj?.[k];if(obj)obj[parts.at(-1)]=value;
+ writeConfigValue(el.dataset.path,value);
  if(el.dataset.path==='intake.approval_path')syncApprovalBasis();
  if(el.dataset.path==='program.time_zone')renderAppClock();
  refreshConfigCardTitle(el);
@@ -3272,6 +3366,9 @@ $('configTabContent').addEventListener('click',e=>{
   return;
  }
  if(view){try{localStorage.setItem('isafConfigView.'+view.dataset.configViewTab,view.dataset.configView);}catch{}renderConfigTabs();return;}
+ const move=e.target.closest('[data-move-row]'),sortMs=e.target.closest('[data-sort-milestones]');
+ if(move){const msg=window.intakeUI.moveRow(move.dataset.moveRow,Number(move.dataset.rowIndex),Number(move.dataset.moveBy));renderConfigTabs();if($('configRowStatus'))$('configRowStatus').textContent=msg||'';return;}
+ if(sortMs){const msg=window.intakeUI.sortMilestonesByDate();renderConfigTabs();if($('configRowStatus'))$('configRowStatus').textContent=msg||'';return;}
  if(duplicate){const msg=window.intakeUI.duplicateRow(duplicate.dataset.duplicateRow,Number(duplicate.dataset.rowIndex));renderConfigTabs();if($('configRowStatus'))$('configRowStatus').textContent=msg||window.intakeUI.lastMessage?.()||'';return;}
  const kind=e.target.closest('[data-add-kind]');
  if(kind){const box=$('configAddKind');if(box)box.hidden=true;if(!kind.dataset.addKind)return;
@@ -3395,6 +3492,7 @@ function enhanceConfigTable(){
 </script>
 <script src="config-tbd.js"></script>
 <script src="certification-package.js"></script>
+<script src="document-tree.js"></script>
 <script src="repository-ui.js"></script>
 <script src="engineering-fields.js"></script>
 <script src="customers-ui.js" defer></script>
@@ -3403,6 +3501,8 @@ function enhanceConfigTable(){
 <script src="import-ui.js" defer></script>
 <script src="export-control.js"></script>
 <script src="program-intake.js"></script>
+<script src="unit-links.js"></script>
+<script src="architecture-builder.js"></script>
 <script src="hosted-admin.js"></script>
 <script src="accounts-ui.js"></script>
 </body>

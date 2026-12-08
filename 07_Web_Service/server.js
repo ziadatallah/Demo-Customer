@@ -24,7 +24,7 @@ import {DEFAULT_MAX_ITEMS} from "./jama.js";
 import {createConnectionStore,TOOLS} from "./tool_connections.js";
 import {customerDataDir} from "./customers.js";
 import {seatSigner as createSeatSigner,readSeatCode} from "./auth/seats.js";
-import {createAccountStore, sessionToken} from "./auth/accounts.js";
+import {createAccountStore, sessionToken, ADMIN_LOCAL_SESSION} from "./auth/accounts.js";
 import {accountRoutes} from "./auth/account_routes.js";
 import {paymentTimeline,usageLockoutDays,CustomerRegister,licenseIdValid,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
 import {postprocessOutput, findSoffice} from "./output_postprocess.js";
@@ -229,7 +229,8 @@ const accountStore = createAccountStore({file: path.join(customerDataDir(), "ISA
   ...(CUSTOMER_ACCOUNTS ? {
     seats: {publicKey: String(editionManifest().seat_public_key), licenseId: String(editionManifest().license_id).trim()}, singleSession: true,
     onEvent: (event, d) => { if (ACCOUNT_USAGE_EVENTS.has(event)) usageRecorder.record(event, {user: {id: "account:" + (d.by || ""), name: d.by || ""}}, {account: {username: d.username, name: d.name, role: d.role}, seats: {total: d.total, used: d.used, added: d.seats}}); },
-  } : {})});
+  } : {}),
+  ...(appEdition() === "full" && !HOSTED_SERVICE ? ADMIN_LOCAL_SESSION : {})});
 const accountsEnabled = () => (appEdition() === "full" && AUTH_MODE === "api-key") || CUSTOMER_ACCOUNTS;
 const accountsRequired = () => accountsEnabled() && ((appEdition() === "full" && HOSTED_SERVICE) || accountStore.hasAccounts());
 const ACCOUNT_SETUP_CODE = String(process.env.ISAF_SETUP_CODE || crypto.randomBytes(4).toString("hex").toUpperCase().replace(/^(.{4})/, "$1-"));
@@ -261,10 +262,10 @@ const buildJobs = createBuildJobStore(repository, {
   organizationId: process.env.ISAF_ORGANIZATION_ID,
 });
 const connectors=createConnectorService({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository")});
-const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.18",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.23",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 
 app.get("/api/session",requireAuth,(req,res)=>res.json({
-  edition:appEdition(), version:"6.0.18", authentication:authentication.mode,
+  edition:appEdition(), version:"6.0.23", authentication:authentication.mode,
   user:{id:req.auth.id||null,subject:req.auth.subject,displayName:req.auth.displayName,email:req.auth.email||null,role:req.auth.role},
   organizationId:req.auth.organizationId||process.env.ISAF_ORGANIZATION_ID||null,
   capabilities:{teamAdministration:authentication.mode==="oidc"&&hasPermission(req.auth.role,"organization.manage"),durableBuilds:!!repository?.metadata?.withTenant,integrationAdministration:hasPermission(req.auth.role,"integration.manage"),hosted:HOSTED_SERVICE},
@@ -415,7 +416,7 @@ app.post("/api/jobs", requireAuth, authorize("build.run"), requireUpToDate, uplo
     const job=await buildJobs.submit({
       organizationId:req.auth.organizationId||null,programId,requestedBy:req.auth.id||null,
       actor:requestActor(req,req.body.actor),phase:String(req.body.phase||"all").toLowerCase(),
-      engineVersion:"6.0.18",filename:req.file.originalname,
+      engineVersion:"6.0.23",filename:req.file.originalname,
       // The imported requirements are resolved here rather than in the worker: a Postgres-backed
       // repository has no program folder to read a link from, and the job must build with the
       // requirements as they were when it was submitted. They are part of the idempotency key
@@ -866,6 +867,9 @@ function configTargetPath(id){
 }
 let lastConfigFolder="";
 
+// macOS Open, Save As and folder windows start with "activate" (owner, 6 December 2026: the Open window could not be
+// used for 10-15 seconds until it was moved). osascript runs in the background, so without "activate" its window
+// shows but is not the active window and ignores clicks.
 // Native Open window for a configuration workbook (installed app). A browser's file window does not tell the page
 // where the file is, so without this the loaded workbook could not be saved over.
 app.get("/api/config-open",requireAuth,authorize("filesystem.local"),(req,res)=>{
@@ -873,7 +877,7 @@ app.get("/api/config-open",requireAuth,authorize("filesystem.local"),(req,res)=>
   let selectedPath=null;
   try{
     if(process.platform==="darwin"){
-      const script='on run argv\nset startFolder to POSIX file (item 1 of argv) as alias\nset chosenFile to choose file with prompt "Open configuration workbook:" of type {"xlsx", "xlsm", "org.openxmlformats.spreadsheetml.sheet", "org.openxmlformats.spreadsheetml.sheet.macroenabled"} default location startFolder\nreturn POSIX path of chosenFile\nend run';
+      const script='on run argv\nactivate\nset startFolder to POSIX file (item 1 of argv) as alias\nset chosenFile to choose file with prompt "Open configuration workbook:" of type {"xlsx", "xlsm", "org.openxmlformats.spreadsheetml.sheet", "org.openxmlformats.spreadsheetml.sheet.macroenabled"} default location startFolder\nreturn POSIX path of chosenFile\nend run';
       const result=spawnSync("osascript",["-e",script,"--",start],{encoding:"utf8",timeout:300000});
       if(result.status===0&&result.stdout.trim())selectedPath=result.stdout.trim();
       else if(result.status!==0&&!/-128/.test(result.stderr||""))return res.status(500).json({error:(result.stderr||"The Open window could not be shown.").trim()});
@@ -914,7 +918,7 @@ app.get("/api/config-save-as",requireAuth,authorize("filesystem.local"),(req,res
   let selectedPath=null;
   try{
     if(process.platform==="darwin"){
-      const script='on run argv\nset startFolder to POSIX file (item 1 of argv) as alias\nset chosenFile to choose file name with prompt "Save configuration workbook as:" default location startFolder default name (item 2 of argv)\nreturn POSIX path of chosenFile\nend run';
+      const script='on run argv\nactivate\nset startFolder to POSIX file (item 1 of argv) as alias\nset chosenFile to choose file name with prompt "Save configuration workbook as:" default location startFolder default name (item 2 of argv)\nreturn POSIX path of chosenFile\nend run';
       const result=spawnSync("osascript",["-e",script,"--",packageRoot,suggested],{encoding:"utf8",timeout:60000});
       if(result.status===0&&result.stdout.trim())selectedPath=result.stdout.trim();
     }else if(process.platform==="win32"){
@@ -970,8 +974,8 @@ app.get("/api/browse-folder", requireAuth, authorize("filesystem.local"), async 
     if (platform === "darwin") {
       // macOS — AppleScript folder chooser
       const r = spawnSync("osascript", [
-        "-e",
-        configSave?'tell app "Finder" to POSIX path of (choose folder with prompt "Select the original workbook folder for the new XLSX copy:")':'tell app "Finder" to POSIX path of (choose folder with prompt "Select output folder:")',
+        "-e", "activate", "-e",
+        configSave?'POSIX path of (choose folder with prompt "Select the original workbook folder for the new XLSX copy:")':'POSIX path of (choose folder with prompt "Select output folder:")',
       ], { encoding: "utf8", timeout: 60000 });
       if (r.status === 0 && r.stdout.trim()) {
         selectedPath = r.stdout.trim().replace(/\/$/, "");
@@ -1036,7 +1040,7 @@ app.get("/api/browse-logo", requireAuth, authorize("filesystem.local"), (_req, r
   try {
     if (platform === "darwin") {
       const result = spawnSync("osascript", [
-        "-e",
+        "-e", "activate", "-e",
         'POSIX path of (choose file with prompt "Select an SVG, PNG, or JPEG company logo:" of type {"public.svg-image", "public.png", "public.jpeg"})',
       ], { encoding: "utf8", timeout: 60000 });
       if (result.status === 0 && result.stdout.trim()) selectedPath = result.stdout.trim();
@@ -1111,7 +1115,7 @@ app.get("/api/health", (_req, res) => {
   // pdfAvailable lets the Build tab say LibreOffice is missing BEFORE a build rather than after
   // one: the conversion runs on the exported folder, so without this the user waits out a full
   // build (1312 documents on an aircraft program) to be told the box they ticked could not run.
-  res.json({ status: "ok", version: "6.0.18", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
+  res.json({ status: "ok", version: "6.0.23", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
 });
 
 app.get("/api/demo-register", requireAuth, authorize("demo.manage"), async(_req,res)=>{

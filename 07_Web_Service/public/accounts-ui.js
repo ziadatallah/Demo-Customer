@@ -110,7 +110,16 @@
       field('username', 'Username', 'text', 'autocomplete="username" required') +
       field('password', 'Password', 'password', 'autocomplete="current-password" required'),
       'Sign in',
-      async data => { await api('/api/account/signin', {method: 'POST', body: data}); location.reload(); },
+      async data => {
+        const r = await api('/api/account/signin', {method: 'POST', body: data});
+        // Signed out in the middle of work (timed out): the same person signing in again keeps the page as it was,
+        // with the loaded configuration and unsaved edits (owner, 6 December 2026). Anyone else gets a fresh page.
+        if (window.isafAccount && r?.user?.id === window.isafAccount.id && !r.user.mustChange) {
+          try { status = await api('/api/account/status'); } catch {}
+          document.getElementById('acctGate')?.remove();
+          return;
+        }
+        location.reload(); },
       customer() ? 'Forgot your password? Ask your ActaCert Admin to reset it.' : 'Forgot your password? Ask an Owner to reset it.');
   }
 
