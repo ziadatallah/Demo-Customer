@@ -65,7 +65,10 @@
   }
 
   // ---- Pieces --------------------------------------------------------------------------------------------------
-  function docButton(d, ctx, text = d.title) {
+  // A document's short code (PSCP, SDD), which the tree groups and labels by; the register's title is the full name
+  // (owner, 7 December 2026). Documents registered before then have no code and their title is the code.
+  const codeOf = d => d.code || d.title;
+  function docButton(d, ctx, text = codeOf(d)) {
     const dim = ctx.match && !ctx.match(d) ? ' dt-dim' : '';
     return `<button type="button" class="dt-doc${dim}" data-doc="${esc(d.id)}" title="${esc(`${d.pn} · ${d.title}${d.milestone ? ' · ' + d.milestone : ''}`)}">${esc(text)}</button>`;
   }
@@ -75,7 +78,7 @@
     const groups = new Map();
     for (const d of docs) { const m = d.milestone || ''; if (!groups.has(m)) groups.set(m, []); groups.get(m).push(d); }
     return [...groups.keys()].sort(byMilestone).map(m => {
-      const all = groups.get(m).sort((a, b) => String(a.title).localeCompare(String(b.title), 'en', {numeric: true}));
+      const all = groups.get(m).sort((a, b) => String(codeOf(a)).localeCompare(String(codeOf(b)), 'en', {numeric: true}));
       const main = all.filter(d => docType(d) !== 'CHK'), reviews = all.filter(d => docType(d) === 'CHK');
       const shown = ctx.reviews ? all : main;
       const more = !ctx.reviews && reviews.length ? `<button type="button" class="dt-more" data-reviews="1" title="Show review records and checklists">+${reviews.length} review${reviews.length === 1 ? '' : 's'}</button>` : '';
@@ -85,7 +88,7 @@
   // Document types with a count; a type held by several items opens a list of them.
   function typeChips(docs, ctx, nodes) {
     const groups = new Map();
-    for (const d of docs) { if (!groups.has(d.title)) groups.set(d.title, []); groups.get(d.title).push(d); }
+    for (const d of docs) { const k = codeOf(d); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(d); }
     const firstMilestone = ds => ds.map(d => d.milestone || '').sort(byMilestone)[0];
     return [...groups.entries()].sort((a, b) => byMilestone(firstMilestone(a[1]), firstMilestone(b[1])) || a[0].localeCompare(b[0], 'en', {numeric: true})).map(([title, ds]) => {
       const m = firstMilestone(ds), dim = ctx.match && !ds.some(ctx.match) ? ' dt-dim' : '';
@@ -116,7 +119,7 @@
       for (const c of n.children) for (const extra of c.parents.slice(1)) edges.push({from: extra, to: c.id, kind: 'shared'});
       // Qualified tools share one box, a row per tool, so a long tool list does not push the units down.
       const toolsBox = tools.length ? box('tools', `<div class="dt-kind">Tool qualification</div><div class="dt-name">Qualified tools</div><div class="dt-meta">${tools.length} tool${tools.length === 1 ? '' : 's'} · ${tools.reduce((t, c) => t + c.docs.length, 0)} documents</div>`,
-        tools.map(c => `<div class="dt-row"><span class="dt-tool-name" title="${esc(c.name)}">${esc(c.name)}</span><span class="dt-docs">${[...c.docs].sort((a, b) => byMilestone(a.milestone, b.milestone) || String(a.title).localeCompare(String(b.title))).map(d => docButton(d, ctx)).join('')}</span></div>`).join(''), 'dt-tool') : '';
+        tools.map(c => `<div class="dt-row"><span class="dt-tool-name" title="${esc(c.name)}">${esc(c.name)}</span><span class="dt-docs">${[...c.docs].sort((a, b) => byMilestone(a.milestone, b.milestone) || String(codeOf(a)).localeCompare(String(codeOf(b)))).map(d => docButton(d, ctx)).join('')}</span></div>`).join(''), 'dt-tool') : '';
       const cards = items.map(c => box(c.id, head(c), docRows(c.docs, ctx), 'dt-' + c.kind)).join('') + toolsBox;
       const itemsHtml = cards ? `<div class="dt-items${side ? ' dt-items-side' : ''}">${cards}</div>` : '';
       const own = box(n.id, head(n), docRows(n.docs, ctx), 'dt-' + n.kind);
@@ -126,8 +129,8 @@
     return `<div class="dt-product">${sub(nodes.get('program'))}</div>`;
   }
   function planView(nodes, ctx, edges, documents) {
-    const roots = documents.filter(d => d.title === 'PSCP');
-    const rest = documents.filter(d => d.title !== 'PSCP');
+    const roots = documents.filter(d => codeOf(d) === 'PSCP');
+    const rest = documents.filter(d => codeOf(d) !== 'PSCP');
     const rootBody = roots.length ? roots.map(d => docButton(d, ctx, `PSCP · ${d.pn}`)).join('') : '<p class="dt-none">No PSCP in this register.</p>';
     let html = `<div class="dt-plan"><div class="dt-plan-root">${box('plan:root', '<div class="dt-kind">Certification plan</div><div class="dt-name">Project Specific Certification Plan</div><div class="dt-meta">Governs every plan below</div>', rootBody, 'dt-program')}</div><div class="dt-plan-cols">`;
     for (const [disc, name] of DISCIPLINES) {

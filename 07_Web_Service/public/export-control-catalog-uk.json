@@ -1,0 +1,1603 @@
+{
+  "source": "https://assets.publishing.service.gov.uk/media/6b0db646dd1c746a6c9dc17b/consolidated_list_of_strategic_military_and_dual_use_items.pdf",
+  "lookup": "https://www.gov.uk/government/publications/uk-strategic-export-control-lists-the-consolidated-list-of-strategic-military-and-dual-use-items",
+  "guidance": "https://www.gov.uk/guidance/export-controls-dual-use-items-software-and-technology-goods-for-torture-and-radioactive-sources",
+  "retrieved": "2026-12-08",
+  "sourceAsOf": "01 Dec 2026 (Dual-Use List, Annex I); 16 Dec 2025 (UK Dual-Use List)",
+  "sourceSha256": "a493e1e336777d3469bf99838fef37f0d8169f752e263a1a8cbacc9fbdff3f0e",
+  "note": "Reference headings only, not classification determinations or full technical criteria: the first sentence of each entry of the Dual-Use List (Annex I to the assimilated Regulation (EC) No 428/2009) and of the UK Dual-Use List (PL entries) in the UK Strategic Export Control Lists. Entries marked Not used are excluded; the UK Military List and the other lists in the document are not included. Verify the current consolidated list before use.",
+  "entries": [
+    {
+      "code": "0A001",
+      "description": "\"Nuclear reactors\" and specially designed or prepared equipment and components therefor, as follows:"
+    },
+    {
+      "code": "0B001",
+      "description": "Plant for the separation of isotopes of \"natural uranium\", \"depleted uranium\" or \"special fissile materials\", and specially designed or prepared equipment and components therefor, as follows:"
+    },
+    {
+      "code": "0B002",
+      "description": "Specially designed or prepared auxiliary systems, equipment and components, as follows, for isotope separation plant specified in 0B001, made of or protected by \"materials resistant to corrosion by UF6\":"
+    },
+    {
+      "code": "0B003",
+      "description": "Plant for the conversion of uranium and equipment specially designed or prepared therefor, as follows:"
+    },
+    {
+      "code": "0B004",
+      "description": "Plant for the production or concentration of heavy water, deuterium and deuterium compounds and specially designed or prepared equipment and components therefor, as follows:"
+    },
+    {
+      "code": "0B005",
+      "description": "Plant specially designed for the fabrication of \"nuclear reactor\" fuel elements and specially designed or prepared equipment therefor."
+    },
+    {
+      "code": "0B006",
+      "description": "Plant for the reprocessing of irradiated \"nuclear reactor\" fuel elements, and specially designed or prepared equipment and components therefor."
+    },
+    {
+      "code": "0B007",
+      "description": "Plant for the conversion of plutonium and equipment specially designed or prepared therefor, as follows:"
+    },
+    {
+      "code": "0C001",
+      "description": "\"Natural uranium\" or \"depleted uranium\" or thorium in the form of metal, alloy, chemical compound or concentrate and any other material containing one or more of the foregoing;"
+    },
+    {
+      "code": "0C002",
+      "description": "\"Special fissile materials\""
+    },
+    {
+      "code": "0C003",
+      "description": "Deuterium, heavy water (deuterium oxide) and other compounds of deuterium, and mixtures and solutions containing deuterium, in which the isotopic ratio of deuterium to hydrogen exceeds1:5 000."
+    },
+    {
+      "code": "0C004",
+      "description": "Graphite having a purity level better than 5 parts per million 'boron equivalent' and with a density greater than 1.50 g/cm3 for use in a \"nuclear reactor\", in quantities exceeding 1 kg."
+    },
+    {
+      "code": "0C005",
+      "description": "Specially prepared compounds or powders for the manufacture of gaseous diffusion barriers, resistant to corrosion by UF6 (e.g. nickel or alloys containing 60% by weight or more nickel, aluminium oxide and fully fluorinated hydrocarbon polymers), having a purity of 99.9% by weight or more and a particle size less than 10 µm measured by ASTM B330 standard and a high degree of particle size uniformity."
+    },
+    {
+      "code": "0D001",
+      "description": "\"Software\" specially designed or modified for the \"development\", \"production\" or \"use\" of goods specified in this Category."
+    },
+    {
+      "code": "0E001",
+      "description": "\"Technology\" according to the Nuclear Technology Note for the \"development\", \"production\" or \"use\" of goods specified in this Category."
+    },
+    {
+      "code": "1A001",
+      "description": "Components made from fluorinated compounds, as follows:"
+    },
+    {
+      "code": "1A002",
+      "description": "\"Composite\" structures or laminates, as follows:"
+    },
+    {
+      "code": "1A003",
+      "description": "Manufactures of non-\"fusible\" aromatic polyimides in film, sheet, tape or ribbon form having any of the following:"
+    },
+    {
+      "code": "1A004",
+      "description": "Protective and detection equipment and components, not specially designed for military use, as follows:"
+    },
+    {
+      "code": "1A005",
+      "description": "Body armour and components therefor, as follows:"
+    },
+    {
+      "code": "1A006",
+      "description": "Equipment, specially designed or modified for the disposal of Improvised Explosive Devices (IEDs), as follows, and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "1A007",
+      "description": "Equipment and devices, specially designed to initiate charges and devices containing \"energetic materials\", by electrical means, as follows:"
+    },
+    {
+      "code": "1A008",
+      "description": "Charges, devices and components, as follows:"
+    },
+    {
+      "code": "1A102",
+      "description": "Resaturated pyrolized carbon-carbon components designed for space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "1A202",
+      "description": "Composite structures, other than those specified in 1A002, in the form of thin-walled tubes and having all of the following characteristics:"
+    },
+    {
+      "code": "1A225",
+      "description": "Wet-proofed platinised catalysts specially designed or prepared for promoting the hydrogen isotope exchange reaction between hydrogen and water for the recovery of tritium from water or for the production or upgrading of heavy water."
+    },
+    {
+      "code": "1A226",
+      "description": "Specialized packings which may be used in separating heavy water from ordinary water, having both of the following characteristics:"
+    },
+    {
+      "code": "1A227",
+      "description": "High-density (lead glass or other) radiation shielding windows, having all of the following characteristics, and specially designed frames therefor:"
+    },
+    {
+      "code": "1B001",
+      "description": "Equipment designed for the \"production\" of \"composite\" structures or laminates or \"fibrous or filamentary materials\", as follows, and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "1B002",
+      "description": "Equipment designed to produce metal alloy powder or particulate materials, and having all of the following:"
+    },
+    {
+      "code": "1B003",
+      "description": "Tools, dies, moulds or fixtures, for \"superplastic forming\" or \"diffusion bonding\" titanium, aluminium or their alloys, specially designed for the manufacture of any of the following:"
+    },
+    {
+      "code": "1B101",
+      "description": "Equipment, other than that specified in 1B001, for the \"production\" of structural composites as follows; and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "1B102",
+      "description": "Metal powder \"production equipment\", other than that specified in 1B002, and components as follows:"
+    },
+    {
+      "code": "1B115",
+      "description": "Equipment, other than that specified in 1B002 or 1B102, for the production of propellant and propellant constituents, as follows, and specially designed components therefor:"
+    },
+    {
+      "code": "1B116",
+      "description": "Specially designed nozzles for producing pyrolitically derived materials formed on a mould, mandrel or other substrate from precursor gases which decompose in the 1 573 K (1 300oC) to 3 173 K (2 900oC) temperature range at pressures of 130 Pa to 20 kPa."
+    },
+    {
+      "code": "1B117",
+      "description": "Batch mixers having all of the following, and specially designed components therefor:"
+    },
+    {
+      "code": "1B118",
+      "description": "Continuous mixers having all of the following, and specially designed components therefor:"
+    },
+    {
+      "code": "1B119",
+      "description": "Fluid energy mills usable for grinding or milling substances specified in1C011.a., 1C011.b., 1C111 or in the Military Goods Controls, and specially designed components therefor."
+    },
+    {
+      "code": "1B201",
+      "description": "Filament winding machines, other than those specified in 1B001 or 1B101, and related equipment, as follows:"
+    },
+    {
+      "code": "1B225",
+      "description": "Electrolytic cells for fluorine production with an output capacity greater than 250 g of fluorine per hour."
+    },
+    {
+      "code": "1B226",
+      "description": "Electromagnetic isotope separators designed for, or equipped with, single or multiple ion sources capable of providing a total ion beam current of 50 mA or greater."
+    },
+    {
+      "code": "1B228",
+      "description": "Hydrogen-cryogenic distillation columns having all of the following characteristics:"
+    },
+    {
+      "code": "1B230",
+      "description": "Pumps capable of circulating solutions of concentrated or dilute potassium amide catalyst in liquid ammonia (KNH2/NH3), having all of the following characteristics:"
+    },
+    {
+      "code": "1B231",
+      "description": "Tritium facilities or plants, and equipment therefor, as follows:"
+    },
+    {
+      "code": "1B232",
+      "description": "Turboexpanders or turboexpander-compressor sets having both of the following characteristics:"
+    },
+    {
+      "code": "1B233",
+      "description": "Lithium isotope separation facilities or plants, and systems and equipment therefor, as follows:"
+    },
+    {
+      "code": "1B234",
+      "description": "High explosive containment vessels, chambers, containers and other similar containment devices designed for the testing of high explosives or explosive devices and having both of the following characteristics:"
+    },
+    {
+      "code": "1B235",
+      "description": "Target assemblies and components for the production of tritium as follows:"
+    },
+    {
+      "code": "1B501",
+      "description": "Equipment designed for the \"production\" of \"composite\" structures or laminates or \"fibrous or filamentary materials\", as follows, and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "1B504",
+      "description": "Additive manufacturing equipment designed or modified to produce explosive, pyrotechnic or propellant devices or shapes from \"energetic materials\", and having one or more ultrasonic extruders or nozzles."
+    },
+    {
+      "code": "1C001",
+      "description": "Materials specially designed for absorbing electromagnetic radiation, or intrinsically conductive polymers, as follows:"
+    },
+    {
+      "code": "1C002",
+      "description": "Metal alloys, metal alloy powder and alloyed materials, as follows:"
+    },
+    {
+      "code": "1C003",
+      "description": "Magnetic metals, of all types and of whatever form, having any of the following:"
+    },
+    {
+      "code": "1C004",
+      "description": "Uranium titanium alloys or tungsten alloys with a \"matrix\" based on iron, nickel or copper, having all of the following:"
+    },
+    {
+      "code": "1C005",
+      "description": "\"Superconductive\" \"composite\" conductors in lengths exceeding 100 m or with a mass exceeding 100 g, as follows:"
+    },
+    {
+      "code": "1C006",
+      "description": "Fluids and lubricating materials, as follows:"
+    },
+    {
+      "code": "1C007",
+      "description": "Ceramic powders, ceramic-\"matrix\" \"composite\" materials and 'precursor materials', as follows:"
+    },
+    {
+      "code": "1C008",
+      "description": "Non-fluorinated polymeric substances as follows:"
+    },
+    {
+      "code": "1C009",
+      "description": "Unprocessed fluorinated compounds as follows:"
+    },
+    {
+      "code": "1C010",
+      "description": "\"Fibrous or filamentary materials\", as follows:"
+    },
+    {
+      "code": "1C011",
+      "description": "Metals and compounds, as follows:"
+    },
+    {
+      "code": "1C012",
+      "description": "Materials as follows:"
+    },
+    {
+      "code": "1C101",
+      "description": "Materials and devices for reduced observables such as radar reflectivity, ultraviolet/infrared signatures and acoustic signatures, other than those specified in 1C001, usable in 'missiles', \"missile\" subsystems or unmanned aerial vehicles specified in 9A012 or 9A112.a."
+    },
+    {
+      "code": "1C102",
+      "description": "Resaturated pyrolized carbon-carbon materials designed for space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "1C107",
+      "description": "Graphite and ceramic materials, other than those specified in 1C007, as follows:"
+    },
+    {
+      "code": "1C111",
+      "description": "Propellants and constituent chemicals for propellants, other than those specified in 1C011, as follows:"
+    },
+    {
+      "code": "1C116",
+      "description": "Maraging steels, useable in 'missiles', having all of the following:"
+    },
+    {
+      "code": "1C117",
+      "description": "Materials for the fabrication of 'missiles' components as follows:"
+    },
+    {
+      "code": "1C118",
+      "description": "Titanium-stabilised duplex stainless steel (Ti-DSS) having all of the following:"
+    },
+    {
+      "code": "1C202",
+      "description": "Alloys, other than those specified in 1C002.b.3. or .b.4., as follows:"
+    },
+    {
+      "code": "1C210",
+      "description": "'Fibrous or filamentary materials' or prepregs, other than those specified in 1C010.a., b. or e., as follows:"
+    },
+    {
+      "code": "1C216",
+      "description": "Maraging steel, other than that specified in 1C116, 'capable of' an ultimate tensile strength of 1 950 MPa or more, at 293 K (20oC)."
+    },
+    {
+      "code": "1C225",
+      "description": "Boron enriched in the boron-10 (10B) isotope to greater than its natural isotopic abundance, as follows: elemental boron, compounds, mixtures containing boron, manufactures thereof, waste or scrap of any of the foregoing."
+    },
+    {
+      "code": "1C226",
+      "description": "Tungsten, tungsten carbide, and alloys containing more than 90% tungsten by weight, other than that specified in 1C117, having both of the following characteristics:"
+    },
+    {
+      "code": "1C227",
+      "description": "Calcium having both of the following characteristics:"
+    },
+    {
+      "code": "1C228",
+      "description": "Magnesium having both of the following characteristics:"
+    },
+    {
+      "code": "1C229",
+      "description": "Bismuth having both of the following characteristics:"
+    },
+    {
+      "code": "1C230",
+      "description": "Beryllium metal, alloys containing more than 50% beryllium by weight, beryllium compounds, manufactures thereof, and waste or scrap of any of the foregoing, other than that specified in the Military Goods Controls."
+    },
+    {
+      "code": "1C231",
+      "description": "Hafnium metal, alloys containing more than 60% hafnium by weight, hafnium compounds containing more than 60% hafnium by weight, manufactures thereof, and waste or scrap of any of the foregoing."
+    },
+    {
+      "code": "1C232",
+      "description": "Helium-3 (3He), mixtures containing helium-3, and products or devices containing any of the foregoing."
+    },
+    {
+      "code": "1C233",
+      "description": "Lithium enriched in the lithium-6 (6Li) isotope to greater than its natural isotopic abundance, and products or devices containing enriched lithium, as follows: elemental lithium, alloys, compounds, mixtures containing lithium, manufactures thereof, waste or scrap of any of the foregoing."
+    },
+    {
+      "code": "1C234",
+      "description": "Zirconium with a hafnium content of less than 1 part hafnium to 500 parts zirconium by weight, as follows: metal, alloys containing more than 50% zirconium by weight, compounds, manufactures thereof, waste or scrap of any of the foregoing, other than those specified in 0A001.f."
+    },
+    {
+      "code": "1C235",
+      "description": "Tritium, tritium compounds, mixtures containing tritium in which the ratio of tritium to hydrogen atoms exceeds 1 part in 1 000, and products or devices containing any of the foregoing."
+    },
+    {
+      "code": "1C236",
+      "description": "'Radionuclides' appropriate for making neutron sources based on alpha-n reaction, other than those specified in 0C001 and 1C012.a., in the following forms:"
+    },
+    {
+      "code": "1C237",
+      "description": "Radium-226 (226Ra), radium-226 alloys, radium-226 compounds, mixtures containing radium-226, manufactures thereof, and products or devices containing any of the foregoing."
+    },
+    {
+      "code": "1C238",
+      "description": "Chlorine trifluoride (ClF3)."
+    },
+    {
+      "code": "1C239",
+      "description": "High explosives, other than those specified in the Military Goods Controls, or substances or mixtures containing more than 2% by weight thereof, with a crystal density greater than 1.8 g/cm3 and having a detonation velocity greater than 8 000 m/s."
+    },
+    {
+      "code": "1C240",
+      "description": "Nickel powder and porous nickel metal, other than those specified in 0C005, as follows:"
+    },
+    {
+      "code": "1C241",
+      "description": "Rhenium, and alloys containing 90% by weight or more rhenium; and alloys of rhenium and tungsten containing 90% by weight or more of any combination of rhenium and tungsten, other than those specified in 1C226, having both of the following characteristics:"
+    },
+    {
+      "code": "1C350",
+      "description": "Chemicals, which may be used as precursors for toxic chemical agents, as follows, and \"chemical mixtures\" containing one or more thereof:"
+    },
+    {
+      "code": "1C351",
+      "description": "Human and animal pathogens and \"toxins\", as follows:"
+    },
+    {
+      "code": "1C353",
+      "description": "'Genetic elements' and 'genetically-modified organisms', as follows:"
+    },
+    {
+      "code": "1C354",
+      "description": "Plant pathogens, as follows:"
+    },
+    {
+      "code": "1C450",
+      "description": "Toxic chemicals and toxic chemical precursors, as follows, and \"chemical mixtures\" containing one or more thereof:"
+    },
+    {
+      "code": "1C507",
+      "description": "Ceramic powders, ceramic-\"matrix\" \"composite\" materials and 'precursor materials', as follows:"
+    },
+    {
+      "code": "1C513",
+      "description": "'High-entropy alloy' or 'refractory metal and alloy' powders, not specified in 1C002, having a surface modified with 'inoculants'."
+    },
+    {
+      "code": "1D001",
+      "description": "\"Software\" specially designed or modified for the \"development\", \"production\" or \"use\" of equipment specified in 1B001 to 1B003."
+    },
+    {
+      "code": "1D002",
+      "description": "\"Software\" for the \"development\" of organic \"matrix\", metal \"matrix\" or carbon \"matrix\" laminates or \"composites\"."
+    },
+    {
+      "code": "1D003",
+      "description": "\"Software\" specially designed or modified to enable equipment to perform the functions of equipment specified in 1A004.c. or 1A004.d."
+    },
+    {
+      "code": "1D101",
+      "description": "\"Software\" specially designed or modified for the operation or maintenance of goods specified in 1B101, 1B102, 1B115, 1B117, 1B118 or 1B119."
+    },
+    {
+      "code": "1D103",
+      "description": "\"Software\" specially designed for analysis of reduced observables such as radar reflectivity, ultraviolet/infrared signatures and acoustic signatures."
+    },
+    {
+      "code": "1D201",
+      "description": "\"Software\" specially designed for the \"use\" of goods specified in 1B201."
+    },
+    {
+      "code": "1E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" or \"production\" of equipment or materials specified in 1A002 to 1A005, 1A006.b., 1A007, 1B or 1C."
+    },
+    {
+      "code": "1E002",
+      "description": "Other \"technology\" as follows:"
+    },
+    {
+      "code": "1E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of goods specified in 1A102, 1B001, 1B101, 1B102, 1B115 to 1B119, 1C001, 1C101, 1C107, 1C111 to 1C118, 1D101 or 1D103."
+    },
+    {
+      "code": "1E102",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of \"software\" specified in 1D001, 1D101 or 1D103."
+    },
+    {
+      "code": "1E103",
+      "description": "\"Technology\" for the regulation of temperature, pressure or atmosphere in autoclaves or hydroclaves, when used for the \"production\" of \"composites\" or partially processed \"composites\"."
+    },
+    {
+      "code": "1E104",
+      "description": "\"Technology\" for the \"production\" of pyrolytically derived materials formed on a mould, mandrel or other substrate from precursor gases which decompose in the 1 573 K (1 300°C) to 3 173 K (2 900°C) temperature range at pressures of 130 Pa to 20 kPa."
+    },
+    {
+      "code": "1E201",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of goods specified in 1A002, 1A007, 1A202, 1A225 to 1A227, 1B201, 1B225 to 1B235, 1C002.b.3. or .b.4., 1C010.b., 1C202, 1C210, 1C216, 1C225 to 1C241 or 1D201."
+    },
+    {
+      "code": "1E202",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" or \"production\" of goods specified in 1A007, 1A202 or 1A225 to 1A227."
+    },
+    {
+      "code": "1E203",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of \"software\" specified in 1D201."
+    },
+    {
+      "code": "2A001",
+      "description": "Anti-friction bearings, bearing systems, and components, as follows:"
+    },
+    {
+      "code": "2A101",
+      "description": "Radial ball bearings, other than those specified in 2A001, having all tolerances specified in accordance with ISO 492 Tolerance Class 2 (or ANSI/ABMA Std 20 Tolerance Class ABEC-9 or other national equivalents), or better and having all of the following characteristics:"
+    },
+    {
+      "code": "2A225",
+      "description": "Crucibles made of materials resistant to liquid actinide metals, as follows:"
+    },
+    {
+      "code": "2A226",
+      "description": "Valves having all of the following characteristics:"
+    },
+    {
+      "code": "2B001",
+      "description": "Machine tools and any combination thereof, for removing (or cutting) metals, ceramics or \"composites\", which, according to the manufacturer’s technical specification, can be equipped with electronic devices for \"numerical control\", as follows:"
+    },
+    {
+      "code": "2B002",
+      "description": "Numerically controlled optical finishing machine tools equipped for selective material removal to produce non-spherical optical surfaces having all of the following characteristics:"
+    },
+    {
+      "code": "2B003",
+      "description": "\"Numerically controlled\" machine tools, specially designed for the shaving, finishing, grinding or honing of hardened (Rc = 40 or more) spur, helical and double-helical gears having all of the following:"
+    },
+    {
+      "code": "2B004",
+      "description": "Hot \"isostatic presses\" having all of the following, and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "2B005",
+      "description": "Equipment specially designed for the deposition, processing and in-process control of inorganic overlays, coatings and surface modifications, as follows, for substrates specified in column 2, by processes shown in column 1 in the Table following 2E301, and specially designed automated handling, positioning, manipulation and control components therefor:"
+    },
+    {
+      "code": "2B006",
+      "description": "Dimensional inspection or measuring systems, equipment, position feedback units and \"electronic assemblies\", as follows:"
+    },
+    {
+      "code": "2B007",
+      "description": "\"Robots\" having any of the following characteristics and specially designed controllers and \"end-effectors\" therefor:"
+    },
+    {
+      "code": "2B008",
+      "description": "'Compound rotary tables' and \"tilting spindles\", specially designed for machine tools, as follows:"
+    },
+    {
+      "code": "2B009",
+      "description": "Spin-forming machines and flow-forming machines, which, according to the manufacturer's technical specification, can be equipped with \"numerical control\" units or a computer control and having all of the following:"
+    },
+    {
+      "code": "2B104",
+      "description": "\"Isostatic presses\", other than those specified in 2B004, having all of the following:"
+    },
+    {
+      "code": "2B105",
+      "description": "Chemical vapour deposition (CVD) furnaces, other than those specified in 2B005.a., designed or modified for the densification of carbon-carbon composites."
+    },
+    {
+      "code": "2B109",
+      "description": "Flow-forming machines, other than those specified in 2B009, usable in the \"production\" of propulsion components and equipment (e.g. motor cases and interstages) for \"missiles\", and specially designed components as follows:"
+    },
+    {
+      "code": "2B116",
+      "description": "Vibration test systems, equipment and components therefor, as follows:"
+    },
+    {
+      "code": "2B117",
+      "description": "Equipment and process controls, other than those specified in 2B004, 2B005.a., 2B104 or 2B105, designed or modified for densification and pyrolysis of structural composite rocket nozzles and reentry vehicle nose tips."
+    },
+    {
+      "code": "2B119",
+      "description": "Balancing machines and related equipment, as follows:"
+    },
+    {
+      "code": "2B120",
+      "description": "Motion simulators or rate tables having all of the following characteristics:"
+    },
+    {
+      "code": "2B121",
+      "description": "Positioning tables (equipment capable of precise rotary positioning in any axes), other than those specified in 2B120, having all of the following characteristics:"
+    },
+    {
+      "code": "2B122",
+      "description": "Centrifuges capable of imparting accelerations greater than 100 g and designed or modified to incorporate slip rings or integrated non-contact devices capable of transferring electrical power, signal information, or both."
+    },
+    {
+      "code": "2B201",
+      "description": "Machine tools and any combination thereof, other than those specified in 2B001, as follows, for removing or cutting metals, ceramics or \"composites\", which, according to the manufacturer’s technical specification, can be equipped with electronic devices for simultaneous \"contouring control\" in two or more axes:"
+    },
+    {
+      "code": "2B204",
+      "description": "\"Isostatic presses\", other than those specified in 2B004 or 2B104, and related equipment, as follows:"
+    },
+    {
+      "code": "2B206",
+      "description": "Dimensional inspection machines, instruments or systems, other than those specified in 2B006, as follows:"
+    },
+    {
+      "code": "2B207",
+      "description": "\"Robots\", \"end-effectors\" and control units, other than those specified in 2B007, as follows:"
+    },
+    {
+      "code": "2B209",
+      "description": "Flow forming machines, spin forming machines capable of flow forming functions, other than those specified in 2B009 or 2B109, and mandrels, as follows:"
+    },
+    {
+      "code": "2B219",
+      "description": "Centrifugal multiplane balancing machines, fixed or portable, horizontal or vertical, as follows:"
+    },
+    {
+      "code": "2B225",
+      "description": "Remote manipulators that can be used to provide remote actions in radiochemical separation operations or hot cells, having either of the following characteristics:"
+    },
+    {
+      "code": "2B226",
+      "description": "Controlled atmosphere (vacuum or inert gas) induction furnaces, other than those specified in 3B001 and 9B001, and power supplies therefor, as follows:"
+    },
+    {
+      "code": "2B227",
+      "description": "Vacuum or other controlled atmosphere metallurgical melting and casting furnaces and related equipment as follows:"
+    },
+    {
+      "code": "2B228",
+      "description": "Rotor fabrication or assembly equipment, rotor straightening equipment, bellows-forming mandrels and dies, as follows:"
+    },
+    {
+      "code": "2B230",
+      "description": "All types of 'pressure transducers' capable of measuring absolute pressures and having all of the following:"
+    },
+    {
+      "code": "2B231",
+      "description": "Vacuum pumps having all of the following characteristics:"
+    },
+    {
+      "code": "2B232",
+      "description": "High-velocity gun systems (propellant, gas, coil, electromagnetic, and electrothermal types, and other advanced systems) capable of accelerating projectiles to 1.5 km/s or greater."
+    },
+    {
+      "code": "2B233",
+      "description": "Bellows-sealed scroll-type compressors and bellows-sealed scroll-type vacuum pumps having all of the following:"
+    },
+    {
+      "code": "2B350",
+      "description": "Chemical manufacturing facilities, equipment and components, as follows:"
+    },
+    {
+      "code": "2B351",
+      "description": "Toxic gas monitors and monitoring systems, and their dedicated detecting components, other than those specified in 1A004, as follows; and detectors; sensor devices; and replaceable sensor cartridges therefor:"
+    },
+    {
+      "code": "2B352",
+      "description": "Biological manufacturing and handling equipment, as follows:"
+    },
+    {
+      "code": "2B510",
+      "description": "Additive manufacturing equipment, designed to produce metal or metal alloy components, having all of the following, and specially designed components therefor:"
+    },
+    {
+      "code": "2D001",
+      "description": "\"Software\", other than that specified in 2D002, as follows:"
+    },
+    {
+      "code": "2D002",
+      "description": "\"Software\" for electronic devices, even when residing in an electronic device or system, enabling such devices or systems to function as a \"numerical control\" unit, capable of co-ordinating simultaneously more than four axes for \"contouring control\"."
+    },
+    {
+      "code": "2D003",
+      "description": "\"Software\", designed or modified for the operation of equipment specified in 2B002, that converts optical design, workpiece measurements and material removal functions into \"numerical control\" commands to achieve the desired workpiece form."
+    },
+    {
+      "code": "2D101",
+      "description": "\"Software\" specially designed or modified for the \"use\" of equipment specified in 2B104, 2B105, 2B109, 2B116, 2B117 or 2B119 to 2B122."
+    },
+    {
+      "code": "2D201",
+      "description": "\"Software\" specially designed for the \"use\" of equipment specified in 2B204, 2B206, 2B207, 2B209, 2B219 or 2B227."
+    },
+    {
+      "code": "2D202",
+      "description": "\"Software\" specially designed or modified for the \"development\", \"production\" or \"use\" of equipment specified in 2B201."
+    },
+    {
+      "code": "2D351",
+      "description": "\"Software\", other than that specified in 1D003, specially designed for \"use\" of equipment specified in 2B351."
+    },
+    {
+      "code": "2D352",
+      "description": "\"Software\", designed for nucleic acid assemblers and synthesisers, specified in 2B352.i., that is capable of designing and building functional genetic elements from digital sequence data."
+    },
+    {
+      "code": "2E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of equipment or \"software\" specified in 2A, 2B or 2D."
+    },
+    {
+      "code": "2E002",
+      "description": "\"Technology\" according to the General Technology Note for the \"production\" of equipment specified in 2A or 2B."
+    },
+    {
+      "code": "2E003",
+      "description": "Other \"technology\", as follows:"
+    },
+    {
+      "code": "2E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment or \"software\" specified in 2B004, 2B009, 2B104, 2B109, 2B116, 2B119 to 2B122 or 2D101."
+    },
+    {
+      "code": "2E201",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment or \"software\" specified in 2A225, 2A226, 2B001, 2B006, 2B007.b., 2B007.c., 2B008, 2B009, 2B201, 2B204, 2B206, 2B207, 2B209, 2B225 to 2B233, 2D201 or 2D202."
+    },
+    {
+      "code": "2E301",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of goods specified in 2B350 to 2B352."
+    },
+    {
+      "code": "2E503",
+      "description": "\"Technology\", as follows:"
+    },
+    {
+      "code": "3A001",
+      "description": "Electronic items as follows:"
+    },
+    {
+      "code": "3A002",
+      "description": "General purpose \"electronic assemblies\", modules and equipment, as follows:"
+    },
+    {
+      "code": "3A003",
+      "description": "Spray cooling thermal management systems employing closed loop fluid handling and reconditioning equipment in a sealed enclosure where a dielectric fluid is sprayed onto electronic components using specially designed spray nozzles that are designed to maintain electronic components within their operating temperature range, and specially designed components therefor."
+    },
+    {
+      "code": "3A101",
+      "description": "Electronic equipment, devices and components, other than those specified in 3A001, as follows:"
+    },
+    {
+      "code": "3A102",
+      "description": "'Thermal batteries' designed or modified for 'missiles'."
+    },
+    {
+      "code": "3A201",
+      "description": "Electronic components, other than those specified in 3A001, as follows;"
+    },
+    {
+      "code": "3A225",
+      "description": "Frequency changers or generators, other than those specified in 0B001.b.13., usable as a variable or fixed frequency motor drive, having all of the following characteristics:"
+    },
+    {
+      "code": "3A226",
+      "description": "High-power direct current power supplies, other than those specified in 0B001.j.6., having both of the following characteristics:"
+    },
+    {
+      "code": "3A227",
+      "description": "High-voltage direct current power supplies, other than those specified in 0B001.j.5., having both of the following characteristics:"
+    },
+    {
+      "code": "3A228",
+      "description": "Switching devices, as follows:"
+    },
+    {
+      "code": "3A229",
+      "description": "High-current pulse generators as follows:"
+    },
+    {
+      "code": "3A230",
+      "description": "High-speed pulse generators, and 'pulse heads' therefor, having both of the following characteristics:"
+    },
+    {
+      "code": "3A231",
+      "description": "Neutron generator systems, including tubes, having both of the following characteristics:"
+    },
+    {
+      "code": "3A232",
+      "description": "Multipoint initiation systems, other than those specified in 1A007, as follows:"
+    },
+    {
+      "code": "3A233",
+      "description": "Mass spectrometers, other than those specified in 0B002.g., capable of measuring ions of 230 u or greater and having a resolution of better than 2 parts in 230, as follows, and ion sources therefor:"
+    },
+    {
+      "code": "3A234",
+      "description": "Striplines to provide low inductance path to detonators with the following characteristics:"
+    },
+    {
+      "code": "3A501",
+      "description": "Electronic items, as follows:"
+    },
+    {
+      "code": "3A502",
+      "description": "General purpose \"electronic assemblies\", modules and equipment, as follows:"
+    },
+    {
+      "code": "3A504",
+      "description": "Cryogenic cooling systems and components, as follows:"
+    },
+    {
+      "code": "3B001",
+      "description": "Equipment for the manufacturing of semiconductor devices or materials, as follows and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "3B002",
+      "description": "Test equipment specially designed for testing finished or unfinished semiconductor devices as follows and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "3B501",
+      "description": "Equipment for the manufacturing of semiconductor devices or materials, as follows and specially designed components and accessories therefor:"
+    },
+    {
+      "code": "3B503",
+      "description": "Scanning Electron Microscope (SEM) equipment designed for imaging semiconductor devices or integrated circuits, having all of the following:"
+    },
+    {
+      "code": "3B504",
+      "description": "Cryogenic wafer probing equipment having all of the following:"
+    },
+    {
+      "code": "3C001",
+      "description": "Hetero-epitaxial materials, not specified in 3C507, consisting of a \"substrate\" having stacked epitaxially grown multiple layers of any of the following:"
+    },
+    {
+      "code": "3C002",
+      "description": "Resist materials as follows and \"substrates\" coated with the following resists:"
+    },
+    {
+      "code": "3C003",
+      "description": "Organo-inorganic compounds as follows:"
+    },
+    {
+      "code": "3C004",
+      "description": "Hydrides of phosphorus, arsenic or antimony, having a purity greater (better) than 99.999%, even diluted in inert gases or hydrogen."
+    },
+    {
+      "code": "3C005",
+      "description": "High resistivity materials as follows"
+    },
+    {
+      "code": "3C006",
+      "description": "Materials, not specified in 3C001, consisting of a \"substrate\" specified in 3C005 with at least one epitaxial layer of silicon carbide, gallium nitride, aluminium nitride, aluminium gallium nitride, gallium oxide (Ga2O3) or diamond"
+    },
+    {
+      "code": "3C507",
+      "description": "Epitaxial materials consisting of a \"substrate\" having at least one epitaxially grown layer of any of the following:"
+    },
+    {
+      "code": "3C508",
+      "description": "Fluorides, hydrides, or chlorides of silicon or germanium, containing any of the following:"
+    },
+    {
+      "code": "3C509",
+      "description": "Silicon, silicon oxides, germanium or germanium oxides, containing any of the following:"
+    },
+    {
+      "code": "3D001",
+      "description": "\"Software\" specially designed for the \"development\" or \"production\" of equipment specified in 3A001.b. to 3A002.h., 3A501.b.13. or 3B."
+    },
+    {
+      "code": "3D002",
+      "description": "\"Software\" specially designed for the \"use\" of equipment specified in 3A225, 3B001.a. to 3B001.f., 3B002, 3B501.a.4., 3B501.f.1., 3B501.k. or 3B501.n. to 3B501.r."
+    },
+    {
+      "code": "3D003",
+      "description": "'Computational lithography' \"software\" specially designed for the \"development\" of patterns on EUV-lithography masks or reticles."
+    },
+    {
+      "code": "3D004",
+      "description": "\"Software\" specially designed for the \"development\" of equipment specified in 3A003."
+    },
+    {
+      "code": "3D005",
+      "description": "\"Software\" specially designed to restore normal operation of a microcomputer, \"microprocessor microcircuit\" or \"microcomputer microcircuit\" within 1 ms after an Electromagnetic Pulse (EMP) or Electrostatic Discharge (ESD) disruption, without loss of continuation of operation."
+    },
+    {
+      "code": "3D006",
+      "description": "'Electronic Computer-Aided Design' ('ECAD') \"software\" specially designed for the \"development\" of integrated circuits having any \"Gate-All-Around Field-Effect Transistor\" (\"GAAFET\") structure, and having any of the following:"
+    },
+    {
+      "code": "3D101",
+      "description": "\"Software\" specially designed or modified for the \"use\" of equipment specified in 3A101.b."
+    },
+    {
+      "code": "3D225",
+      "description": "\"Software\" specially designed to enhance or release the performance of frequency changers or generators to meet the characteristics of 3A225."
+    },
+    {
+      "code": "3D507",
+      "description": "\"Software\" designed to extract 'GDSII' or equivalent standard layout data and perform layer-to-layer alignment from Scanning Electron Microscope (SEM) images, and generate multi-layer 'GDSII' data or the circuit netlist."
+    },
+    {
+      "code": "3E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" or \"production\" of equipment or materials specified in 3A, 3B or 3C;"
+    },
+    {
+      "code": "3E002",
+      "description": "\"Technology\" according to the General Technology Note, other than that specified in 3E001, for the \"development\" or \"production\" of a \"microprocessor microcircuit\", \"microcomputer microcircuit\" or microcontroller microcircuit core, having an Arithmetic Logic Unit (ALU) with an access width of 32 bits or more and any of the following features or characteristics:"
+    },
+    {
+      "code": "3E003",
+      "description": "Other \"technology\" for the \"development\" or \"production\" of the following:"
+    },
+    {
+      "code": "3E004",
+      "description": "\"Technology\" \"required\" for the slicing, grinding and polishing of 300 mm diameter silicon wafers to achieve a 'Site Front least sQuares Range' ('SFQR') less than or equal to 20 nm at any site of 26 mm x 8 mm on the front surface of the wafer and an edge exclusion less than or equal to 2 mm."
+    },
+    {
+      "code": "3E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment or \"software\" specified in 3A001.a.1. or 2., 3A101, 3A102 or 3D101."
+    },
+    {
+      "code": "3E102",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of \"software\" specified in 3D101."
+    },
+    {
+      "code": "3E201",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment specified in 3A001.e.2., 3A001.e.3., 3A001.g., 3A201, 3A225 to 3A234."
+    },
+    {
+      "code": "3E225",
+      "description": "\"Technology\", in the form of codes or keys, to enhance or release the performance of frequency changers or generators to meet the characteristics of 3A225."
+    },
+    {
+      "code": "3E505",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" or \"production\" of integrated circuits or devices, using \"Gate-All-Around Field-Effect Transistor\" (\"GAAFET\") structures."
+    },
+    {
+      "code": "4A001",
+      "description": "Electronic computers and related equipment, having any of the following and \"electronic assemblies\" and specially designed components therefor:"
+    },
+    {
+      "code": "4A003",
+      "description": "\"Digital computers\", \"electronic assemblies\", and related equipment therefor, as follows and specially designed components therefor:"
+    },
+    {
+      "code": "4A004",
+      "description": "Computers as follows and specially designed related equipment, \"electronic assemblies\" and components therefor:"
+    },
+    {
+      "code": "4A005",
+      "description": "Systems, equipment, and components therefor, specially designed or modified for the generation, command and control, or delivery of \"intrusion software\"."
+    },
+    {
+      "code": "4A101",
+      "description": "Analogue computers, \"digital computers\" or digital differential analysers, other than those specified in 4A001.a.1., which are ruggedized and designed or modified for use in space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "4A102",
+      "description": "Hybrid computers specially designed for modelling, simulation or design integration of space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "4A506",
+      "description": "Quantum computers and related \"electronic assemblies\" and components therefor, as follows:"
+    },
+    {
+      "code": "4A507",
+      "description": "Computers, \"electronic assemblies\" and components, containing one or more integrated circuits specified in 3A501.a.16."
+    },
+    {
+      "code": "4D001",
+      "description": "\"Software\" as follows:"
+    },
+    {
+      "code": "4D004",
+      "description": "\"Software\" specially designed or modified for the generation, command and control, or delivery of \"intrusion software\"."
+    },
+    {
+      "code": "4E001",
+      "description": "\"Technology\" according to the General Technology Note, for the \"development\", \"production\" or \"use\" of equipment or \"software\" specified in 4A001, 4A003, 4A004, 4A005, 4A101, 4A102, 4A507 or 4D;"
+    },
+    {
+      "code": "5A001",
+      "description": "Telecommunications systems, equipment, components and accessories as follows:"
+    },
+    {
+      "code": "5A101",
+      "description": "Telemetry and telecontrol equipment, including ground equipment, designed or modified for 'missiles'."
+    },
+    {
+      "code": "5B001",
+      "description": "Telecommunications test, inspection and production equipment, components and accessories, as follows:"
+    },
+    {
+      "code": "5D001",
+      "description": "\"Software\" as follows:"
+    },
+    {
+      "code": "5D101",
+      "description": "\"Software\" specially designed or modified for the \"use\" of equipment specified in 5A101."
+    },
+    {
+      "code": "5E001",
+      "description": "\"Technology\" as follows:"
+    },
+    {
+      "code": "5E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\", \"production\" or \"use\" of equipment specified in 5A101."
+    },
+    {
+      "code": "5E501",
+      "description": "\"Technology\" as follows:"
+    },
+    {
+      "code": "5A002",
+      "description": "\"Information security\" systems, equipment and components, as follows:"
+    },
+    {
+      "code": "5A003",
+      "description": "Systems, equipment and components, for non-cryptographic \"information security\", as follows:"
+    },
+    {
+      "code": "5A004",
+      "description": "Systems, equipment and components for defeating, weakening or bypassing \"information security\", as follows:"
+    },
+    {
+      "code": "5B002",
+      "description": "\"Information security\" test, inspection and \"production\" equipment, as follows:"
+    },
+    {
+      "code": "5D002",
+      "description": "\"Software\" as follows:"
+    },
+    {
+      "code": "5E002",
+      "description": "\"Technology\" as follows:"
+    },
+    {
+      "code": "6A001",
+      "description": "Acoustic systems, equipment and components, as follows:"
+    },
+    {
+      "code": "6A002",
+      "description": "Optical sensors or equipment and components therefor, as follows:"
+    },
+    {
+      "code": "6A003",
+      "description": "Cameras, systems or equipment, and components therefor, as follows:"
+    },
+    {
+      "code": "6A004",
+      "description": "Optical equipment and components, as follows:"
+    },
+    {
+      "code": "6A005",
+      "description": "\"Lasers\", other than those specified in 0B001.g.5. or 0B001.h.6., components and optical equipment, as follows:"
+    },
+    {
+      "code": "6A006",
+      "description": "\"Magnetometers\", \"magnetic gradiometers\", \"intrinsic magnetic gradiometers\", underwater electric field sensors, \"compensation systems\", and specially designed components therefor, as follows:"
+    },
+    {
+      "code": "6A007",
+      "description": "Gravity meters (gravimeters) and gravity gradiometers, as follows:"
+    },
+    {
+      "code": "6A008",
+      "description": "Radar systems, equipment and assemblies, having any of the following, and specially designed components therefor:"
+    },
+    {
+      "code": "6A102",
+      "description": "Radiation hardened 'detectors', other than those specified in 6A002, specially designed or modified for protecting against nuclear effects (e.g. electromagnetic pulse (EMP), X-rays, combined blast and thermal effects) and usable for \"missiles\", designed or rated to withstand radiation levels which meet or exceed a total irradiation dose of 5 x 105 rads (silicon)."
+    },
+    {
+      "code": "6A107",
+      "description": "Gravity meters (gravimeters) and components for gravity meters and gravity gradiometers, as follows:"
+    },
+    {
+      "code": "6A108",
+      "description": "Radar systems, tracking systems and radomes, other than those specified in entry 6A008, as follows:"
+    },
+    {
+      "code": "6A202",
+      "description": "Photomultiplier tubes having both of the following characteristics:"
+    },
+    {
+      "code": "6A203",
+      "description": "Cameras and components, other than those specified in 6A003, as follows:"
+    },
+    {
+      "code": "6A205",
+      "description": "\"Lasers\", \"laser\" amplifiers and oscillators, other than those specified in 0B001.g.5., 0B001.h.6. and 6A005, as follows:"
+    },
+    {
+      "code": "6A225",
+      "description": "Velocity interferometers for measuring velocities exceeding 1 km/s during time intervals of less than 10 microseconds."
+    },
+    {
+      "code": "6A226",
+      "description": "Pressure sensors, as follows:"
+    },
+    {
+      "code": "6B002",
+      "description": "Masks and reticles, specially designed for optical sensors specified in 6A002.a.1.b. or 6A002.a.1.d."
+    },
+    {
+      "code": "6B004",
+      "description": "Optical equipment as follows:"
+    },
+    {
+      "code": "6B007",
+      "description": "Equipment to produce, align and calibrate land-based gravity meters with a static \"accuracy\" of less (better) than 0.1 mGal."
+    },
+    {
+      "code": "6B008",
+      "description": "Pulse radar cross-section measurement systems having transmit pulse widths of 100 ns or less, and specially designed components therefor."
+    },
+    {
+      "code": "6B108",
+      "description": "Systems, other than those specified in 6B008, specially designed for radar cross section measurement usable for 'missiles' and their subsystems."
+    },
+    {
+      "code": "6C002",
+      "description": "Optical sensor materials as follows:"
+    },
+    {
+      "code": "6C004",
+      "description": "Optical materials as follows:"
+    },
+    {
+      "code": "6C005",
+      "description": "\"Laser\" materials as follows:"
+    },
+    {
+      "code": "6D001",
+      "description": "\"Software\" specially designed for the \"development\" or \"production\" of equipment specified in 6A004, 6A005, 6A008 or 6B008."
+    },
+    {
+      "code": "6D002",
+      "description": "\"Software\" specially designed for the \"use\" of equipment specified in 6A002.b., 6A008 or 6B008."
+    },
+    {
+      "code": "6D003",
+      "description": "Other \"software\" as follows:"
+    },
+    {
+      "code": "6D102",
+      "description": "\"Software\" specially designed or modified for the \"use\" of goods specified in 6A108."
+    },
+    {
+      "code": "6D103",
+      "description": "\"Software\" which processes post-flight, recorded data, enabling determination of vehicle position throughout its flight path, specially designed or modified for 'missiles'."
+    },
+    {
+      "code": "6D203",
+      "description": "\"Software\" specially designed to enhance or release the performance of cameras or imaging devices to meet the characteristics of 6A203.a. to 6A203.c."
+    },
+    {
+      "code": "6E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of equipment, materials or \"software\" specified in 6A, 6B, 6C or 6D."
+    },
+    {
+      "code": "6E002",
+      "description": "\"Technology\" according to the General Technology Note for the \"production\" of equipment or materials specified in 6A, 6B or 6C."
+    },
+    {
+      "code": "6E003",
+      "description": "Other \"technology\" as follows:"
+    },
+    {
+      "code": "6E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment or \"software\" specified in 6A002, 6A007.b. and c., 6A008, 6A102, 6A107, 6A108, 6B108, 6D102 or 6D103."
+    },
+    {
+      "code": "6E201",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment specified in 6A003, 6A005.a.2., 6A005.b.2., 6A005.b.3., 6A005.b.4., 6A005.b.6., 6A005.c.2., 6A005.d.3.c., 6A005.d.4.c., 6A202, 6A203, 6A205, 6A225 or 6A226."
+    },
+    {
+      "code": "6E203",
+      "description": "\"Technology\", in the form of codes or keys, to enhance or release the performance of cameras or imaging devices to meet the characteristics of 6A203.a. to 6A203.c."
+    },
+    {
+      "code": "7A001",
+      "description": "Accelerometers as follows and specially designed components therefor:"
+    },
+    {
+      "code": "7A002",
+      "description": "Gyros or angular rate sensors, having any of the following and specially designed components therefor:"
+    },
+    {
+      "code": "7A003",
+      "description": "'Inertial measurement equipment or systems', having any of the following:"
+    },
+    {
+      "code": "7A004",
+      "description": "'Star trackers' and components therefor, as follows:"
+    },
+    {
+      "code": "7A005",
+      "description": "\"Satellite navigation system\" receiving equipment having any of the following and specially designed components therefor:"
+    },
+    {
+      "code": "7A006",
+      "description": "Airborne altimeters operating at frequencies other than 4.2 to 4.4 GHz inclusive and having any of the following:"
+    },
+    {
+      "code": "7A008",
+      "description": "Underwater sonar navigation systems using doppler velocity or correlation velocity logs integrated with a heading source and having a positioning \"accuracy\" of equal to or less (better) than 3% of distance travelled \"Circular Error Probable\" (\"CEP\") and specially designed components therefor."
+    },
+    {
+      "code": "7A101",
+      "description": "Linear accelerometers, other than those specified in 7A001, designed for use in inertial navigation systems or in guidance systems of all types, usable in 'missiles', having all of the following characteristics, and specially designed components therefor:"
+    },
+    {
+      "code": "7A102",
+      "description": "All types of gyros, other than those specified in 7A002, usable in 'missiles', with a rated \"drift rate\" 'stability' of less than 0.5° (1 sigma or rms) per hour in a 1 g environment and specially designed components therefor."
+    },
+    {
+      "code": "7A103",
+      "description": "Instrumentation, navigation equipment and systems, other than those specified in 7A003, as follows; and specially designed components therefor:"
+    },
+    {
+      "code": "7A104",
+      "description": "Gyro-astro compasses and other devices, other than those specified in 7A004, which derive position or orientation by means of automatically tracking celestial bodies or satellites and specially designed components therefor."
+    },
+    {
+      "code": "7A105",
+      "description": "Receiving equipment for 'navigation satellite systems', other than those specified in 7A005, having any of the following characteristics, and specially designed components therefor:"
+    },
+    {
+      "code": "7A106",
+      "description": "Altimeters, other than those specified in 7A006, of radar or laser radar type, designed or modified for use in space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "7A115",
+      "description": "Passive sensors for determining bearing to specific electromagnetic source (direction finding equipment) or terrain characteristics, designed or modified for use in space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "7A116",
+      "description": "Flight control systems and servo valves, as follows; designed or modified for use in space launch vehicles specified in 9A004, sounding rockets specified in 9A104 or \"missiles\"."
+    },
+    {
+      "code": "7A117",
+      "description": "\"Guidance sets\", usable in \"missiles\" capable of achieving system accuracy of 3.33% or less of the range (e.g., a 'CEP' of 10 km or less at a range of 300 km)."
+    },
+    {
+      "code": "7B001",
+      "description": "Test, calibration or alignment equipment, specially designed for equipment specified in 7A."
+    },
+    {
+      "code": "7B002",
+      "description": "Equipment specially designed to characterize mirrors for ring \"laser\" gyros, as follows:"
+    },
+    {
+      "code": "7B003",
+      "description": "Equipment specially designed for the \"production\" of equipment specified in 7A."
+    },
+    {
+      "code": "7B102",
+      "description": "Reflectometers specially designed to characterise mirrors, for \"laser\" gyros, having a measurement accuracy of 50 ppm or less (better)."
+    },
+    {
+      "code": "7B103",
+      "description": "\"Production facilities\" and \"production equipment\" as follows:"
+    },
+    {
+      "code": "7D001",
+      "description": "\"Software\" specially designed or modified for the \"development\" or \"production\" of equipment specified in 7A. or 7B."
+    },
+    {
+      "code": "7D002",
+      "description": "\"Source code\" for the operation or maintenance of any inertial navigation equipment, including inertial equipment not specified in 7A003 or 7A004, or Attitude and Heading Reference Systems ('AHRS')."
+    },
+    {
+      "code": "7D003",
+      "description": "Other \"software\" as follows:"
+    },
+    {
+      "code": "7D004",
+      "description": "\"Source code\" incorporating \"development\" \"technology\" specified in 7E004.a.2., 7E004.a.3., 7E004.a.5., 7E004.a.6. or 7E004.b., for any of the following:"
+    },
+    {
+      "code": "7D005",
+      "description": "\"Software\" specially designed to decrypt \"satellite navigation system\" ranging code designed for government use."
+    },
+    {
+      "code": "7D101",
+      "description": "\"Software\" specially designed or modified for the \"use\" of equipment specified in 7A001 to 7A006, 7A101 to 7A106, 7A115, 7A116.a., 7A116.b., 7B001, 7B002, 7B003,7B102 or 7B103."
+    },
+    {
+      "code": "7D102",
+      "description": "Integration \"software\" as follows:"
+    },
+    {
+      "code": "7D103",
+      "description": "\"Software\" specially designed for modelling or simulation of the \"guidance sets\" specified in 7A117 or for their design integration with the space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "7D104",
+      "description": "\"Software\" specially designed or modified for the operation or maintenance of \"guidance sets\" specified in 7A117."
+    },
+    {
+      "code": "7E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of equipment or \"software\", specified in 7A, 7B, 7D001, 7D002, 7D003, 7D005 and 7D101 to 7D103."
+    },
+    {
+      "code": "7E002",
+      "description": "\"Technology\" according to the General Technology Note for the \"production\" of equipment specified in 7A or 7B."
+    },
+    {
+      "code": "7E003",
+      "description": "\"Technology\" according to the General Technology Note for the repair, refurbishing or overhaul of equipment specified in 7A001 to 7A004."
+    },
+    {
+      "code": "7E004",
+      "description": "Other \"technology\" as follows:"
+    },
+    {
+      "code": "7E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of equipment specified in 7A001 to 7A006, 7A101 to 7A106, 7A115 to 7A117, 7B001, 7B002, 7B003, 7B102, 7B103, 7D101 to 7D103."
+    },
+    {
+      "code": "7E102",
+      "description": "\"Technology\" for protection of avionics and electrical subsystems against electromagnetic pulse (EMP) and electromagnetic interference (EMI) hazards, from external sources, as follows:"
+    },
+    {
+      "code": "7E104",
+      "description": "\"Technology\" for the integration of the flight control, guidance, and propulsion data into a flight management system for optimisation of rocket system trajectory."
+    },
+    {
+      "code": "8A001",
+      "description": "Submersible vehicles and surface vessels, as follows:"
+    },
+    {
+      "code": "8A002",
+      "description": "Marine systems, equipment and components, as follows:"
+    },
+    {
+      "code": "8B001",
+      "description": "Water tunnels designed to have a background noise of less than 100 dB (reference 1 μPa, 1 Hz) within the frequency range exceeding 0 Hz but not exceeding 500 Hz and designed for measuring acoustic fields generated by a hydro-flow around propulsion system models."
+    },
+    {
+      "code": "8C001",
+      "description": "'Syntactic foam' designed for underwater use and having all of the following:"
+    },
+    {
+      "code": "8D001",
+      "description": "\"Software\" specially designed or modified for the \"development\", \"production\" or \"use\" of equipment or materials, specified in 8A, 8B or 8C."
+    },
+    {
+      "code": "8D002",
+      "description": "Specific \"software\" specially designed or modified for the \"development\", \"production\", repair, overhaul or refurbishing (re-machining) of propellers specially designed for underwater noise reduction."
+    },
+    {
+      "code": "8E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" or \"production\" of equipment or materials, specified in 8A, 8B or 8C."
+    },
+    {
+      "code": "8E002",
+      "description": "Other \"technology\" as follows:"
+    },
+    {
+      "code": "9A001",
+      "description": "Aero gas turbine engines having any of the following:"
+    },
+    {
+      "code": "9A002",
+      "description": "'Marine gas turbine engines' designed to use liquid fuel and having all of the following, and specially designed assemblies and components therefor:"
+    },
+    {
+      "code": "9A003",
+      "description": "Specially designed assemblies or components, incorporating any of the \"technologies\" specified in 9E003.a., 9E003.h., 9E003i., or 9E003.k., for any of the following aero gas turbine engines:"
+    },
+    {
+      "code": "9A004",
+      "description": "Space launch vehicles, \"spacecraft\", \"spacecraft buses\", \"spacecraft mission equipment\", \"spacecraft\" on-board systems or equipment, terrestrial equipment, air-launch platforms and \"sub-orbital craft\", as follows:"
+    },
+    {
+      "code": "9A005",
+      "description": "Liquid rocket propulsion systems containing any of the systems or components, specified in 9A006."
+    },
+    {
+      "code": "9A006",
+      "description": "Systems and components, specially designed for liquid rocket propulsion systems, as follows:"
+    },
+    {
+      "code": "9A007",
+      "description": "Solid rocket propulsion systems having any of the following:"
+    },
+    {
+      "code": "9A008",
+      "description": "Components specially designed for solid rocket propulsion systems, as follows:"
+    },
+    {
+      "code": "9A009",
+      "description": "Hybrid rocket propulsion systems having any of the following:"
+    },
+    {
+      "code": "9A010",
+      "description": "Specially designed components, systems and structures, for launch vehicles, launch vehicle propulsion systems or \"spacecraft\", as follows:"
+    },
+    {
+      "code": "9A011",
+      "description": "Ramjet, scramjet or 'combined cycle engines', and specially designed components therefor."
+    },
+    {
+      "code": "9A012",
+      "description": "\"Unmanned aerial vehicles\" (\"UAVs\"), unmanned \"airships\", related equipment and components, as follows:"
+    },
+    {
+      "code": "9A101",
+      "description": "Turbojet and turbofan engines, other than those specified in 9A001, as follows;"
+    },
+    {
+      "code": "9A102",
+      "description": "'Turboprop engine systems' specially designed for unmanned aerial vehicles specified in 9A012 or 9A112.a., and specially designed components therefor, having a 'maximum power' greater than 10 kW."
+    },
+    {
+      "code": "9A104",
+      "description": "Sounding rockets, capable of a range of at least 300 km."
+    },
+    {
+      "code": "9A105",
+      "description": "Liquid propellant rocket engines or gel propellant rocket motors, as follows:"
+    },
+    {
+      "code": "9A106",
+      "description": "Systems or components, other than those specified in 9A006 as follows, specially designed for liquid rocket propulsion or gel propellant rocket systems:"
+    },
+    {
+      "code": "9A107",
+      "description": "Solid propellant rocket motors, usable in complete rocket systems or unmanned aerial vehicles, capable of a range of 300 km, other than those specified in 9A007, having total impulse capacity equal to or greater than 0.841 MNs."
+    },
+    {
+      "code": "9A108",
+      "description": "Components, other than those specified in 9A008, as follows, specially designed for solid and hybrid rocket propulsion systems:"
+    },
+    {
+      "code": "9A109",
+      "description": "Hybrid rocket motors and specially designed components as follows:"
+    },
+    {
+      "code": "9A110",
+      "description": "Composite structures, laminates and manufactures thereof, other than those specified in 9A010, specially designed for use in 'missiles' or the subsystems specified in 9A005, 9A007, 9A105, 9A106.c., 9A107, 9A108.c., 9A116 or 9A119."
+    },
+    {
+      "code": "9A111",
+      "description": "Pulse jet or detonation engines, usable in \"missiles\" or unmanned aerial vehicles specified in 9A012 or 9A112.a., and specially designed components therefor."
+    },
+    {
+      "code": "9A112",
+      "description": "\"Unmanned Aerial Vehicles\" (\"UAVs\"), other than those specified in 9A012, as follows:"
+    },
+    {
+      "code": "9A115",
+      "description": "Launch support equipment as follows:"
+    },
+    {
+      "code": "9A116",
+      "description": "Reentry vehicles, usable in \"missiles\", and equipment designed or modified therefor, as follows:"
+    },
+    {
+      "code": "9A117",
+      "description": "Staging mechanisms, separation mechanisms, and interstages, usable in \"missiles\"."
+    },
+    {
+      "code": "9A118",
+      "description": "Devices to regulate combustion usable in engines, which are usable in \"missiles\" or \"Unmanned Aerial Vehicles\" (\"UAVs\") capable of a range of 300 km specified in 9A012 or 9A112.a., specified in 9A011 or 9A111."
+    },
+    {
+      "code": "9A119",
+      "description": "Individual rocket stages, usable in complete rocket systems or \"Unmanned Aerial Vehicles\" (\"UAVs\"), capable of a range of 300 km, other than those specified in 9A005, 9A007, 9A009, 9A105, 9A107 and 9A109."
+    },
+    {
+      "code": "9A120",
+      "description": "Liquid or gel propellant tanks, other than those specified in 9A006, specially designed for propellants specified in 1C111 or 'other liquid or gel propellants' used in rocket systems capable of delivering at least a 500 kg payload to a range of at least 300 km."
+    },
+    {
+      "code": "9A121",
+      "description": "Umbilical and interstage electrical connectors specially designed for \"missiles\", space launch vehicles specified in 9A004 or sounding rockets specified in 9A104."
+    },
+    {
+      "code": "9A350",
+      "description": "Spraying or fogging systems, specially designed or modified for fitting to aircraft, \"lighter-than-air vehicles\" or \"Unmanned Aerial Vehicles\" (\"UAVs\"), and specially designed components therefor, as follows:"
+    },
+    {
+      "code": "9B001",
+      "description": "Manufacturing equipment, tooling or fixtures, as follows:"
+    },
+    {
+      "code": "9B002",
+      "description": "On-line (real time) control systems, instrumentation (including sensors) or automated data acquisition and processing equipment, having all of the following:"
+    },
+    {
+      "code": "9B003",
+      "description": "Equipment specially designed for the \"production\" or test of gas turbine engine brush seals designed to operate at tip speeds exceeding 335 m/s and temperatures in excess of 773 K (500°C), and specially designed components or accessories therefor."
+    },
+    {
+      "code": "9B004",
+      "description": "Tools, dies or fixtures, for the solid-state joining of \"superalloy\", titanium or intermetallic aerofoil-to-disk combinations described in 9E003.a.3. or 9E003.a.6. for gas turbine engines."
+    },
+    {
+      "code": "9B005",
+      "description": "On-line (real time) control systems, instrumentation (including sensors) or automated data acquisition and processing equipment, specially designed for use with any of the following:"
+    },
+    {
+      "code": "9B006",
+      "description": "Acoustic vibration test equipment capable of producing sound pressure levels of 160 dB or more (referenced to 20 µPa) with a rated output of 4 kW or more at a test cell temperature exceeding 1 273 K (1 000°C), and specially designed quartz heaters therefor."
+    },
+    {
+      "code": "9B007",
+      "description": "Equipment specially designed for inspecting the integrity of rocket motors and using Non-Destructive Test (NDT) techniques other than planar x-ray or basic physical or chemical analysis."
+    },
+    {
+      "code": "9B008",
+      "description": "Direct measurement wall skin friction transducers specially designed to operate at a test flow total (stagnation) temperature exceeding 833 K (560°C)."
+    },
+    {
+      "code": "9B009",
+      "description": "Tooling specially designed for producing gas turbine engine powder metallurgy rotor components having all of the following:"
+    },
+    {
+      "code": "9B010",
+      "description": "Equipment specially designed for the \"production\" of items specified in 9A012."
+    },
+    {
+      "code": "9B105",
+      "description": "'Aerodynamic test facilities' for speeds of Mach 0.9 or more, usable for 'missiles' and their subsystems."
+    },
+    {
+      "code": "9B106",
+      "description": "Environmental chambers and anechoic chambers, as follows:"
+    },
+    {
+      "code": "9B107",
+      "description": "'Aerothermodynamic test facilities', usable for 'missiles', 'missile' rocket propulsion systems, and reentry vehicles and equipment specified in 9A116, having any of the following characteristics:"
+    },
+    {
+      "code": "9B115",
+      "description": "Specially designed \"production equipment\" for the systems, sub-systems and components specified in 9A005 to 9A009, 9A011, 9A101, 9A102, 9A105 to 9A109, 9A111, 9A116 to 9A120."
+    },
+    {
+      "code": "9B116",
+      "description": "Specially designed \"production facilities\" for the space launch vehicles specified in 9A004, or systems, sub-systems, and components specified in 9A005 to 9A009, 9A011, 9A101, 9A102, 9A104 to 9A109, 9A111, 9A116 to 9A120 or 'missiles'."
+    },
+    {
+      "code": "9B117",
+      "description": "Test benches or test stands for solid or liquid propellant rockets or rocket motors, having either of the following characteristics:"
+    },
+    {
+      "code": "9C108",
+      "description": "\"Insulation\" material in bulk form and \"interior lining\", other than those specified in 9A008, for rocket motor cases usable in \"missiles\" or specially designed for solid propellant rocket engines specified in 9A007 or 9A107."
+    },
+    {
+      "code": "9C110",
+      "description": "Resin impregnated fibre prepregs and metal coated fibre preforms therefor, for composite structures, laminates and manufactures specified in 9A110, made either with organic matrix or metal matrix utilising fibrous or filamentary reinforcements having a \"specific tensile strength\" greater than 7.62 x 104 m and a \"specific modulus\" greater than 3.18 x 106 m."
+    },
+    {
+      "code": "9D001",
+      "description": "\"Software\", not specified in 9D003 or 9D004, specially designed or modified for the \"development\" of equipment or \"technology\", specified in 9A001 to 9A119, 9B or 9E003."
+    },
+    {
+      "code": "9D002",
+      "description": "\"Software\", not specified in 9D003 or 9D004, specially designed or modified for the \"production\" of equipment specified in 9A001 to 9A119 or 9B."
+    },
+    {
+      "code": "9D003",
+      "description": "\"Software\" incorporating \"technology\" specified in 9E003.h. and used in Full Authority Digital Engine Control \"(FADEC) Systems\" for systems specified in 9A or equipment specified in 9B."
+    },
+    {
+      "code": "9D004",
+      "description": "Other \"software\" as follows:"
+    },
+    {
+      "code": "9D005",
+      "description": "\"Software\" specially designed or modified for the operation of items specified in 9A004.e. or 9A004.f."
+    },
+    {
+      "code": "9D101",
+      "description": "\"Software\" specially designed or modified for the \"use\" of goods specified in 9B105, 9B106, 9B107, 9B116 or 9B117."
+    },
+    {
+      "code": "9D103",
+      "description": "\"Software\" specially designed for modelling, simulation or design integration of the space launch vehicles specified in 9A004, sounding rockets specified in 9A104 or \"missiles\", or the subsystems specified in 9A005, 9A007, 9A105, 9A106.c., 9A107, 9A108.c., 9A116 or 9A119."
+    },
+    {
+      "code": "9D104",
+      "description": "\"Software\" as follows:"
+    },
+    {
+      "code": "9D105",
+      "description": "\"Software\" specially designed or modified to coordinate the function of more than one subsystem, other than that specified in 9D004.e., in space launch vehicles specified in 9A004 or sounding rockets specified in 9A104 or 'missiles'."
+    },
+    {
+      "code": "9E001",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of equipment or \"software\", specified in 9A004 to 9A012, 9A350, 9B or 9D."
+    },
+    {
+      "code": "9E002",
+      "description": "\"Technology\" according to the General Technology Note for the \"production\" of equipment specified in 9A004 to 9A011, 9A350 or 9B."
+    },
+    {
+      "code": "9E003",
+      "description": "Other \"technology\" as follows:"
+    },
+    {
+      "code": "9E101",
+      "description": "\"Technology\" according to the General Technology Note for the \"development\" of goods specified in 9A101, 9A102, 9A104 to 9A111, 9A112.a. or 9A115 to 9A121."
+    },
+    {
+      "code": "9E102",
+      "description": "\"Technology\" according to the General Technology Note for the \"use\" of space launch vehicles specified in 9A004, goods specified in 9A005 to 9A011, 'UAV's specified in 9A012 or goods specified in 9A101, 9A102, 9A104 to 9A111, 9A112.a., 9A115 to 9A121, 9B105, 9B106, 9B107, 9B115, 9B116, 9B117, 9D101 or 9D103."
+    },
+    {
+      "code": "9E503",
+      "description": "\"Technology\" \"required\" for the \"development\" of a gas turbine engine axial compressor having all of the following:"
+    },
+    {
+      "code": "PL8001",
+      "description": "The export or \"transfer by electronic means\" of the following goods or \"technology\" is prohibited to any destination outside all of the following: the customs territory of the European Union, Australia, New Zealand, Canada, Norway, Switzerland, United States of America and Japan:"
+    },
+    {
+      "code": "PL9002",
+      "description": "The export of the following goods is prohibited to any destination: \"Energetic materials\", as follows, and mixtures containing one or more thereof:"
+    },
+    {
+      "code": "PL9003",
+      "description": "The export of the following goods is prohibited to any destination: \"Vaccines\" for protection against:"
+    },
+    {
+      "code": "PL9004",
+      "description": "The export of the following goods is prohibited to any destination: \"Previously separated\" americium-241, -242m or -243 in any form."
+    },
+    {
+      "code": "PL9005",
+      "description": "The export or \"transfer by electronic means\" of the following goods or \"technology\" is prohibited to any destinations in Iran:"
+    },
+    {
+      "code": "PL9006",
+      "description": "The export of 'electro-statically powered' equipment for detecting \"explosives\", other than detection equipment specified in Schedule 2, PL8001.a.1 or in 1A004.d. in Annex I to \"the dual-use Regulation\", is prohibited to any destination in Afghanistan or Iraq."
+    },
+    {
+      "code": "PL9008",
+      "description": "The export or \"transfer by electronic means\" of the following goods, \"software\" or \"technology\", is prohibited to any destination in Iran:"
+    },
+    {
+      "code": "PL9009",
+      "description": "The export or \"transfer by electronic means\" of the following goods or \"technology\" is prohibited to any destination in Iran:"
+    },
+    {
+      "code": "PL9010",
+      "description": "Where the \"Firearm Regulation\" does not apply, the export of \"firearms\", their \"parts\" and \"essential components\" and \"ammunition\", as follows, is prohibited to any destination outside the European Union:"
+    },
+    {
+      "code": "PL9011",
+      "description": "Where the \"Firearm Regulation\" does not apply, the export of \"firearms\", devices, \"essential components\", sound suppressors or moderators and \"ammunition\", as follows, is prohibited to any destination inside the European Union:"
+    },
+    {
+      "code": "PL9012",
+      "description": "The export or \"transfer by electronic means\" of the following goods, \"software\" or \"technology\" is prohibited to any destination in Russia:"
+    }
+  ]
+}

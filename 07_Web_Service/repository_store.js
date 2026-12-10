@@ -73,7 +73,7 @@ export class RepositoryStore {
   // version waiting for review (status Candidate) is shown as "Pending review" in the register, not in its name.
   const newLabel=status==='Released'?major:`${major}-draft.${minor}`;
   if(['generated','template-candidate','candidate-accepted','refreshed'].includes(source?.kind)&&path.extname(filename).toLowerCase()==='.docx'&&bytes.subarray(0,2).toString()==='PK'){
-   bytes=(await updateDocxRevisionOffThread(bytes,newLabel,{filename:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${newLabel}.docx`)})).bytes;
+   bytes=(await updateDocxRevisionOffThread(bytes,newLabel,{filename:safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${newLabel}.docx`)})).bytes;
    if(this.demoEdition)bytes=ensureDemoWatermarkSync(bytes);
    // Stamping changes generated text; the stored generated values follow it (value_refresh.js). Not for a
    // refreshed document: its controls may hold customer text, which must not become the generated value.
@@ -115,6 +115,9 @@ export class RepositoryStore {
    if(d.pn!==a.pn)fail('Generated PN differs from the registered PN for '+d.pn+'. Reconcile numbering before building.');
    // Discipline (SYS, SW, HW) and type (PLN, STD, SPEC, PROC, RPT, REG, CHK) from the number register, for the document tree.
    for(const k of ['scope','discipline','docType'])if(a[k])d[k]=a[k];
+   // The document code (ISRA, SDP) for the document tree and file names; the title is the full name (owner, 7 December
+   // 2026). A title still equal to the code was never edited, so it takes the full name; an edited title is kept.
+   if(a.code){if(a.title&&a.title!==a.code&&d.title===a.code)d.title=a.title;d.code=a.code;}
    const base=d.head?this.version(d,d.head):null;
    // Imported requirements go into an edited (refreshed) document only when the user chose it in Program Documents
    // (owner, 6 December 2026). The choice is part of the fingerprint, so it is never satisfied by an earlier refresh.
@@ -135,7 +138,7 @@ export class RepositoryStore {
     // content: the refreshed document, stamped with the working version's own label, says what that version says.
     const rr=refreshed.report;
     let unchanged=!prior&&!applyReq&&!asCandidate&&base&&base.id===d.head&&!rr.updated&&!rr.conflicts.length&&!rr.replaced&&(refreshed.origin.from==='register'||refreshed.baseHash===base.hash);
-    if(unchanged){try{let stamped=updateDocxRevisionSync(refreshed.bytes,base.label,{filename:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${base.label}.docx`)}).bytes;if(this.demoEdition)stamped=ensureDemoWatermarkSync(stamped);unchanged=contentHash(stamped,buildDay)===contentHash(await this.bytes(base.hash),buildDay);}catch{unchanged=false;}}
+    if(unchanged){try{let stamped=updateDocxRevisionSync(refreshed.bytes,base.label,{filename:safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${base.label}.docx`)}).bytes;if(this.demoEdition)stamped=ensureDemoWatermarkSync(stamped);unchanged=contentHash(stamped,buildDay)===contentHash(await this.bytes(base.hash),buildDay);}catch{unchanged=false;}}
     if(unchanged){v=base;reused=true;}
     else if(prior){v=prior;reused=true;}else{
      if(applyReq){const out=applyRequirements(refreshed.bytes,requirements);if(out.changed){refreshed.bytes=out.bytes;requirementsApplied=true;}}

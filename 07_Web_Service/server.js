@@ -24,6 +24,8 @@ import {DEFAULT_MAX_ITEMS} from "./jama.js";
 import {createConnectionStore,TOOLS} from "./tool_connections.js";
 import {customerDataDir} from "./customers.js";
 import {seatSigner as createSeatSigner,readSeatCode} from "./auth/seats.js";
+import {issueLicenseCode,checkEdition,createLicenseGate,LicenseError} from "./auth/license.js";
+import {MX_AERO_PUBLIC_KEY} from "./auth/mx_aero_key.js";
 import {createAccountStore, sessionToken, ADMIN_LOCAL_SESSION} from "./auth/accounts.js";
 import {accountRoutes} from "./auth/account_routes.js";
 import {paymentTimeline,usageLockoutDays,CustomerRegister,licenseIdValid,CUSTOMER_OPTIONS,REQUIREMENTS_IMPORT,AVAILABLE_IMPORT_IDS,FILE_IMPORT_IDS,releaseVersions,deliveryRegisterFile,deliveryRow,licenseChanged,starterModifications,appAccessKeys,licensedPhaseIds,licensedProgramTypes,CUSTOMER_DEFAULTS} from "./customers.js";
@@ -131,6 +133,20 @@ fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 // ---------------------------------------------------------------------------
 const app = express();
 
+// Signed settings (owner, 8 December 2026; auth/license.js): a Customer app created by the Admin app carries MX Aero's
+// signature over EDITION.json and has the key that checks it in its code. If the settings were changed after MX Aero
+// issued the app, it does not run: every page and request answers with the reason. Checked when the app starts and again
+// before every build.
+const editionTampered=()=>appEdition()==="customer"&&!checkEdition(editionManifest(),MX_AERO_PUBLIC_KEY).ok;
+const TAMPERED_MESSAGE="This ActaCert app's settings file (EDITION.json) was changed after MX Aero issued the app, so the app does not run. Restore the app folder from the ActaCert package as you received it, or contact MX Aero for a new package. Your configuration workbooks, your documents and your data are not affected.";
+if(editionTampered()){
+  console.error(`ActaCert: ${TAMPERED_MESSAGE}`);
+  app.use((req,res)=>{
+    if(req.path.startsWith("/api/"))return res.status(503).json({error:TAMPERED_MESSAGE,tampered:true});
+    res.status(503).type("html").send(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>ActaCert</title><style>body{font-family:Arial,Helvetica,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem;color:#1A1F2B;line-height:1.5}h1{color:#1F3A5F;font-size:1.4rem}</style></head><body><h1>This ActaCert app cannot run</h1><p>${TAMPERED_MESSAGE}</p></body></html>`);
+  });
+}
+
 // File upload: accept .xlsx up to 10 MB
 const upload = multer({
   dest: UPLOAD_DIR,
@@ -207,12 +223,15 @@ const recordBuildUsage=(req,result,phase)=>{try{usageRecorder.record("build",req
 // version is offered, each user accepts, postpones or skips it, and a critical update stops builds once its
 // grace period has passed.
 const updateClient=createUpdateClient({serviceDir:__dirname,hosted:HOSTED_SERVICE,manifest:editionManifest(),version:editionManifest().version||""});
+// License period of an installed Customer app (auth/license.js): the codes it holds, entered ones kept in the app's
+// data folder (outside the app folder, so a newer version keeps them).
+const licenseGate=createLicenseGate({manifest:editionManifest(),publicKey:MX_AERO_PUBLIC_KEY,dir:path.join(customerDataDir(),"ActaCert_License"),hosted:HOSTED_SERVICE});
 if(updateClient.reportsToMxAero){
   updateClient.check().catch(()=>{});
   setInterval(()=>{updateClient.check().catch(()=>{});},60*60*1000).unref?.();
 }
 // Builds (and writing imported requirements into documents) stop when a critical update is past its deadline.
-const requireUpToDate=(req,res,next)=>{const suspended=updateClient.suspendedMessage();if(suspended)return res.status(403).json({error:suspended,suspended:true});const unreported=usageRecorder.lockoutMessage();if(unreported)return res.status(403).json({error:unreported,usageReportRequired:true});const message=updateClient.buildBlockedMessage();if(message)return res.status(426).json({error:message,updateRequired:true});next();};
+const requireUpToDate=(req,res,next)=>{if(editionTampered())return res.status(503).json({error:TAMPERED_MESSAGE,tampered:true});const unlicensed=licenseGate.blockedMessage();if(unlicensed)return res.status(403).json({error:unlicensed,licenseRequired:true});const suspended=updateClient.suspendedMessage();if(suspended)return res.status(403).json({error:suspended,suspended:true});const unreported=usageRecorder.lockoutMessage();if(unreported)return res.status(403).json({error:unreported,usageReportRequired:true});const message=updateClient.buildBlockedMessage();if(message)return res.status(426).json({error:message,updateRequired:true});next();};
 const rejectedKeyLog=new Map();
 function logRejectedKey(req){const {ip}=accessClient(req),now=Date.now();if(now-(rejectedKeyLog.get(ip)||0)<60000)return;rejectedKeyLog.set(ip,now);if(rejectedKeyLog.size>500)rejectedKeyLog.clear();accessLog("Wrong access key entered",req);}
 // Admin app user accounts (v6.0.0). Kept beside the customer register (ISAF_ADMIN_DATA_DIR on a hosted Admin's
@@ -262,10 +281,10 @@ const buildJobs = createBuildJobStore(repository, {
   organizationId: process.env.ISAF_ORGANIZATION_ID,
 });
 const connectors=createConnectorService({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository")});
-const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.23",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.27",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 
 app.get("/api/session",requireAuth,(req,res)=>res.json({
-  edition:appEdition(), version:"6.0.23", authentication:authentication.mode,
+  edition:appEdition(), version:"6.0.27", authentication:authentication.mode,
   user:{id:req.auth.id||null,subject:req.auth.subject,displayName:req.auth.displayName,email:req.auth.email||null,role:req.auth.role},
   organizationId:req.auth.organizationId||process.env.ISAF_ORGANIZATION_ID||null,
   capabilities:{teamAdministration:authentication.mode==="oidc"&&hasPermission(req.auth.role,"organization.manage"),durableBuilds:!!repository?.metadata?.withTenant,integrationAdministration:hasPermission(req.auth.role,"integration.manage"),hosted:HOSTED_SERVICE},
@@ -416,7 +435,7 @@ app.post("/api/jobs", requireAuth, authorize("build.run"), requireUpToDate, uplo
     const job=await buildJobs.submit({
       organizationId:req.auth.organizationId||null,programId,requestedBy:req.auth.id||null,
       actor:requestActor(req,req.body.actor),phase:String(req.body.phase||"all").toLowerCase(),
-      engineVersion:"6.0.23",filename:req.file.originalname,
+      engineVersion:"6.0.27",filename:req.file.originalname,
       // The imported requirements are resolved here rather than in the worker: a Postgres-backed
       // repository has no program folder to read a link from, and the job must build with the
       // requirements as they were when it was submitted. They are part of the idempotency key
@@ -1083,6 +1102,13 @@ app.post("/api/validate-logo", requireAuth, authorize("intake.write"), express.j
 // Customer-specific app details shown in the UI: licensed company, licensed phases, starter configuration.
 function customerEditionInfo(){const m=editionManifest(),info={};if(m.customer_name)info.customerName=String(m.customer_name);if(m.license_id)info.licenseId=String(m.license_id);if(licensedPhases().length)info.licensedPhases=licensedPhases();if(m.starter_workbook)info.starterWorkbook=String(m.starter_workbook);if(licensedValues())info.licensedValues=licensedValues();if(hostedTrial())info.hostedTrial=true;if(m.hosted_register===true)info.hostedRegister=true;if(licensedProgramTypesFromEdition().length)info.licensedProgramTypes=licensedProgramTypesFromEdition();if(unitLimits())info.unitLimits=unitLimits();info.importCapabilities=licensedTools();info.fileImport=fileImportLicensed();return info;}
 // Where an installed Customer app keeps the program register and saved configurations (shown once after the key).
+// Help -> License (owner, 8 December 2026): the license period, and a new license code from MX Aero, entered by an
+// Admin of the app (settings.manage, as for the other app settings).
+app.get("/api/license",requireAuth,(_req,res)=>{const s=licenseGate.status();res.json({...s,message:licenseGate.blockedMessage()});});
+app.post("/api/license/code",requireAuth,authorize("settings.manage"),express.json({limit:"16kb"}),(req,res)=>{
+  try{const s=licenseGate.add(req.body?.code);res.json({...s,message:licenseGate.blockedMessage()});}
+  catch(error){res.status(error instanceof LicenseError?error.status:500).json({error:error.message});}
+});
 app.get("/api/storage-locations",requireAuth,(_req,res)=>{
   if(!configurationsOutsideApp())return res.json({outsideApp:false});
   res.json({outsideApp:true,register:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),configurations:ensureConfigurationsDir(),movedFrom:registerMovedFrom});
@@ -1115,7 +1141,7 @@ app.get("/api/health", (_req, res) => {
   // pdfAvailable lets the Build tab say LibreOffice is missing BEFORE a build rather than after
   // one: the conversion runs on the exported folder, so without this the user waits out a full
   // build (1312 documents on an aircraft program) to be told the box they ticked could not run.
-  res.json({ status: "ok", version: "6.0.23", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
+  res.json({ status: "ok", version: "6.0.27", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
 });
 
 app.get("/api/demo-register", requireAuth, authorize("demo.manage"), async(_req,res)=>{
@@ -1458,6 +1484,29 @@ app.post("/api/admin/customers/:id/seat-codes",requireAuth,authorize("demo.manag
     res.status(201).json({code,seat_codes:record.seat_codes,issued:issuedSeats(record),seats:limit});
   }catch(error){res.status(error.status||500).json({error:error.message});}
 });
+// License periods of installed Customer apps (owner, 8 December 2026; auth/license.js). An installed app is created
+// with a license code for the paid period (App license valid until) and generates new documents only until then; MX
+// Aero issues the next code when the next period is paid. Sites hosted by MX Aero have no license period.
+const installedApp=customer=>customer.deployment_model!=="Hosted by MX Aero";
+function licensePeriodProblem(customer){
+  if(!installedApp(customer))return "";
+  if(!String(customer.license_id||"").trim())return "Set the customer's License ID first: an installed app checks its license codes against it.";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(customer.app_license_until||"")))return "Enter App license valid until (the end of the paid period) first: the app generates new documents until that date, and MX Aero sends a new license code when the next period is paid.";
+  if(customer.app_license_until<new Date().toISOString().slice(0,10))return `App license valid until (${customer.app_license_until}) has passed. Enter the end of the paid period.`;
+  return "";
+}
+app.post("/api/admin/customers/:id/license-codes",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  try{
+    const customer=customerRegister.read().find(c=>c.id===req.params.id);
+    if(!customer)return res.status(404).json({error:"Customer not found."});
+    if(!installedApp(customer))return res.status(409).json({error:"A site hosted by MX Aero has no license period, so it needs no license code."});
+    const problem=licensePeriodProblem(customer);if(problem)return res.status(409).json({error:problem});
+    const {code,payload}=issueLicenseCode(seatSigner,{licenseId:customer.license_id,company:customer.company,from:customer.license_start||"",until:customer.app_license_until});
+    const record=customerRegister.addLicenseCode(customer.id,{code,payload,issuedBy:req.auth?.displayName||""});
+    res.status(201).json({code,license_codes:record.license_codes});
+  }catch(error){res.status(error.status||500).json({error:error.message});}
+});
 // Generate the Customer Edition zip from this Admin version and record the deployment.
 // Licensed-scope enforcement (signed license file, licensed templates only) is a later phase.
 const CUSTOMER_GITHUB_CONFIG=path.resolve(__dirname,"..","Customer_GitHub_Deploy.json");
@@ -1475,11 +1524,12 @@ async function buildCustomerArchive(customer,{watermark,text}){
     if(customer.deployment_model==="Hosted by MX Aero"&&customer.hosted_register==="Yes")builderArgs.push("--hosted-register");
     if(customer.access_key_sha256)builderArgs.push("--access-key-sha256",customer.access_key_sha256);
     // Named users and the usage collector (see usage.js). The collector token lets the app add usage records for this license only.
-    fs.writeFileSync(path.join(starterDir,"app_settings.json"),JSON.stringify({access_keys:appAccessKeys(customer),usage:usageAppSettings(customer),updates:updateAppSettings(customer),tools:toolsAppSettings(customer),limits:{systems:customer.max_systems||"",lrus:customer.max_lrus||""},usage_lockout_days:usageLockoutDays(customer),...(customer.license_id?{seat_public_key:seatSigner.publicKey(),license_type:customer.license_type||"",seats:customer.seats||""}:{})}));builderArgs.push("--app-settings-file",path.join(starterDir,"app_settings.json"));
+    fs.writeFileSync(path.join(starterDir,"app_settings.json"),JSON.stringify({access_keys:appAccessKeys(customer),usage:usageAppSettings(customer),updates:updateAppSettings(customer),tools:toolsAppSettings(customer),limits:{systems:customer.max_systems||"",lrus:customer.max_lrus||""},usage_lockout_days:usageLockoutDays(customer),...(customer.license_id?{seat_public_key:seatSigner.publicKey(),license_type:customer.license_type||"",seats:customer.seats||""}:{}),...(installedApp(customer)?{license:{from:customer.license_start||"",until:customer.app_license_until||""}}:{})}));builderArgs.push("--app-settings-file",path.join(starterDir,"app_settings.json"));
     fs.writeFileSync(path.join(starterDir,"licensed_values.json"),JSON.stringify(starterModifications(customer)));
     if(licensedProgramTypes(customer).length)builderArgs.push("--licensed-program-types",licensedProgramTypes(customer).join(","));
     if(watermark)builderArgs.push("--watermark-documents","--watermark-text",text);
-    const {stdout,stderr}=await execFileAsync(PYTHON_COMMAND,builderArgs,{cwd:source,timeout:600000,maxBuffer:20*1024*1024});
+    // Signed app (owner, 8 December 2026): MX Aero's key folder and this Node, for scripts/make_edition.py's signer.
+    const {stdout,stderr}=await execFileAsync(PYTHON_COMMAND,builderArgs,{cwd:source,timeout:600000,maxBuffer:20*1024*1024,env:{...process.env,ISAF_SIGN_DIR:customerDataDir(),ISAF_NODE:process.execPath}});
     const built=fs.readdirSync(tmp).find(f=>/^ActaCert_Customer_Edition.*\.zip$/.test(f));
     if(!built)throw new Error((stderr||stdout||"The Customer Edition archive was not created.").slice(-4000));
     const version=editionManifest().version||"";
@@ -1491,6 +1541,7 @@ app.post("/api/admin/customers/:id/create-app",requireAuth,authorize("demo.manag
   if(!adminOnly(res))return;
   const customer=customerRegister.read().find(c=>c.id===req.params.id);
   if(!customer)return res.status(404).json({error:"Save the customer before creating its app."});
+  {const problem=licensePeriodProblem(customer);if(problem)return res.status(409).json({error:problem});}
   if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the app would open for anyone. Set one first: Deployment → Access key → type a key of at least 8 characters and press Set key, or press Generate new key and copy what ActaCert shows — it is shown once and never stored. Adding a user under Users gives that person their own key instead."});
   let built;
   try{
@@ -1526,6 +1577,7 @@ app.post("/api/admin/customers/:id/publish-app",requireAuth,authorize("demo.mana
   if(!adminOnly(res))return;
   const customer=customerRegister.read().find(c=>c.id===req.params.id);
   if(!customer)return res.status(404).json({error:"Save the customer before publishing its app."});
+  {const problem=licensePeriodProblem(customer);if(problem)return res.status(409).json({error:problem});}
   if(!customer.access_key_sha256&&!appAccessKeys(customer).length)return res.status(409).json({error:"This customer has no access key, so the published app would open for anyone. Set one first: Deployment → Access key. If the Render service already has ISAF_API_KEY, type that same value and press Set key — the two must match or the app will not open. Otherwise press Generate new key, copy what ActaCert shows (it is shown once and never stored) and set it as ISAF_API_KEY in Render. Adding a user under Users gives that person their own key instead."});
   if(!fs.existsSync(CUSTOMER_GITHUB_CONFIG))return res.status(409).json({error:"Customer publishing is not configured. Create Customer_GitHub_Deploy.json using the supplied example."});
   if(!fs.existsSync(EDITION_PUBLISHER))return res.status(500).json({error:"The Customer publisher is missing."});

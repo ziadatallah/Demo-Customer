@@ -187,9 +187,11 @@
  }
  function refreshUi(){
   decorateTabs();buildStatus();requestAnimationFrame(markFields);
+  // The Config Data Diagram outlines the blocks whose rows have findings (owner, 7 December 2026).
+  window.architectureBuilder?.markIssues?.();
   const host=document.getElementById('configTabContent'),old=host?.querySelector(':scope > .config-issues');
   if(old&&typeof activeConfigTab!=='undefined'){const fresh=panel(activeConfigTab);if(fresh)old.replaceWith(fresh);}
  }
  document.addEventListener('change',e=>{if(e.target?.dataset?.path)schedule(600);});
- window.configCheck={schedule,ensure,run,panel,decorateTabs,refreshUi,summary,go,loading,fresh,settling,markFields};
+ window.configCheck={schedule,ensure,run,panel,decorateTabs,refreshUi,summary,go,loading,fresh,settling,markFields,friendly};
 })();

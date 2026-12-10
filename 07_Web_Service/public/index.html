@@ -351,8 +351,6 @@
     .customer-access-row { display: flex; gap: .5rem; margin-top: .5rem; flex-wrap: wrap; }
     .customer-access-row input { flex: 1; min-width: 16rem; }
     input[data-derived][readonly] { background:#f3f4f6; color:#374151; cursor:default; }
-    .config-move-row { font-size:.65rem; line-height:1; color:#475467; }
-    .config-move-row:disabled { opacity:.3; cursor:default; }
     .customer-payment-timeline { margin:.6rem 0 .2rem; font-size:.86rem; }
     #customerPaymentSection .customer-access-row { align-items:center; }
     .customer-app-state { font-size:.86rem; }
@@ -552,6 +550,17 @@
    carries its own .x.hidden rule; this one was missed when the update notice was added in
    v5.3.29, so the bar rendered empty under the menu on every page load. */
 .update-notice.hidden {display:none;}
+/* License dialog (license-ui.js; owner, 8 December 2026). */
+.license-dialog {position:fixed;inset:0;margin:auto;height:fit-content;max-height:90vh;overflow:auto;max-width:36rem;width:calc(100% - 2rem);box-shadow:0 10px 30px rgba(15,23,42,.25);border:1px solid var(--border,#B8C2CE);border-radius:10px;padding:1.1rem 1.3rem;}
+.license-dialog::backdrop {background:rgba(15,23,42,.35);}
+.license-dialog h2 {margin:0 0 .6rem;font-size:1.15rem;color:#1F3A5F;}
+.license-dialog .license-facts {display:grid;grid-template-columns:max-content 1fr;gap:.25rem 1rem;margin:0 0 .6rem;}
+.license-dialog dt {font-weight:600;color:#3a4654;}
+.license-dialog dd {margin:0;}
+.license-dialog textarea {width:100%;box-sizing:border-box;font-family:ui-monospace,'SF Mono',Menlo,monospace;font-size:.8rem;}
+.license-dialog .license-problem {color:#b3261e;font-weight:600;}
+.license-dialog .license-status {min-height:1.2em;margin:.4rem 0;}
+.license-dialog .license-actions {display:flex;gap:.6rem;justify-content:flex-end;}
 .config-saved-path {margin:.5rem 0 .2rem;padding:.55rem .75rem;border:1px solid #cfe0f2;border-left:4px solid #2d6da3;border-radius:7px;background:#f4f9fe;}
 .config-saved-path.hidden {display:none;}
 .config-saved-label {display:block;font-size:.74rem;letter-spacing:.04em;text-transform:uppercase;color:#5a6b7d;margin-bottom:.15rem;}
@@ -701,7 +710,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 <header id="mainHeader">
   <h1 id="headerTitle"><img id="headerLogo" src="img/brand/actacert-logo-reversed.svg" alt="ActaCert"><span id="headerBadge" class="header-badge hidden"></span></h1>
   <span class="version-block">
-    <span class="version" id="appVersion">v6.0.23</span>
+    <span class="version" id="appVersion">v6.0.27</span>
     <!-- The clock that dates generated documents. Read-only on purpose: it reflects
          program.time_zone, so if it disagrees with the wall clock the documents are
          already going to be dated wrong, and the fix is the field, not this display. -->
@@ -798,6 +807,8 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
         <!-- Customer apps with login accounts: shown to Admin accounts only (accounts-ui.js). -->
         <a role="menuitem" href="help/managing-users.html" target="_blank" rel="noopener" id="topMenuManageUsers" class="hidden">Managing Users (Admins)</a>
         <button type="button" role="menuitem" id="topMenuUpdates">Check for Updates…</button>
+        <!-- Installed Customer apps with a license period (license-ui.js). -->
+        <button type="button" role="menuitem" id="topMenuLicense" class="hidden">License…</button>
         <button type="button" role="menuitem" id="topMenuAbout">About</button>
       </div>
     </div>
@@ -826,6 +837,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 </div>
 
 <main data-active-tab="intake">
+    <section id="licenseNotice" class="update-notice hidden" role="status" aria-live="polite" aria-label="License"></section>
     <section id="updateNotice" class="update-notice hidden" role="status" aria-live="polite" aria-label="Application update"></section>
     <section id="accessCallout" class="access-callout hidden" aria-labelledby="accessCalloutTitle">
       <h3 id="accessCalloutTitle">Enter your access key to get started</h3>
@@ -1027,7 +1039,8 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
         <span class="tab-section-title">Configuration Data</span>
         <div id="configFilePath" style="font-size:0.75rem;color:var(--text-muted);margin-top:0.1rem;font-family:ui-monospace,'SF Mono',Menlo,monospace;"></div>
       </div>
-      <button class="secondary" id="saveConfigBtn" style="font-size:0.8rem;padding:0.3rem 0.7rem;">Save Configuration Workbook</button>
+      <!-- Same size and color as Program Intake's Save Configuration Workbook (owner, 7 December 2026). -->
+      <button id="saveConfigBtn" style="font-size:.9rem;padding:.55rem .9rem;border-radius:8px;white-space:nowrap;">Save Configuration Workbook</button>
     </div>
     <p class="hint hidden" id="configSaveHosted">Save Configuration Workbook saves the XLSX on your computer and loads that copy for the next Build. This site does not keep your workbook.</p>
     <div id="configSavedPath" class="config-saved-path hidden" role="status" aria-live="polite">
@@ -2075,7 +2088,7 @@ async function showStorageNoticeOnce(){
   $('storageOk').onclick=()=>{modal.classList.remove('open');try{localStorage.setItem('actacert_storage_notice','1');}catch{}};
 }
 // Server access log: report that the app was opened (no-op on apps without an access key).
-function reportAppOpened(remembered){fetch('/api/access/opened',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({remembered})}).then(r=>r.ok?r.json():null).then(who=>{if(who)window.isafEditionReady.then(()=>window.isafApplyUser?.(who));}).then(()=>window.updateNotice?.refresh()).catch(()=>{});}
+function reportAppOpened(remembered){fetch('/api/access/opened',{method:'POST',headers:{...authHeaders(),'Content-Type':'application/json'},body:JSON.stringify({remembered})}).then(r=>r.ok?r.json():null).then(who=>{if(who)window.isafEditionReady.then(()=>window.isafApplyUser?.(who));}).then(()=>{window.updateNotice?.refresh();window.licenseUI?.refresh();}).catch(()=>{});}
 window.isafEditionReady.then(health=>{
   if(health.authRequired&&!apiKey.value){showAccessCallout();return;}
   if(health.authRequired)reportAppOpened(true);
@@ -2453,7 +2466,9 @@ function makeValueCell(key, val, path) {
   const fullPath=`${path}.${key}`;
   if(CONFIG_BOOLEAN_KEYS.has(key)||typeof val==='boolean')return `<td>${configTbdSelect(fullPath,['Yes','No'],configDisplayValue(key,val))}</td>`;
 
-  if(key==='export_control_marking')return `<td><div class="export-marking-control"><input type="text" data-path="${path}.${key}" aria-label="Export Control Marking" placeholder="Choose an ECCN or enter an approved marking" value="${escapeHtml(val??'')}"><button type="button" class="secondary" data-eccn-picker>Choose ECCN</button></div></td>`;
+  // The chooser follows Export Control Jurisdiction (export-control.js): U.S. ECCNs, EU or UK dual-use entries, none for Custom.
+  if(key==='export_control_marking'){const list=window.exportControlList?.(String(configData?.intake?.export_jurisdiction||'').trim().toUpperCase()||'US');
+   return `<td><div class="export-marking-control"><input type="text" data-path="${path}.${key}" aria-label="Export Control Marking" placeholder="${list?'Choose an entry or enter an approved marking':'Enter the approved marking'}" value="${escapeHtml(val??'')}">${list?`<button type="button" class="secondary" data-eccn-picker>${escapeHtml(list.button)}</button>`:''}</div></td>`;}
 
   if(key==='independence_mechanism')return `<td>${configTbdSelect(`${path}.${key}`,['',...CONFIG_INDEPENDENCE_OPTIONS],String(val??''))}</td>`;
   if(key==='logo_path')return `<td><div class="logo-path-control"><div style="display:flex;gap:.5rem;align-items:center"><input type="text" data-path="${path}.${key}" aria-label="Company Logo Path" placeholder="Select an SVG, PNG, or JPEG logo" value="${escapeHtml(val??'')}" style="flex:1;min-width:0"${isHostedService?' readonly':''}><button type="button" class="secondary" ${isHostedService?'data-hosted-logo-select':'data-logo-browse'}>${isHostedService?'Choose for build…':'Browse…'}</button></div><span class="hint" data-logo-status role="status">${isHostedService?(selectedLogoFile?`Selected for builds in this session: ${escapeHtml(selectedLogoFile.name)}. Choose it again after reloading the page.`:'A hosted site cannot read a path on your computer, so choose the logo file itself. Only its name is kept in the workbook, and the file is used for builds in this session.'):''}</span></div></td>`;
@@ -2680,8 +2695,11 @@ function rowIconButtons(tabPath, i, noun) {
   // Program milestones can be put in any order (owner, 6 December 2026): move up and down.
   const rows = configData?.[tabPath] || [];
   const move = tabPath === 'program_milestones'
-    ? `<button type="button" class="row-icon-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="-1" title="Move this milestone up" aria-label="Move this milestone up"${i===0?' disabled':''}>&#9650;</button>`
-    + `<button type="button" class="row-icon-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="1" title="Move this milestone down" aria-label="Move this milestone down"${i>=rows.length-1?' disabled':''}>&#9660;</button>`
+    // The same stacked arrows as the Customers tab (owner, 8 December 2026).
+    ? `<span class="customer-move">`
+    + `<button type="button" class="customer-move-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="-1" title="Move up" aria-label="Move this milestone up"${i===0?' disabled':''}>&#9650;</button>`
+    + `<button type="button" class="customer-move-btn config-move-row" data-move-row="${p}" data-row-index="${i}" data-move-by="1" title="Move down" aria-label="Move this milestone down"${i>=rows.length-1?' disabled':''}>&#9660;</button>`
+    + `</span>`
     : '';
   return `<span class="row-icon-group">` + move
     + `<button type="button" class="row-icon-btn config-duplicate-row" data-duplicate-row="${p}" data-row-index="${i}" title="Duplicate: copy this ${noun}'s details into a new one. The copy gets its own ID and an empty PN." aria-label="Duplicate this ${noun}"><img src="img/duplicate.png" alt=""></button>`
@@ -3191,8 +3209,9 @@ function renderAppClock(){
   if (!el) return;
   const zone = configuredBuildZone();
   try {
+    // Date with the year and the time, no time-zone name (owner, 8 December 2026); the tooltip names the zone.
     const opts = { hour: '2-digit', minute: '2-digit', hour12: false,
-                   day: '2-digit', month: 'short', timeZoneName: 'short' };
+                   day: '2-digit', month: 'short', year: 'numeric' };
     const text = new Intl.DateTimeFormat('en-GB', zone ? { ...opts, timeZone: zone } : opts).format(new Date());
     el.textContent = text;
     el.title = zone
@@ -3497,6 +3516,7 @@ function enhanceConfigTable(){
 <script src="engineering-fields.js"></script>
 <script src="customers-ui.js" defer></script>
 <script src="update-notice.js" defer></script>
+<script src="license-ui.js" defer></script>
 <script src="working-folder.js" defer></script>
 <script src="import-ui.js" defer></script>
 <script src="export-control.js"></script>

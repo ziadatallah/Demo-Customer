@@ -95,7 +95,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
   let bytes=req.file.buffer,revisionUpdate={requested:false,updated:false,label:plan.label};
   if(path.extname(req.file.originalname).toLowerCase()==='.docx'&&req.body.updateWordRevision!=='false'){
    const d=store.doc(await store.read(program(req)),req.params.docId);
-   revisionUpdate={requested:true,...await updateDocxRevision(bytes,plan.label,{filename:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${plan.label}.docx`)})};
+   revisionUpdate={requested:true,...await updateDocxRevision(bytes,plan.label,{filename:safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${plan.label}.docx`)})};
    bytes=revisionUpdate.bytes;delete revisionUpdate.bytes;
   }
   const saved=await store.checkin(program(req),req.params.docId,{...meta,expectedLabel:plan.label,revisionUpdated:revisionUpdate.updated},bytes);
@@ -105,7 +105,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
   const p=await store.read(program(req)),d=store.doc(p,req.params.docId),v=store.version(d,d.head);
   let bytes=null,revisionUpdate={requested:false,updated:false,label:v.major};
   if(path.extname(v.filename).toLowerCase()==='.docx'){
-   revisionUpdate={requested:true,...await updateDocxRevision(await store.bytes(v.hash),v.major,{filename:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.major}.docx`)})};
+   revisionUpdate={requested:true,...await updateDocxRevision(await store.bytes(v.hash),v.major,{filename:safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${v.major}.docx`)})};
    if(revisionUpdate.updated)bytes=revisionUpdate.bytes;delete revisionUpdate.bytes;
   }
   const saved=await store.release(program(req),req.params.docId,body(req),bytes);res.json({...saved,revisionUpdate});
@@ -113,7 +113,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  router.post('/programs/:programId/documents/:docId/candidate',authorize('document.review'),run(async(req,res)=>res.json(await store.candidate(program(req),req.params.docId,body(req)))));
  router.get('/programs/:programId/documents/:docId/versions/:versionId/file',authorize('repository.read'),run(async(req,res)=>{
   const p=await store.read(program(req)),d=store.doc(p,req.params.docId),v=store.version(d,req.params.versionId);
-  res.attachment(safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`));res.set('Cache-Control','no-store');res.send(await store.bytes(v.hash));
+  res.attachment(safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`));res.set('Cache-Control','no-store');res.send(await store.bytes(v.hash));
  }));
  router.post('/programs/:programId/baselines',authorize('baseline.create'),run(async(req,res)=>res.status(201).json(await store.baseline(program(req),body(req)))));
  // Support records (owner, 22 November 2026): each build's record, source workbook and reports, and the copies of
@@ -146,7 +146,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  router.get('/programs/:programId/:kind/:recordId/download',authorize('repository.read'),run(async(req,res)=>{
   if(!['builds','baselines'].includes(req.params.kind))throw new RepositoryError('Record not found.',404);
   const p=await store.read(program(req)),record=p[req.params.kind].find(x=>x.id===req.params.recordId);if(!record)throw new RepositoryError('Record not found.',404);
-  const files=await Promise.all(record.entries.map(async e=>{const d=store.doc(p,e.documentId),v=store.version(d,e.versionId);return {name:safeName(`${d.pn}_${d.title.slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`),bytes:await store.bytes(v.hash)};}));
+  const files=await Promise.all(record.entries.map(async e=>{const d=store.doc(p,e.documentId),v=store.version(d,e.versionId);return {name:safeName(`${d.pn}_${(d.code||d.title).slice(0,45)}_Rev ${v.label}${path.extname(v.filename)}`),bytes:await store.bytes(v.hash)};}));
   const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(record.name)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   // Documents only (owner, 22 November 2026): the build record and source workbook are in the support records.
   for(const f of files)archive.append(f.bytes,{name:f.name});archive.finalize();

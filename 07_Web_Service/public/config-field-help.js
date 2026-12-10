@@ -35,11 +35,11 @@ const CONFIG_FIELD_HELP = {
   "purchaser_address": "The End User's address as it should appear on supplied documents. Leave blank where there is no named End User.",
   "contract_number": "The contract or purchase order this work is performed under, as the purchaser refers to it. It appears on document title blocks. Leave blank where the work is not against a named contract.",
   "security_assurance_level": "The security assurance level claimed for this program, where one applies (for example a DO-326A/ED-202A airworthiness security level). Leave blank where no security level is claimed.",
-  "export_control_marking": "Company-approved export classification and marking printed on generated documents. Choose ECCN opens a searchable Commerce Control List reference; for example, ECCN 7A994 concerns certain navigation/avionics equipment, 7D994 software and 7E994 technology. Enter the classification approved for the document contents, which may differ from the product. EAR99 is a separate designation for items subject to the EAR but not described by a CCL entry; it does not mean unrestricted. Company Proprietary and CUI are not ECCNs. You can enter the complete approved marking manually or use TBD while classification is unresolved. ActaCert does not classify the item or determine export authorization.",
+  "export_control_marking": "Company-approved export classification and marking printed on generated documents. The button beside it opens the reference list for the Export Control Jurisdiction: Choose ECCN the U.S. Commerce Control List, Choose EU entry Annex I of Regulation (EU) 2021/821, Choose UK entry the UK dual-use list. For the U.S. list, for example, ECCN 7A994 concerns certain navigation/avionics equipment, 7D994 software and 7E994 technology. Enter the classification approved for the document contents, which may differ from the product. EAR99 is a separate designation for items subject to the EAR but not described by a CCL entry; it does not mean unrestricted. Company Proprietary and CUI are not ECCNs. You can enter the complete approved marking manually or use TBD while classification is unresolved. ActaCert does not classify the item or determine export authorization.",
   "distribution_statement": "Printed as the second line of the footer on every page of every document, under the export-control line. Include any copyright notice you want shown.",
   "company_name": "Optional company identity exposed to program template adapters; falls back to Company Name if blank. No current Word master uses this tag. Company Name is the active cover identity.",
   "aircraft_category": "Optional description of the aircraft category exposed to program template adapters. No current Word master uses this tag, and it does not select a certification basis or calculate assurance levels.",
-  "mtow_kg": "Maximum take-off mass in kilograms. Retained as optional configuration context; no active Word template or calculation currently uses it.",
+  "mtow_kg": "Maximum takeoff weight in kilograms. On an aircraft program it is printed in the weight limits of the Weight and Balance Report; leave blank to keep the prompt there.",
   "passenger_count": "Planned passenger capacity. Retained as optional configuration context; no active Word template or calculation currently uses it.",
   "document_retention_years": "Planned records-retention period in years used by records-management template content.",
   "annual_flight_hours": "Planned annual flight hours. No active Word template or calculation currently uses this field. The legacy reader supplies 1,000 when blank.",
@@ -56,7 +56,7 @@ const CONFIG_FIELD_HELP = {
   "time_zone": "IANA time zone that dates this program\u2019s documents, for example America/New_York or Europe/Toulouse. Document issue dates, the copyright year and the build report all resolve in this zone. Leave blank to use the clock of the machine running the build \u2014 on the hosted service that is UTC, which dates an evening build in the Americas as the following day. The current time in this zone is shown under the version number in the header.",
   "tso_numbers": "Technical Standard Orders this article is declared against, comma-separated with revisions, for example TSO-C113b, TSO-C115d, TSO-C153a. One article can hold several at once on a single nameplate. Printed in the Declaration of Design and Performance.",
   "modification_standard": "The article\u2019s current modification state as released by configuration management, for example Mod 3. Printed in the Declaration of Design and Performance (AMC 21.A.608 item 2)." ,
-  "unit_weight": "Article weight with units, as measured on the qualified configuration rather than estimated in design, for example 2.4 kg. Leave blank where it does not apply \u2014 the declaration prints \u201cNot applicable\u201d rather than an unanswered placeholder.",
+  "unit_weight": "Article weight with units, as measured on the qualified configuration rather than estimated in design, for example 2.4 kg. Leave blank where it does not apply \u2014 the declaration prints \u201cNot applicable\u201d rather than an unanswered placeholder. The Weight Report and the aircraft Weight and Balance Report print it as the measured weight in every issue.",
   "unit_dimensions": "Overall dimensions with units, for example 190 x 124 x 64 mm. Leave blank where it does not apply \u2014 the declaration prints \u201cNot applicable\u201d rather than an unanswered placeholder.",
   "time_rating": "How the article is rated for operating time: continuous, intermittent, or a duty cycle such as 10 min on / 20 min off. This applies to nearly every article, so it should rarely be left blank.",
   "radio_transmitter": "For a transmitting article only: frequency band, maximum transmitting power and emission designator. Leave blank where it does not apply \u2014 the declaration prints \u201cNot applicable\u201d rather than an unanswered placeholder.",
@@ -83,6 +83,7 @@ const CONFIG_FIELD_HELP = {
   "language": "Software programming language or hardware description language used by this item; supplied to development/certification template fields.",
   "loc_estimate": "Estimated software lines of code supplied to software planning context.",
   "formal_methods": "Whether formal methods are planned for this software item; supplied to software lifecycle planning.",
+  "multicore": "Whether this software item runs on a multi-core processor. Yes adds AC 20-193 (AMC 20-193 for an EASA program) and a Multi-Core Processors section to its PSAC.",
   "notes": "Additional program-specific context supplied to the corresponding item or review record.",
   "additional_documents": "Additional supported document module IDs requested for this item, used by document selection.",
   "software_control_category": "Military software control category identifier used with worst-case severity to derive the software criticality index.",
@@ -122,7 +123,7 @@ const CONFIG_FIELD_HELP = {
   "target_codr_date": "Planned Conceptual Design Review date. Stored with the program schedule and available to scheduling templates. Enter YYYY-MM-DD, or Not applicable: followed by a reason.",
   "target_eis_date": "Planned date for entry into service. Supplied to program scheduling template fields where supported. Enter YYYY-MM-DD; this is a target, not evidence of completion. Actual review timing and overlap are program-specific."
 };
-const CONFIG_BOOLEAN_KEYS = new Set(['no_end_user','do160_in_scope','partnering_arrangement','cca_in_scope','zsa_in_scope','pra_in_scope','do254_appendix_b_in_scope','formal_methods','do160_applies','flow_down_signed','flow_down_letter_signed','qualification_required','signatory']);
+const CONFIG_BOOLEAN_KEYS = new Set(['multicore','no_end_user','do160_in_scope','partnering_arrangement','cca_in_scope','zsa_in_scope','pra_in_scope','do254_appendix_b_in_scope','formal_methods','do160_applies','flow_down_signed','flow_down_letter_signed','qualification_required','signatory']);
 const CONFIG_DATE_ORDER=['target_codr_date','target_soi1_date','target_pdr_date','target_soi2_date','target_cdr_date','target_trr_date','target_soi3_date','target_first_flight_date','target_soi4_date','target_tc_date','target_eis_date'];
 function configYes(v){return v===true||['yes','true'].includes(String(v).toLowerCase());}
 function configDisplayValue(key,v){if(v==null)return '';return CONFIG_BOOLEAN_KEYS.has(key)||typeof v==='boolean'?(configYes(v)?'Yes':'No'):Array.isArray(v)?v.join(', '):v;}
@@ -199,7 +200,8 @@ function refreshMissingFields(target){
  const list=target?[target]:document.querySelectorAll('#configTabContent [data-path], #intakeHost [data-path]');
  for(const el of list){
   if(!el.dataset?.path||el.type==='checkbox'||el.type==='hidden'||el.type==='color')continue;
-  const missing=String(el.value??'').trim()===''&&configRequired(el.dataset.path);
+  // A field shown empty in the Diagram's dialog for several blocks because their values differ is not missing.
+  const missing=String(el.value??'').trim()===''&&configRequired(el.dataset.path)&&!el.closest?.('.ab-field-mixed');
   if(el.classList.contains('field-missing')!==missing){el.classList.toggle('field-missing',missing);if(missing){el.setAttribute('aria-invalid','true');el.dataset.missingFlag='1';}else if(el.dataset.missingFlag){el.removeAttribute('aria-invalid');delete el.dataset.missingFlag;}}
  }
 }

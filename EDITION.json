@@ -30,8 +30,8 @@
     "a regime present on disk but not listed here is refused by the engine.",
     "Both conditions must hold for a regime to be usable."
   ],
-  "version": "6.0.23",
-  "build_engine_version": "6.0.23",
+  "version": "6.0.27",
+  "build_engine_version": "6.0.27",
   "watermark_documents": true,
   "watermark_text": "DEMO",
   "customer_name": "Demo Customer",
@@ -74,5 +74,7 @@
   "usage_lockout_days": 45,
   "seat_public_key": "MCowBQYDK2VwAyEArKhvO7YLOud3ePx9A3SDfRN3gh1Xcj93AuLDlqrSAlg=",
   "license_type": "Company-wide",
-  "seats": "5"
+  "seats": "5",
+  "built_at": "2026-12-10T23:54:27.406Z",
+  "edition_signature": "S2G1nJL3i_S5HERl-2UNIInXebCxxohN4z-FJlbJ2n3HQe4A_QchXPVwcOZ9hNxyBHq1CyO5EMjNEy9kXdvgCA"
 }

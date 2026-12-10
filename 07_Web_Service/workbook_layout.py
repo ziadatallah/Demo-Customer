@@ -184,6 +184,7 @@ def normalize_workbook(wb):
     ensure_item_ata(wb)
     ensure_item_plans_scope(wb)
     ensure_pn_dash(wb)
+    ensure_sw_multicore(wb)
     ensure_unit_type(wb)
     ensure_article_characteristics(wb)
 
@@ -323,6 +324,30 @@ def ensure_item_plans_scope(wb):
         rng = '%s6:%s60' % (col, col)
         if not any(rng in str(dv.sqref) for dv in sheet.data_validations.dataValidation):
             dv = DataValidation(type='list', formula1='"Shared,Separate"', allow_blank=True); sheet.add_data_validation(dv); dv.add(rng)
+
+
+def ensure_sw_multicore(wb):
+    """Add the software item Multicore column, Q on Software Items (owner, 7 December 2026, EASA proposal, additions).
+
+    Yes when the software item runs on a multi-core processor: its PSAC then cites AC 20-193 (AMC 20-193 with EASA as
+    Primary Authority) and carries section 5.1.2 Multi-Core Processors. Blank or No leaves both out. Nothing is
+    back-filled.
+    """
+    if '6. Software Items' not in wb.sheetnames: return
+    sheet = wb['6. Software Items']
+    if str(sheet['Q5'].value or '').strip() != 'sw.multicore':
+        sheet['Q4'] = 'Multicore'; sheet['Q5'] = 'sw.multicore'
+        sheet['Q4'].font = Font(name='Arial', size=11, bold=True, color='FFFFFF')
+        sheet['Q4'].fill = PatternFill('solid', fgColor='1F3A5F')
+        sheet.column_dimensions['Q'].width = 14
+        sheet['Q4'].comment = Comment(
+            'Optional. Yes when this software item runs on a multi-core processor: its PSAC then cites AC 20-193 '
+            '(AMC 20-193 for an EASA program) and describes how interference between the cores is handled.', 'ISAF')
+        for r in range(6, 61):
+            sheet['Q' + str(r)].fill = PatternFill('solid', fgColor='E2EFD9')
+            sheet['Q' + str(r)].alignment = Alignment(wrap_text=True, vertical='center')
+    if not any('Q6:Q60' in str(dv.sqref) for dv in sheet.data_validations.dataValidation):
+        dv = DataValidation(type='list', formula1='"Yes,No"', allow_blank=True); sheet.add_data_validation(dv); dv.add('Q6:Q60')
 
 
 def ensure_pn_dash(wb):

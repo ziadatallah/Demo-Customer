@@ -3,13 +3,13 @@ findstr /C:"edition" "%~dp0EDITION.json" | findstr /C:"demo" >nul 2>&1
 if not errorlevel 1 (
     title Demo ActaCert
     echo.
-    echo   Demo ActaCert v6.0.23
+    echo   Demo ActaCert v6.0.27
     echo   SOI 1 Demonstration App
     echo.
 ) else (
     title ActaCert
     echo.
-    echo   ActaCert v6.0.23
+    echo   ActaCert v6.0.27
     echo   Certification Document Generation Engine
     echo.
 )

@@ -53,7 +53,7 @@ export const AVAILABLE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o =
 /** File import is licensed by either file entry; DOORS customers get it through "DOORS ReqIF". */
 export const FILE_IMPORT_IDS = Object.freeze(REQUIREMENTS_IMPORT.filter(o => o.kind === "files").map(o => o.id));
 
-const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "hosted_register", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible", "payment_terms_days", "payment_notice_days", "payment_disable_days", "unpaid_invoice_date", "usage_lockout_days"];
+const TEXT_FIELDS = ["company", "address", "contact_name", "contact_email", "contact_role", "it_contact", "license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "app_license_until", "maintenance_until", "usage_tracking", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "plm_integration", "deployment_model", "hosted_register", "watermark_documents", "watermark_text", "publish_repository", "version_deployed", "deployed_date", "hosted_url", "notes", "demo_visible", "payment_terms_days", "payment_notice_days", "payment_disable_days", "unpaid_invoice_date", "usage_lockout_days"];
 const PAYMENT_DAY_FIELDS = ["payment_terms_days", "payment_notice_days", "payment_disable_days"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 const addDays = (day, n) => new Date(Date.parse(day + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10);
@@ -104,7 +104,7 @@ export function customerDataDir(environment = process.env) {
 }
 export function customerDataFile(environment = process.env) { return path.join(customerDataDir(environment), "ISAF_Customer_Register.json"); }
 export function deliveryRegisterFile(environment = process.env) { return path.join(customerDataDir(environment), "ISAF_Customer_Delivery_Register.xlsx"); }
-export const LICENSE_FIELDS = ["license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "maintenance_until", "usage_tracking", "program_types", "phases", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "requirements_tools", "plm_integration"];
+export const LICENSE_FIELDS = ["license_id", "license_type", "seats", "max_systems", "max_lrus", "license_term", "license_start", "license_end", "app_license_until", "maintenance_until", "usage_tracking", "program_types", "phases", "do160_in_scope", "do160_revision", "tool_qualification", "primary_authority", "cert_regime", "cert_basis", "requirements_integration", "requirements_tools", "plm_integration"];
 export function licenseChanged(before, after) { return !before || LICENSE_FIELDS.some(k => JSON.stringify(before[k] ?? "") !== JSON.stringify(after[k] ?? "")); }
 const localStamp = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; // computer's local time
 export function deliveryRow(customer, {event, entry = {}, commit = ""}) {
@@ -112,7 +112,7 @@ export function deliveryRow(customer, {event, entry = {}, commit = ""}) {
   return {
     "Date / time": localStamp(), "Event": event, "Customer": customer.company,
     "License ID": customer.license_id, "License type": customer.license_type, "Seats": customer.seats, "Maximum systems": customer.max_systems, "Maximum LRUs": customer.max_lrus, "Term": customer.license_term,
-    "License start": customer.license_start, "Subscription end": customer.license_end, "Maintenance until": customer.maintenance_until,
+    "License start": customer.license_start, "Subscription end": customer.license_end, "App license valid until": customer.app_license_until, "Maintenance until": customer.maintenance_until,
     "Usage tracking": customer.usage_tracking, "Program types": j(customer.program_types), "Program phases": j(customer.phases),
     "DO-160 in scope": customer.do160_in_scope, "DO-160 revision": customer.do160_revision, "Tool qualification": customer.tool_qualification,
     "Primary authority": customer.primary_authority, "Certification regime": customer.cert_regime, "Certification basis": customer.cert_basis,
@@ -318,6 +318,15 @@ export class CustomerRegister {
     const customers = this.read(), record = customers.find(c => c.id === id);
     if (!record) throw Object.assign(new Error("Customer not found."), { status: 404 });
     record.seat_codes = [...(record.seat_codes || []), { id: payload.id, seats: payload.seats, admin: payload.admin, issued: payload.iat, note: clean(note, 200), issued_by: clean(issuedBy, 120), code }];
+    record.updatedAt = new Date().toISOString();
+    this.write(customers);
+    return record;
+  }
+  /** A license code issued for this customer (auth/license.js), kept so it can be copied again and its period seen. */
+  addLicenseCode(id, { code, payload, issuedBy = "" }) {
+    const customers = this.read(), record = customers.find(c => c.id === id);
+    if (!record) throw Object.assign(new Error("Customer not found."), { status: 404 });
+    record.license_codes = [...(record.license_codes || []), { id: payload.id, from: payload.from, until: payload.until, issued: payload.iat, issued_by: clean(issuedBy, 120), code }];
     record.updatedAt = new Date().toISOString();
     this.write(customers);
     return record;

@@ -23,6 +23,9 @@
  supplier_scope_basis:['Supplier Work Share Definition','Describe whether percentages measure engineering hours, contract value or another quantity. Use the same stated basis when comparing suppliers.'],
  oversight_plan:['Supplier Oversight And Authority Coordination','Record proposed reviews, data access, foreign-site coordination and questions for the certification lead. ActaCert does not calculate FAA level of involvement.'],
  authority_project_reference:['Authority Project Reference','Project identifier assigned by the authority, when available. Retained with the intake planning record.'],
+ export_jurisdiction:['Export Control Jurisdiction','The country whose export-control law governs the technical data, normally where your company is. It chooses the export-control paragraph on the document covers; blank means United States. Choose the United States paragraph for data not subject to a license only if your company\'s classification says so. ActaCert prints the paragraph you choose; it does not classify items or determine export authorization.'],
+ export_legend:['Custom Export Legend','With Export Control Jurisdiction Custom: your company\'s export-control paragraph, printed on the document covers after the export classification. Leave blank to print the classification alone.'],
+ doa_reference:['DOA Approval Number','EASA programs: the applicant\'s Design Organisation Approval number (for example EASA.21J.123), or the reference of its alternative procedures to DOA. Printed in the certification liaison sections of the plans.'],
  production_quality_plan:['Production And Quality Arrangements','Identify manufacturing sites, quality-system ownership and the applicable quality manual or planned evidence.'],
  application_records_plan:['Application And Approval Records Plan','Identify the application, conformance and delegated approval records agreed with the certification lead. Issued FAA/designee records must be obtained and imported through the program register.'],
  survey_owner:['Intake Owner','Person who coordinates completing this configuration and resolving its open items. When you mark a field TBD, ActaCert records this name as the owner of that open decision, so every TBD has someone accountable. Not an app login or approval signature, and not printed in generated documents.'],
@@ -36,10 +39,11 @@
  Object.entries(intakeMeta).forEach(([key,[label,desc]])=>{FIELD_META[key]={label,desc};CONFIG_FIELD_HELP[key]=desc;});
  FIELD_META.approval_path={...FIELD_META.approval_path,options:['',...Object.keys(paths)],optionLabels:pathLabels};
  for(const key of ['software_scope','hardware_scope','supplier_scope','separate_cdp'])FIELD_META[key]={...FIELD_META[key],options:['','Yes','No']};
- FIELD_META.fdal={label:'FDAL',options:['','A','B','C','D','E']};FIELD_META.idal_max={label:'Maximum IDAL',options:['','A','B','C','D','E']};
+ FIELD_META.export_jurisdiction={...FIELD_META.export_jurisdiction,options:['','US','US_NLR','EU','UK','CUSTOM'],optionLabels:{'':'United States (default)',US:'United States',US_NLR:'United States, no license required',EU:'European Union',UK:'United Kingdom',CUSTOM:'Custom paragraph'}};
+FIELD_META.fdal={label:'FDAL',options:['','A','B','C','D','E']};FIELD_META.idal_max={label:'Maximum IDAL',options:['','A','B','C','D','E']};
  const templates={
  systems:{id:'',name:'',pn:'',pn_dash:'',short_name:'',function_summary:'',fdal:'',idal_max:'',software_item_count:'',hardware_item_count:'',primary_supplier:'',ata_chapter:'',unit_type:'',parent_unit:'',tso_numbers:'',modification_standard:'',unit_weight:'',unit_dimensions:'',time_rating:'',radio_transmitter:'',pressure_loads:'',measuring_accuracy:''},
- software_items:{id:'',name:'',pn:'',pn_dash:'',parent_system:'',dal:'',supplier:'',language:'',loc_estimate:'',formal_methods:false,notes:'',additional_documents:'',software_control_category:'',worst_case_severity:'',ata_chapter:'',plans_scope:''},
+ software_items:{id:'',name:'',pn:'',pn_dash:'',parent_system:'',dal:'',supplier:'',language:'',loc_estimate:'',formal_methods:false,multicore:false,notes:'',additional_documents:'',software_control_category:'',worst_case_severity:'',ata_chapter:'',plans_scope:''},
  hardware_items:{id:'',name:'',pn:'',pn_dash:'',parent_system:'',dal:'',supplier:'',technology:'',complexity:'',notes:'',language:'',additional_documents:'',do160_applies:false,ata_chapter:'',plans_scope:''},
  suppliers:{id:'',name:'',role:'',items_delivered:[],highest_dal:'',cert_lead_name:'',cert_lead_email:'',flow_down_signed:'No',flow_down_date:'',country:'',work_countries:'',outside_us_percent:'',percentage_basis:'',oversight_notes:''},
  tools:{id:'',name:'',vendor:'',intended_use:'',lifecycle_data_affected:'',qualification_required:false,tql:'',qualification_status:''}
@@ -62,7 +66,7 @@
   // paragraph under the whole card, detached from the fields that trigger it and on screen for
   // every program, which is how guidance stops being read.
   let info=makeInfoBtn(key,getFieldMeta(key,path.split('.')[0]),path).replaceAll('pop-','intake-pop-');
-  const contextNote=path==='program.target_authority_primary'?authorityNote():path==='intake.approval_path'?approvalPathNote():'';
+  const contextNote=path==='program.target_authority_primary'?authorityNote():path==='intake.approval_path'?approvalPathNote():path==='program.export_control_marking'?EXPORT_MARKING_HINT[exportJurisdictionOf()][1]:'';
   if(contextNote)info=info.replace(/(<\/div>\s*<\/span>)$/,'<p class="popover-note">'+escapeHtml(contextNote)+'</p>$1');
   heading.insertAdjacentHTML('beforeend',info);box.appendChild(heading);
   const control=node('div');control.innerHTML=makeValueCell(key,value,path.slice(0,path.lastIndexOf('.'))).replace(/^<td>|<\/td>$/g,'');
@@ -74,7 +78,7 @@
    'application_records_plan','survey_notes','oversight_notes','percentage_basis','supplier_scope_basis',
    'function_summary','notes','distribution_statement','independence_description','company_address',
    'additional_documents','intended_use','lifecycle_data_affected','particular_risks','items_delivered',
-   'work_countries','description','justification','rationale','export_control_notes','retention_notes']);
+   'work_countries','description','justification','rationale','export_control_notes','retention_notes','export_legend']);
   // The address and the distribution statement open at one line: both were three rows of mostly
   // empty box. They still drag taller, and a long value scrolls rather than being cut off.
   const ONE_LINE=new Set(['company_address','distribution_statement']);
@@ -111,6 +115,10 @@
    message='Unsaved intake changes.';updateProgress();
   });
   if(path==='intake.approval_path')input.addEventListener('change',()=>{syncApprovalBasis();render();});
+  if(path==='intake.export_jurisdiction')input.addEventListener('change',render);
+  if(path==='program.export_control_marking'&&!pending){const j=exportJurisdictionOf();input.placeholder=EXPORT_MARKING_HINT[j][0];
+   // The chooser opens the list of the jurisdiction (U.S. ECCNs, EU or UK dual-use entries); none for Custom.
+   const pick=control.querySelector('[data-eccn-picker]'),list=window.exportControlList?.(j);if(pick){pick.hidden=!list;if(list)pick.textContent=list.button;}}
   if(path==='program.target_authority_primary'||path==='program.target_authority_secondary')input.addEventListener('change',render);
   if(path==='program.type'||/^intake\.(software|hardware|supplier)_scope$/.test(path))input.addEventListener('change',render);
   box.append(control);return box;
@@ -131,6 +139,17 @@
  if(primary==='FAA'&&secondary!=='EASA'&&p!=='ETSO')return 'FAA-only scope: EASA certification rules and guidance are not applicable unless EASA approval or validation is also sought, or a contract/customer or installation requirement calls for them. RTCA standards may also carry EUROCAE ED identifiers; those are counterpart standard references, not a separate EASA approval requirement. For a TSO article, record installation approval separately because a TSO authorization alone does not approve installation.';
  if(p==='ETSO'||primary==='EASA'||secondary==='EASA')return 'EASA/ETSO requirements apply to the extent the program seeks EASA approval or validation. Record any FAA approval or validation separately and confirm the authority-specific basis and evidence with your certification lead.';
  return '';}
+ // Export control (owner, 8 December 2026): the jurisdiction comes first and sets what the marking below it is; the
+ // custom paragraph shows only with Custom. The examples are suggestions in the box, never filled in for the user:
+ // the customer chooses its own classification (contract term 5.6).
+ function exportJurisdictionOf(){return String(configData.intake?.export_jurisdiction||'').trim().toUpperCase()||'US';}
+ const EXPORT_MARKING_HINT={
+  US:['Example: EAR99, ECCN 7E994 or USML Category XI(d)','United States: enter the ECCN, EAR99 or USML category your company assigned to the document contents.'],
+  US_NLR:['Example: EAR99 or Not Export Controlled','United States, no license required: enter the classification that makes no license necessary, such as EAR99 or Not Export Controlled.'],
+  EU:['Example: Not listed, or Annex I entry 7E001','European Union: enter the Regulation (EU) 2021/821 Annex I entry, or Not listed.'],
+  UK:['Example: Not listed, or control list entry 7E001','United Kingdom: enter the UK control list rating, or Not listed.'],
+  CUSTOM:['Your company\u2019s classification','Custom: enter your company\u2019s classification; your own paragraph goes in Custom Export Legend below.'],
+ };
  function approvalPathNote(){const p=configData.intake?.approval_path||'';
  if(!p)return 'Choose the approval path separately from Aircraft, System or LRU. Your certification lead confirms the applicable basis, data and authority involvement.';
  if(p==='MILITARY')return 'Record the service airworthiness authority, military certification basis and agreed tailoring. This choice preserves the basis already entered; it does not apply civil FAA TSO requirements.';
@@ -388,8 +407,8 @@
   if(!configData){host.appendChild(node('div','intake-empty','Select Start New Intake to choose Aircraft, System or LRU and start a blank configuration, or load a saved workbook.'));return;}
   configData.intake??={};for(const key of Object.keys(intakeMeta).filter(k=>!['country','work_countries','outside_us_percent','percentage_basis','oversight_notes'].includes(k)))configData.intake[key]??='';
   const nav=node('nav','intake-steps');nav.setAttribute('aria-label','Intake steps');stages.forEach((name,i)=>{const b=button(`${i+1}. ${name}`,()=>{step=i;message='';render();toTop();});if(step===i)b.setAttribute('aria-current','step');nav.appendChild(b);});host.appendChild(nav);const prog=node('p','intake-progress');prog.id='intakeProgress';host.appendChild(prog);
-  if(step===0){host.appendChild(card('Company And Program',['program.customer_name','intake.cage_code','intake.company_address','program.logo_path','program.customer_short_name','program.name','program.short_name','program.type','program.doc_prefix','program.doc_revision','intake.survey_owner','intake.product_description','intake.aircraft_name','program.no_end_user','program.purchaser_name','program.purchaser_address','program.contract_number','program.export_control_marking','program.distribution_statement','program.document_retention_years']));if(configData.program.type==='AIRCRAFT')host.appendChild(card('Aircraft And Operational Context',['program.mtow_kg','program.passenger_count','program.annual_flight_hours']));}
-  if(step===1){host.appendChild(card('Approval And Aircraft Integration',['intake.approval_path','intake.separate_cdp','intake.include_pmp','intake.include_scp','intake.customer_pscp_number','intake.customer_pscp_revision','program.cert_basis_type','program.target_authority_primary','program.target_authority_secondary','program.cert_basis_part','program.tso_category','program.cert_regime','program.arp4754_revision','intake.authority_project_reference']));if(/TC|STC/.test(configData.intake.approval_path))host.appendChild(card('Aircraft Applicant And Allocations',['intake.installation_applicant','intake.installation_basis']));host.appendChild(card('Technical Scope',['intake.software_scope','intake.hardware_scope','program.software_plans_scope','program.hardware_plans_scope','intake.supplier_scope','program.do160_in_scope','program.do160_revision','program.security_assurance_level']));host.appendChild(card('Safety Inputs',Object.keys(configData.safety||{}).map(k=>'safety.'+k),'Enter allocated classifications, scope and counts from your safety work. Leave unfinished assessment results as TBD.'));host.appendChild(card('Authority Coordination',configObjectEntries(configData.authority||{},'authority').filter(f=>!f.path.startsWith('authority.items')).map(f=>f.path)));}
+  if(step===0){host.appendChild(card('Company And Program',['program.customer_name','intake.cage_code','intake.company_address','program.logo_path','program.customer_short_name','program.name','program.short_name','program.type','program.doc_prefix','program.doc_revision','intake.survey_owner','intake.product_description','intake.aircraft_name','program.no_end_user','program.purchaser_name','program.purchaser_address','program.contract_number','intake.export_jurisdiction','program.export_control_marking',...(exportJurisdictionOf()==='CUSTOM'?['intake.export_legend']:[]),'program.distribution_statement','program.document_retention_years']));if(configData.program.type==='AIRCRAFT')host.appendChild(card('Aircraft And Operational Context',['program.mtow_kg','program.passenger_count','program.annual_flight_hours']));}
+  if(step===1){host.appendChild(card('Approval And Aircraft Integration',['intake.approval_path','intake.separate_cdp','intake.include_pmp','intake.include_scp','intake.customer_pscp_number','intake.customer_pscp_revision','program.cert_basis_type','program.target_authority_primary','program.target_authority_secondary','program.cert_basis_part','program.tso_category','program.cert_regime','program.arp4754_revision','intake.authority_project_reference','intake.doa_reference']));if(/TC|STC/.test(configData.intake.approval_path))host.appendChild(card('Aircraft Applicant And Allocations',['intake.installation_applicant','intake.installation_basis']));host.appendChild(card('Technical Scope',['intake.software_scope','intake.hardware_scope','program.software_plans_scope','program.hardware_plans_scope','intake.supplier_scope','program.do160_in_scope','program.do160_revision','program.security_assurance_level']));host.appendChild(card('Safety Inputs',Object.keys(configData.safety||{}).map(k=>'safety.'+k),'Enter allocated classifications, scope and counts from your safety work. Leave unfinished assessment results as TBD.'));host.appendChild(card('Authority Coordination',configObjectEntries(configData.authority||{},'authority').filter(f=>!f.path.startsWith('authority.items')).map(f=>f.path)));}
   if(step===2){for(const [role,person] of Object.entries(configData.personnel||{}))if(person&&typeof person==='object')host.appendChild(card(configTitle(role),['name','email','title','signatory'].map(k=>'personnel.'+role+'.'+k)));host.appendChild(card('Assurance Independence',['personnel.independence_mechanism','personnel.independence_description']));host.appendChild(card('Remaining Intake Notes',['intake.survey_notes']));}
   const footer=node('div','intake-footer');footer.appendChild(button('Back',()=>{step=Math.max(0,step-1);render();toTop();}));if(step===stages.length-1){footer.appendChild(button('Save Configuration Workbook',()=>createWorkbook(false)));footer.appendChild(button('Continue to Config Data',()=>{switchMainTab('config');renderConfigTabs();toTop(document.getElementById('panel-config'));},false));}else footer.appendChild(button('Continue',()=>{step++;render();toTop();},false));host.appendChild(footer);updateProgress();if(typeof enhanceDateInputs==='function')enhanceDateInputs(host);
   if(busy)host.querySelectorAll('button,input,select,textarea').forEach(e=>e.disabled=true);

@@ -154,6 +154,31 @@
       "required": false
     },
     {
+      "key": "export_jurisdiction",
+      "label": "Export Control Jurisdiction",
+      "help": "The country whose export-control law governs the technical data, normally where your company is. It chooses the export-control paragraph on the document covers; blank means United States. Choose the United States paragraph for data not subject to a license only if your company's classification says so. ActaCert prints the paragraph you choose; it does not classify items or determine export authorization.",
+      "required": false,
+      "options": [
+        "US",
+        "US_NLR",
+        "EU",
+        "UK",
+        "CUSTOM"
+      ]
+    },
+    {
+      "key": "export_legend",
+      "label": "Custom Export Legend",
+      "help": "With Export Control Jurisdiction Custom: your company's export-control paragraph, printed on the document covers after the export classification. Leave blank to print the classification alone.",
+      "required": false
+    },
+    {
+      "key": "doa_reference",
+      "label": "DOA Approval Number",
+      "help": "EASA programs: the applicant's Design Organisation Approval number (for example EASA.21J.123), or the reference of its alternative procedures to DOA. Printed in the certification liaison sections of the plans.",
+      "required": false
+    },
+    {
       "key": "production_quality_plan",
       "label": "Production And Quality Arrangements",
       "help": "Identify manufacturing sites, quality-system ownership and the applicable quality manual or planned evidence.",

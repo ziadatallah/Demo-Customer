@@ -181,7 +181,8 @@
       "fixedColumns": {
         "ata_chapter": "N",
         "plans_scope": "O",
-        "pn_dash": "P"
+        "pn_dash": "P",
+        "multicore": "Q"
       },
       "columns": [
         [
@@ -247,6 +248,10 @@
         [
           "P",
           "pn_dash"
+        ],
+        [
+          "Q",
+          "multicore"
         ]
       ]
     },

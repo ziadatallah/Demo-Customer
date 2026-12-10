@@ -3,9 +3,8 @@
 
 .ab-root { margin-top: .2rem; }
 .ab-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .55rem; }
-.ab-hint { margin: 0; font-size: .86rem; line-height: 1.45; color: var(--text-muted, #596579); flex: 1 1 22rem; }
 .ab-bar button { flex: none; font-size: .82rem; padding: .35rem .8rem; }
-.ab-status { flex: 1 0 100%; margin: 0; min-height: 1.2em; font-size: .84rem; color: var(--text, #1A1F2B); }
+.ab-status { flex: 1 0 100%; margin: 0; min-height: 1.2em; font-size: .95rem; font-weight: 600; color: #1F3A5F; }
 .ab-body-row { display: flex; gap: .8rem; align-items: stretch; }
 
 .ab-palette { flex: 0 0 11.5rem; border: 1px solid var(--border, #B8C2CE); border-radius: 8px; background: var(--surface, #fff); padding: .6rem; align-self: flex-start; }
@@ -94,12 +93,33 @@
 .ab-item .ab-item-name { font-size: 12.5px; }
 .ab-item .ab-meta { font-size: 10.5px; }
 .ab-link-item { stroke-width: 1.3; }
-.ab-link-also { stroke-dasharray: 2 3; opacity: .75; }
 .ab-entry-software .ab-swatch, .ab-entry-hardware .ab-swatch { height: 13px; border-width: 1.5px 1.5px 1.5px 6px; }
-.ab-entry-software .ab-swatch { border-color: #2E7D6B; }
-.ab-entry-hardware .ab-swatch { border-color: #8A5A2B; }
+.ab-entry-software .ab-swatch { border-color: #047857; }
+.ab-entry-hardware .ab-swatch { border-color: #1d4ed8; }
 .ab-ghost-software, .ab-ghost-hardware { width: 172px; height: 42px; border-width: 1.5px 1.5px 1.5px 6px; padding: .55rem .7rem; font-size: 12px; }
-.ab-ghost-software { border-color: #2E7D6B; }
-.ab-ghost-hardware { border-color: #8A5A2B; }
+.ab-ghost-software { border-color: #047857; }
+.ab-ghost-hardware { border-color: #1d4ed8; }
 .ab-show-items { display: inline-flex; align-items: center; gap: .3rem; font-size: .82rem; white-space: nowrap; cursor: pointer; }
+/* Findings of the configuration checks on a block's row (owner, 7 December 2026): red for errors, amber for warnings. */
+.ab-has-errors .ab-body { stroke: #B23A3A; stroke-width: 2.4; }
+.ab-has-warnings .ab-body { stroke: #B7791F; stroke-width: 2.2; }
+.ab-issue circle { stroke: #fff; stroke-width: 1; }
+.ab-issue-error circle { fill: #B23A3A; }
+.ab-issue-warning circle { fill: #B7791F; }
+.ab-issue text { fill: #fff; font-size: 12px; font-weight: 800; }
 
+/* Visio-style selection and connectors (owner, 8 December 2026). */
+.ab-block.ab-selected.ab-primary .ab-halo { stroke-width: 3.5; }
+.ab-marquee { fill: rgba(47, 128, 237, .08); stroke: #2F80ED; stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.ab-canvas.ab-selecting { cursor: crosshair; }
+.ab-root.ab-space .ab-canvas { cursor: grab; }
+.ab-link-hit { fill: none; stroke: transparent; stroke-width: 12; cursor: pointer; pointer-events: stroke; }
+.ab-link-group.ab-link-selected .ab-link { stroke: #2F80ED; stroke-width: 2.4; }
+.ab-seg-handle { fill: #fff; stroke: #2F80ED; stroke-width: 1.6; }
+.ab-seg-handle.ab-seg-h { cursor: ns-resize; }
+.ab-seg-handle.ab-seg-v { cursor: ew-resize; }
+.ab-seg-handle:hover { fill: #2F80ED; }
+/* The dialog for several blocks: shared fields editable, the others disabled and labeled. */
+.ab-dialog-shared .ab-field-off { opacity: .55; }
+.ab-field-why { margin-left: .4rem; font-size: .72rem; font-weight: 400; font-style: italic; color: #596579; }
+.ab-dialog-shared .ab-field-mixed .config-field-label::after { content: "Values differ"; margin-left: .4rem; font-size: .72rem; font-weight: 600; color: #8a5a00; }

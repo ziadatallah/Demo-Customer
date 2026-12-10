@@ -36,20 +36,25 @@
 // on the canvas, Ctrl/Cmd and the mouse wheel or a trackpad pinch (around the pointer), or the -, + and 0 keys; drag
 // the empty canvas to pan. Zoom is view state only, kept while the page is open.
 // Chunk 8c: software and hardware item blocks (shown unless "Show items" is cleared). An item sits in a column beside
-// the first unit its Parent System names, joined by a bus line; a further parent (one load installed in two LRUs) is a
-// lighter "also in" line. The line is the item's `parent_system` cell, a list: drag the dot on an item's left onto a
+// the first unit its Parent System names, joined by a bus line; a further parent (one load installed in two LRUs) has
+// its own solid line too (owner, 7 December 2026: solid lines only). The line is the item's `parent_system` cell, a list: drag the dot on an item's left onto a
 // System or LRU to add that unit (the others are kept), or onto the Program block to clear it, as asked of
 // `unitLinks.canAttachItem` first (V147: in an LRU program with more than one LRU an item needs at least one). To take
 // one unit off an item, use its fields (double-click), as on the grid. The palette adds items through `intakeUI.addRow`
 // (dropped on a unit, the item starts inside it), Delete removes one through `removeRow`, and the dialog shows the item's
 // Software or Hardware Items card. Item positions are saved too, keyed "sw:<id>" and "hw:<id>".
 //
+// Visio-style editing (owner, 8 December 2026): select several blocks (Shift or Ctrl/Cmd and a click, a selection
+// rectangle on the empty canvas, Ctrl/Cmd+A), move them together, edit their shared fields in one dialog (fields not
+// shared are disabled), delete them together, and move a line's middle segments by their handles. Panning is the middle
+// button or Space and a drag. Details in GRAPHICAL_BUILDER_PROGRESS.md (8 December 2026).
+//
 // Hand-rolled SVG, no third-party code and no CDN (customers run on-premise). The link rules come from the browser
 // build of 03_Build_Engine/src/unit_links.js (public/unit-links.js, global `unitLinks`), so they are written once.
 (() => {
   const SVG = 'http://www.w3.org/2000/svg';
   const UNIT = {w: 196, h: 66}, PROGRAM = {w: 264, h: 70}, GAP_X = 22, GAP_Y = 56, PAD = 24, HEAD = 20;
-  const COLORS = {program: '#0f1f36', SYSTEM: '#1F3A5F', LRU: '#3A6B9F', '': '#64748b', software_items: '#2E7D6B', hardware_items: '#8A5A2B'};
+  const COLORS = {program: '#0f1f36', SYSTEM: '#1F3A5F', LRU: '#3A6B9F', '': '#64748b', software_items: '#047857', hardware_items: '#1d4ed8'};
   // Software and hardware items (chunk 8c): smaller blocks in a column beside their unit's sub-units.
   const ITEM = {w: 172, h: 42}, ITEM_GAP = 8, ITEM_INDENT = 22;
   const SECTIONS = ['software_items', 'hardware_items'], LISTS = ['systems', ...SECTIONS];
@@ -79,6 +84,23 @@
   // `configData.systems`). A newly loaded workbook brings new objects, so its blocks start from the auto-layout.
   let positions = new WeakMap();
   let selected = null;
+  // Visio-style selection (owner, 8 December 2026): `picked` holds every selected block, `selected` the one clicked last
+  // (the primary, which keeps the keyboard focus). A click selects one block; Shift or Ctrl/Cmd and a click adds or
+  // removes one; a drag on the empty canvas draws a selection rectangle (blocks wholly inside are selected; with Shift
+  // or Ctrl/Cmd they are added); Ctrl/Cmd+A selects every block; Escape clears. Dragging any selected block moves them
+  // all, as do the arrow keys; Delete removes them all after one confirmation; Edit fields opens one dialog for them all.
+  let picked = new Set();
+  // The blocks of the current drawing ({g, n} by key), for moving a selection together; and whether Space is held (pan).
+  let drawnBlocks = new Map(), spaceDown = false;
+  const isPicked = obj => !!obj && picked.has(obj);
+  function select(obj) { selected = obj || null; picked = new Set(obj ? [obj] : []); selLink = null; }
+  // Drop the selected blocks that no longer qualify (a deleted row, hidden items); the primary moves to the last left.
+  function prune(keep) {
+    picked = new Set([...picked].filter(keep));
+    if (!picked.has(selected)) selected = [...picked].at(-1) || null;
+  }
+  // The selection as rows still on their sheets, the primary last.
+  const pickedObjs = (cfg = config()) => [...picked].filter(o => sectionOf(o, cfg));
   let status = '';
   // A link being chosen with the keyboard or by clicking the dot: {row}, the unit whose parent is being set.
   let linking = null;
@@ -212,9 +234,30 @@
     const x = Number(v?.x), y = Number(v?.y);
     return Number.isFinite(x) && Number.isFinite(y) && x >= 0 && y >= 0 && x <= LAYOUT_LIMIT && y <= LAYOUT_LIMIT ? {x: Math.round(x), y: Math.round(y)} : null;
   };
+  // The saved key of a block: "(program)", the unit id, or "sw:" / "hw:" and the item id.
+  function layoutKey(obj, cfg = config()) {
+    const section = sectionOf(obj, cfg);
+    return section === 'program' ? PROGRAM_KEY : section === 'systems' ? str(obj.id) : SECTIONS.includes(section) && str(obj.id) ? ITEM_LAYOUT[section] + str(obj.id) : '';
+  }
+  function byLayoutKey(cfg, key) {
+    if (key === PROGRAM_KEY) return cfg.program || null;
+    for (const section of SECTIONS) if (key.startsWith(ITEM_LAYOUT[section])) return (cfg[section] || []).find(r => str(r?.id) === key.slice(ITEM_LAYOUT[section].length)) || null;
+    return (cfg.systems || []).find(r => str(r?.id) === key) || null;
+  }
+  const ROUTE_KEY = /^route:(.+)>(.+)#(\d{1,2})\.(\d{1,2})$/;
   function seedLayout(cfg) {
     const saved = cfg?._layout;
     if (!saved || typeof saved !== 'object') return;
+    // Moved line segments: "route:<child>><parent>#<segments>.<segment>", X for a vertical segment, Y for a horizontal one.
+    for (const [key, v] of Object.entries(saved)) {
+      const r = ROUTE_KEY.exec(key), at = savedAt(v);
+      if (!r || !at) continue;
+      const c = byLayoutKey(cfg, r[1]), p = byLayoutKey(cfg, r[2]), segs = Number(r[3]), i = Number(r[4]);
+      if (!c || !p || !(i > 0 && i < segs - 1)) continue;
+      const old = routeFor(c, p), route = old && old.segs === segs ? old : {segs, at: {}};
+      route.at[i] = vertical(i) ? at.x : at.y;
+      setRoute(c, p, route);
+    }
     const p = cfg.program && savedAt(saved[PROGRAM_KEY]);
     if (p) positions.set(cfg.program, p);
     for (const row of cfg.systems || []) { const q = str(row?.id) && savedAt(saved[str(row.id)]); if (q) positions.set(row, q); }
@@ -227,6 +270,15 @@
     if (p) out[PROGRAM_KEY] = {x: p.x, y: p.y};
     for (const row of cfg.systems || []) { const q = positions.get(row); if (q && str(row?.id)) out[str(row.id)] = {x: q.x, y: q.y}; }
     for (const section of SECTIONS) for (const row of cfg[section] || []) { const q = positions.get(row); if (q && str(row?.id)) out[ITEM_LAYOUT[section] + str(row.id)] = {x: q.x, y: q.y}; }
+    for (const c of [cfg.program, ...LISTS.flatMap(k => cfg[k] || [])]) {
+      const byParent = c && routes.get(c), ck = byParent && layoutKey(c, cfg);
+      if (!ck) continue;
+      for (const [p, route] of byParent) {
+        const pk = layoutKey(p, cfg);
+        if (!pk) continue;
+        for (const [i, at] of Object.entries(route.at)) out[`route:${ck}>${pk}#${route.segs}.${i}`] = vertical(Number(i)) ? {x: at, y: 0} : {x: 0, y: at};
+      }
+    }
     return out;
   }
   function recordLayout() {
@@ -245,12 +297,34 @@
     return e;
   };
   const fit = (text, max) => (text.length > max ? text.slice(0, max - 1) + '…' : text);
+  // A label that must stay inside its block: trimmed by characters first (fit), then by its measured width once drawn
+  // (clampTexts), because a character count cannot tell a narrow name from a wide one.
+  function fitText(parent, cls, x, y, text, roughMax, width) {
+    const t = el('text', {class: cls, x, y, 'data-max': Math.max(10, Math.round(width))}, parent);
+    t.dataset.full = text;
+    t.textContent = fit(text, roughMax);
+    return t;
+  }
+  function clampTexts(scope) {
+    for (const t of scope.querySelectorAll('text[data-max]')) {
+      const full = t.dataset.full ?? t.textContent, max = Number(t.dataset.max);
+      t.textContent = full;
+      if (!(typeof t.getComputedTextLength === 'function') || t.getComputedTextLength() <= max) continue;
+      let lo = 0, hi = full.length;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        t.textContent = full.slice(0, mid).trimEnd() + '…';
+        if (t.getComputedTextLength() <= max) lo = mid; else hi = mid - 1;
+      }
+      t.textContent = full.slice(0, lo).trimEnd() + '…';
+    }
+  }
   // A rounded block with a colored heading band carrying its kind.
   function block(svg, n) {
     if (n.kind === 'item') return itemBlock(svg, n);
     const color = n.kind === 'program' ? COLORS.program : COLORS[n.unitType] || (n.kindLabel === 'LRU' ? COLORS.LRU : COLORS['']);
-    const isSelected = !!selected && objOf(n) === selected, isLinking = !!linking && n.row === linking.row;
-    const g = el('g', {class: `ab-block ab-${n.kind}${isSelected ? ' ab-selected' : ''}${isLinking ? ' ab-linking' : ''}`, transform: `translate(${n.x},${n.y})`, 'data-key': n.key, ...(n.id ? {'data-id': n.id} : {}),
+    const isSelected = isPicked(objOf(n)), isLinking = !!linking && n.row === linking.row;
+    const g = el('g', {class: `ab-block ab-${n.kind}${isSelected ? ' ab-selected' : ''}${isSelected && picked.size > 1 && objOf(n) === selected ? ' ab-primary' : ''}${isLinking ? ' ab-linking' : ''}`, transform: `translate(${n.x},${n.y})`, 'data-key': n.key, ...(n.id ? {'data-id': n.id} : {}),
       tabindex: 0, role: 'button', 'aria-pressed': String(isSelected)}, svg);
     const label = n.kind === 'program'
       ? `Program: ${n.name}${n.type ? `, ${PROGRAM_TYPES[n.type] || n.type} program` : ''}`
@@ -262,9 +336,9 @@
     el('path', {class: 'ab-head', d: `M0,${HEAD} V7 Q0,0 7,0 H${n.w - 7} Q${n.w},0 ${n.w},7 V${HEAD} Z`, fill: color}, g);
     const kind = n.kind === 'program' ? (n.type ? `${PROGRAM_TYPES[n.type] || n.type} program` : 'Program') : n.kindLabel;
     el('text', {class: 'ab-kind', x: 9, y: 14}, g).textContent = kind.toUpperCase();
-    el('text', {class: 'ab-name', x: 9, y: HEAD + 19}, g).textContent = fit(n.name, n.kind === 'program' ? 29 : 24);
+    fitText(g, 'ab-name', 9, HEAD + 19, n.name, n.kind === 'program' ? 29 : 24, n.w - 18);
     const meta = n.kind === 'program' ? n.meta : [n.id && n.id !== n.name ? n.id : '', n.pn && `PN ${n.pn}`].filter(Boolean).join(' · ');
-    if (meta) el('text', {class: 'ab-meta', x: 9, y: HEAD + 36}, g).textContent = fit(meta, n.kind === 'program' ? 42 : 31);
+    if (meta) fitText(g, 'ab-meta', 9, HEAD + 36, meta, n.kind === 'program' ? 42 : 31, n.w - 18);
     if (n.broken) el('text', {class: 'ab-flag', x: n.w - 9, y: 14, 'text-anchor': 'end'}, g).textContent = '!';
     else if (n.warn) {
       el('circle', {class: 'ab-flag-warn', cx: n.w - 13, cy: 10, r: 7}, g);
@@ -283,8 +357,8 @@
   // is on its left, where the line from its unit arrives.
   function itemBlock(svg, n) {
     const color = COLORS[n.section];
-    const isSelected = !!selected && n.row === selected, isLinking = !!linking && n.row === linking.row;
-    const g = el('g', {class: `ab-block ab-item${isSelected ? ' ab-selected' : ''}${isLinking ? ' ab-linking' : ''}`, transform: `translate(${n.x},${n.y})`, 'data-key': n.key, ...(n.id ? {'data-id': n.id} : {}),
+    const isSelected = isPicked(n.row), isLinking = !!linking && n.row === linking.row;
+    const g = el('g', {class: `ab-block ab-item${isSelected ? ' ab-selected' : ''}${isSelected && picked.size > 1 && n.row === selected ? ' ab-primary' : ''}${isLinking ? ' ab-linking' : ''}`, transform: `translate(${n.x},${n.y})`, 'data-key': n.key, ...(n.id ? {'data-id': n.id} : {}),
       'data-section': n.section, tabindex: 0, role: 'button', 'aria-pressed': String(isSelected)}, svg);
     const inside = [n.parent, ...n.also].filter(p => p.kind === 'unit').map(p => p.name);
     const label = `${n.kindLabel}: ${n.name}${n.id && n.id !== n.name ? ` (${n.id})` : ''}${n.pn ? `, PN ${n.pn}` : ''}${inside.length ? `, in ${inside.join(' and ')}` : ', no Parent System'}${n.broken ? `. ${n.broken}` : ''}${n.warn ? `. ${n.warn}` : ''}`;
@@ -293,9 +367,9 @@
     el('rect', {class: 'ab-halo', x: -5, y: -5, width: n.w + 10, height: n.h + 10, rx: 9}, g);
     el('rect', {class: 'ab-body', width: n.w, height: n.h, rx: 6, stroke: n.broken ? BROKEN : n.warn ? WARN : color}, g);
     el('path', {class: 'ab-item-edge', d: `M6,0 V${n.h} Q0,${n.h} 0,${n.h - 6} V6 Q0,0 6,0 Z`, fill: color}, g);
-    el('text', {class: 'ab-name ab-item-name', x: 12, y: 17}, g).textContent = fit(n.name, 23);
+    fitText(g, 'ab-name ab-item-name', 12, 17, n.name, 23, n.w - 20 - (n.broken || n.warn ? 16 : 0));
     const meta = [n.section === 'software_items' ? 'SW' : 'HW', n.id && n.id !== n.name ? n.id : '', n.pn && `PN ${n.pn}`].filter(Boolean).join(' · ');
-    el('text', {class: 'ab-meta', x: 12, y: 32}, g).textContent = fit(meta, 30);
+    fitText(g, 'ab-meta', 12, 32, meta, 30, n.w - 20);
     if (n.broken) el('text', {class: 'ab-flag', x: n.w - 8, y: 15, 'text-anchor': 'end'}, g).textContent = '!';
     else if (n.warn) {
       el('circle', {class: 'ab-flag-warn', cx: n.w - 11, cy: 10, r: 6}, g);
@@ -307,29 +381,22 @@
     el('circle', {class: 'ab-handle-dot', r: 5, stroke: color}, h);
     return g;
   }
-  // An item's line: from its unit's bottom into the gap below it, along the bus beside the item column, and into the
-  // dot on the item's left. A second parent's line takes the same route from that unit.
-  function itemPath(p, n) {
-    const px = p.x + p.w / 2, py = p.y + p.h, iy = n.y + n.h / 2, bx = n.x - ITEM_INDENT / 2;
-    const lane = n.y >= py + 8 ? py + Math.min(GAP_Y / 2, (n.y - py) / 2) : py + LANE;
-    return `M${px},${py} V${lane} H${bx} V${iy} H${n.x}`;
-  }
-  // An elbow from the parent's bottom to the child's top, where its link dot is. When the user has put the child level
-  // with or above its parent, the line drops into the gap below the parent, runs up the gutter beside the child and
-  // enters its top from the gap above it, so it never runs along a row of blocks and reads as linking its neighbors.
-  function linePath(n) {
-    const p = n.parent, px = p.x + p.w / 2, py = p.y + p.h, cx = n.x + n.w / 2;
-    if (n.y >= py) { const mid = (py + n.y) / 2; return `M${px},${py} V${mid} H${cx} V${n.y}`; }
-    const lane = py + LANE, above = n.y - LANE;
-    const gx = n.x >= p.x + p.w ? n.x - LANE : n.x + n.w <= p.x ? n.x + n.w + LANE : Math.max(n.x + n.w, p.x + p.w) + LANE;
-    return `M${px},${py} V${lane} H${gx} V${above} H${cx} V${n.y}`;
-  }
-  // Every line drawn, so a moved block takes the lines at both its ends with it: {el, p, c} (parent node, child node).
-  const pathOf = l => (l.c.kind === 'item' ? itemPath(l.p, l.c) : linePath(l.c));
+  // An item's line runs from its unit's bottom into the gap below it, along the bus beside the item column, and into
+  // the dot on the item's left; a second parent's line takes the same route from that unit (itemPoints). A unit's line
+  // is an elbow from the parent's bottom to the child's top, where its link dot is. When the user has put the child
+  // level with or above its parent, the line drops into the gap below the parent, runs up the gutter beside the child
+  // and enters its top from the gap above it, so it never runs along a row of blocks (unitPoints).
+  // Every line drawn, so a moved block takes the lines at both its ends with it: {el, hit, handles, group, p, c}.
+  const pathOf = l => toD(pointsOf(l));
   function line(svg, n, p = n.parent, also = false) {
     const broken = n.broken && (n.kind !== 'item' || p.kind === 'program');
     const l = {p, c: n};
-    l.el = el('path', {class: `ab-link${n.kind === 'item' ? ' ab-link-item' : ''}${also ? ' ab-link-also' : ''}${broken ? ' ab-link-broken' : ''}`, d: pathOf(l), 'data-child': n.key, 'data-parent': p.key}, svg);
+    l.group = el('g', {class: `ab-link-group${isSelLink(l) ? ' ab-link-selected' : ''}`, 'data-child': n.key, 'data-parent': p.key}, svg);
+    l.el = el('path', {class: `ab-link${n.kind === 'item' ? ' ab-link-item' : ''}${also ? ' ab-link-also' : ''}${broken ? ' ab-link-broken' : ''}`, 'data-child': n.key, 'data-parent': p.key}, l.group);
+    l.hit = el('path', {class: 'ab-link-hit'}, l.group);
+    el('title', {}, l.hit).textContent = 'Click to select this line; drag a segment between the ends to move it.';
+    l.handles = el('g', {class: 'ab-seg-handles'}, l.group);
+    drawLine(l);
     return l;
   }
   function draw(m) {
@@ -343,32 +410,172 @@
     const paths = [];
     for (const n of m.units) paths.push(line(lines, n));
     for (const n of m.items) { paths.push(line(lines, n)); for (const p of n.also) paths.push(line(lines, n, p, true)); }
-    for (const n of [m.program, ...m.units, ...m.items]) wire(block(stage, n), n, m, paths);
-    // The empty canvas: a drag pans the view; a click cancels a link being chosen, or clears the selection.
+    for (const l of paths) wireLine(l, m, svg);
+    drawnBlocks = new Map();
+    for (const n of [m.program, ...m.units, ...m.items]) { const g = block(stage, n); drawnBlocks.set(n.key, {g, n}); wire(g, n, m, paths); }
+    // The empty canvas (owner, 8 December 2026: the drawing area behaves as Visio's). A drag draws a selection
+    // rectangle: the blocks wholly inside it are selected (added to the selection with Shift or Ctrl/Cmd). A click
+    // cancels a link being chosen, or clears the selection. The view pans with the middle button, or with Space held
+    // and a drag, as well as with the scroll bars and the wheel.
     svg.addEventListener('pointerdown', e => {
-      if (e.target !== svg || e.button !== 0) return;
+      if (e.target !== svg && !e.target.classList?.contains('ab-marquee')) return;
+      const pan = e.button === 1 || (e.button === 0 && spaceDown);
+      if (e.button !== 0 && !pan) return;
+      e.preventDefault();
       const scroll = svg.parentNode, from = {x: e.clientX, y: e.clientY, left: scroll.scrollLeft, top: scroll.scrollTop}, k = pageScale();
-      let panning = false;
+      const adding = e.shiftKey || e.ctrlKey || e.metaKey, start = toModel(svg, e.clientX, e.clientY), base = new Set(adding ? picked : []);
+      let dragging = false, box = null, inside = [];
       svg.setPointerCapture?.(e.pointerId);
       const onMove = ev => {
         if (ev.pointerId !== e.pointerId) return;
-        if (!panning && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < DRAG_START) return;
-        if (!panning) { panning = true; svg.classList.add('ab-panning'); }
-        scroll.scrollLeft = from.left - (ev.clientX - from.x) / k;
-        scroll.scrollTop = from.top - (ev.clientY - from.y) / k;
+        if (!dragging && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < DRAG_START) return;
+        if (!dragging) { dragging = true; svg.classList.add(pan ? 'ab-panning' : 'ab-selecting'); }
+        if (pan) { scroll.scrollLeft = from.left - (ev.clientX - from.x) / k; scroll.scrollTop = from.top - (ev.clientY - from.y) / k; return; }
+        const at = toModel(svg, ev.clientX, ev.clientY);
+        const r = {x: Math.min(start.x, at.x), y: Math.min(start.y, at.y), w: Math.abs(at.x - start.x), h: Math.abs(at.y - start.y)};
+        box ??= el('rect', {class: 'ab-marquee'}, stage);
+        for (const [a, v] of Object.entries({x: r.x, y: r.y, width: r.w, height: r.h})) box.setAttribute(a, v);
+        inside = [...drawnBlocks.values()].filter(d => d.n.x >= r.x && d.n.y >= r.y && d.n.x + d.n.w <= r.x + r.w && d.n.y + d.n.h <= r.y + r.h);
+        for (const d of drawnBlocks.values()) d.g.classList.toggle('ab-selected', base.has(objOf(d.n)) || inside.includes(d));
       };
       const onUp = ev => {
         if (ev.pointerId !== e.pointerId) return;
         window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
         if (svg.hasPointerCapture?.(ev.pointerId)) svg.releasePointerCapture(ev.pointerId);
-        svg.classList.remove('ab-panning');
-        if (panning) return;
+        svg.classList.remove('ab-panning', 'ab-selecting');
+        box?.remove();
+        if (pan) return;
+        if (dragging && ev.type !== 'pointercancel') {
+          picked = new Set([...base, ...inside.map(d => objOf(d.n))]);
+          selected = inside.length ? objOf(inside.at(-1).n) : [...picked].at(-1) || null;
+          linking = null;
+          status = picked.size ? `${picked.size} block${picked.size === 1 ? '' : 's'} selected.${picked.size > 1 ? ' Drag one to move them all; Edit fields opens their shared fields.' : ''}` : 'No block lies wholly inside the rectangle.';
+          rerender(!!selected);
+          return;
+        }
+        if (dragging) { rerender(); return; }
         if (linking) { linking = null; status = 'No link drawn.'; rerender(); }
-        else if (selected) { selected = null; status = ''; rerender(); }
+        else if ((picked.size || selLink) && !adding) { select(null); status = ''; rerender(); }
       };
       window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
     });
+    // The middle button would otherwise start the browser's own autoscroll.
+    svg.addEventListener('auxclick', e => { if (e.button === 1) e.preventDefault(); });
     return svg;
+  }
+
+  // ---- Connector routes (owner, 8 December 2026: "move the connectors using their mid nodes", as in Visio) -----------
+  // Every line is orthogonal and starts with a vertical segment from the parent, so segment i is vertical when i is even
+  // and horizontal when it is odd. The first and last segments meet the blocks; each segment between them can be
+  // dragged by its middle handle (or by the segment itself) across its own direction, and the segments beside it
+  // stretch to follow. A moved segment is kept as one coordinate, for that line and that number of segments; if the
+  // blocks move so that the line's shape changes, the line goes back to its automatic route. Double-click a line to put
+  // it back yourself. Held per child and parent object, like positions, and saved in the Diagram Layout sheet as rows
+  // "route:<child>><parent>#<segments>.<segment>" (X for a vertical segment, Y for a horizontal one).
+  let routes = new WeakMap(), selLink = null;
+  const routeFor = (c, p) => routes.get(c)?.get(p) || null;
+  function setRoute(c, p, route) {
+    let byParent = routes.get(c);
+    if (!route) { byParent?.delete(p); return; }
+    if (!byParent) routes.set(c, byParent = new Map());
+    byParent.set(p, route);
+  }
+  // The automatic routes, as points.
+  function unitPoints(n) {
+    const p = n.parent, px = p.x + p.w / 2, py = p.y + p.h, cx = n.x + n.w / 2;
+    if (n.y >= py) { const mid = (py + n.y) / 2; return [[px, py], [px, mid], [cx, mid], [cx, n.y]]; }
+    const lane = py + LANE, above = n.y - LANE;
+    const gx = n.x >= p.x + p.w ? n.x - LANE : n.x + n.w <= p.x ? n.x + n.w + LANE : Math.max(n.x + n.w, p.x + p.w) + LANE;
+    return [[px, py], [px, lane], [gx, lane], [gx, above], [cx, above], [cx, n.y]];
+  }
+  function itemPoints(p, n) {
+    const px = p.x + p.w / 2, py = p.y + p.h, iy = n.y + n.h / 2, bx = n.x - ITEM_INDENT / 2;
+    const lane = n.y >= py + 8 ? py + Math.min(GAP_Y / 2, (n.y - py) / 2) : py + LANE;
+    return [[px, py], [px, lane], [bx, lane], [bx, iy], [n.x, iy]];
+  }
+  const vertical = i => i % 2 === 0;
+  function moveSegment(pts, i, at) {
+    const k = vertical(i) ? 0 : 1;
+    pts[i][k] = at; pts[i + 1][k] = at;
+  }
+  // The points of a line: the automatic route with any moved segments applied.
+  function pointsOf(l, extra = null) {
+    const pts = l.c.kind === 'item' ? itemPoints(l.p, l.c) : unitPoints(l.c), route = routeFor(objOf(l.c), objOf(l.p));
+    const segs = pts.length - 1;
+    if (route && route.segs === segs) for (const [i, at] of Object.entries(route.at)) if (i > 0 && i < segs - 1) moveSegment(pts, Number(i), at);
+    if (extra) moveSegment(pts, extra.i, extra.at);
+    return pts;
+  }
+  const toD = pts => `M${pts.map(([x, y]) => `${Math.round(x)},${Math.round(y)}`).join(' L')}`;
+  const isSelLink = l => !!selLink && selLink.c === objOf(l.c) && selLink.p === objOf(l.p);
+  // Redraw a line, its wide invisible hit path and, when it is the selected line, its segment handles.
+  function drawLine(l, extra = null) {
+    const pts = pointsOf(l, extra), d = toD(pts);
+    l.el.setAttribute('d', d);
+    l.hit.setAttribute('d', d);
+    l.handles.replaceChildren();
+    if (!isSelLink(l)) return;
+    for (let i = 1; i < pts.length - 2; i++) {
+      const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+      const h = el('rect', {class: `ab-seg-handle ${vertical(i) ? 'ab-seg-v' : 'ab-seg-h'}`, x: mx - 5, y: my - 5, width: 10, height: 10, rx: 2, 'data-seg': i}, l.handles);
+      el('title', {}, h).textContent = vertical(i) ? 'Drag left or right to move this segment.' : 'Drag up or down to move this segment.';
+    }
+  }
+  // The middle segment nearest a point, or -1 (the end segments stay on the blocks).
+  function nearestSegment(pts, x, y) {
+    let best = -1, dist = Infinity;
+    for (let i = 1; i < pts.length - 2; i++) {
+      const [ax, ay] = pts[i], [bx, by] = pts[i + 1];
+      const d = vertical(i) ? Math.abs(x - ax) + Math.max(0, Math.min(ay, by) - y, y - Math.max(ay, by)) : Math.abs(y - ay) + Math.max(0, Math.min(ax, bx) - x, x - Math.max(ax, bx));
+      if (d < dist) { dist = d; best = i; }
+    }
+    return dist <= 10 ? best : -1;
+  }
+  function wireLine(l, m, svg) {
+    const start = e => {
+      if (e.button !== 0) return;
+      e.preventDefault(); e.stopPropagation();
+      if (linking) { linking = null; }
+      const at0 = toModel(svg, e.clientX, e.clientY), pts = pointsOf(l);
+      const seg = e.target.dataset?.seg ? Number(e.target.dataset.seg) : nearestSegment(pts, at0.x, at0.y);
+      const was = isSelLink(l), from = {x: e.clientX, y: e.clientY};
+      select(null);
+      selLink = {c: objOf(l.c), p: objOf(l.p)};
+      l.group.classList.add('ab-link-selected');
+      drawLine(l);
+      let moving = false, at = null;
+      const onMove = ev => {
+        if (ev.pointerId !== e.pointerId || seg < 0) return;
+        if (!moving && Math.hypot(ev.clientX - from.x, ev.clientY - from.y) < DRAG_START) return;
+        moving = true;
+        const p = toModel(svg, ev.clientX, ev.clientY);
+        at = Math.max(0, Math.round(vertical(seg) ? p.x : p.y));
+        drawLine(l, {i: seg, at});
+      };
+      const onUp = ev => {
+        if (ev.pointerId !== e.pointerId) return;
+        window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
+        const name = `the line from ${describe(l.p)} to ${describe(l.c)}`;
+        const now = Date.now(), again = !moving && was && !!lastClick && lastClick.obj === l.el && now - lastClick.t < DOUBLE_CLICK;
+        lastClick = moving || again ? null : {obj: l.el, t: now};
+        if (moving && ev.type !== 'pointercancel' && at !== null) {
+          const before = capture(`move ${name}`), c = objOf(l.c), p = objOf(l.p), segs = pts.length - 1, old = routeFor(c, p);
+          const route = {segs, at: {...(old && old.segs === segs ? old.at : {}), [seg]: at}};
+          setRoute(c, p, route);
+          recordLayout(); remember(before);
+          status = `Moved a segment of ${name}. Double-click the line to put it back on its automatic route.`;
+        } else if (again && routeFor(objOf(l.c), objOf(l.p))) {
+          const before = capture(`reset ${name}`);
+          setRoute(objOf(l.c), objOf(l.p), null);
+          recordLayout(); remember(before);
+          status = `Put ${name} back on its automatic route.`;
+        } else status = `Selected ${name}. Drag a square handle to move a segment; double-click to reset the route.`;
+        rerender();
+      };
+      window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
+    };
+    l.hit.addEventListener('pointerdown', start);
+    l.handles.addEventListener('pointerdown', start);
   }
 
   // ---- Select and move -------------------------------------------------------------------------------------------
@@ -377,7 +584,7 @@
   function moveTo(g, n, x, y, paths) {
     n.x = Math.max(0, Math.round(x)); n.y = Math.max(0, Math.round(y));
     g.setAttribute('transform', `translate(${n.x},${n.y})`);
-    for (const l of paths) if (l.p === n || l.c === n) l.el.setAttribute('d', pathOf(l));
+    for (const l of paths) if (l.p === n || l.c === n) drawLine(l);
   }
   function wire(g, n, m, paths) {
     const handle = g.querySelector('.ab-handle');
@@ -387,9 +594,16 @@
       e.preventDefault();
       // Choosing a parent: a click on a block makes it the parent.
       if (linking) { const row = linking.row; link(row, n, m); return; }
-      const from = {x: e.clientX, y: e.clientY}, origin = {x: n.x, y: n.y}, k = pageScale() * zoom;
+      const obj = objOf(n), adding = e.shiftKey || e.ctrlKey || e.metaKey, wasPicked = isPicked(obj);
+      // Dragging a selected block moves every selected block; dragging another (without Shift or Ctrl/Cmd) selects it
+      // alone first, as in Visio. Shift or Ctrl/Cmd and a drag adds the block to the selection and moves them all.
+      if (!wasPicked && !adding) select(obj);
+      else if (!wasPicked) { picked.add(obj); selected = obj; }
+      const group = [...drawnBlocks.values()].filter(d => isPicked(objOf(d.n)));
+      const from = {x: e.clientX, y: e.clientY}, origin = new Map(group.map(d => [d, {x: d.n.x, y: d.n.y}])), k = pageScale() * zoom;
       let moving = false;
-      // Raise the block above the others before capturing the pointer (moving a node in the DOM drops a capture).
+      // Raise the blocks above the others before capturing the pointer (moving a node in the DOM drops a capture).
+      for (const d of group) d.g.parentNode.appendChild(d.g);
       g.parentNode.appendChild(g);
       g.focus({preventScroll: true});
       g.setPointerCapture?.(e.pointerId);
@@ -397,21 +611,27 @@
         if (ev.pointerId !== e.pointerId) return;
         const dx = ev.clientX - from.x, dy = ev.clientY - from.y;
         if (!moving && Math.hypot(dx, dy) < DRAG_START) return;
-        if (!moving) { moving = true; g.classList.add('ab-dragging'); }
-        moveTo(g, n, origin.x + dx / k, origin.y + dy / k, paths);
+        if (!moving) { moving = true; for (const d of group) d.g.classList.add('ab-dragging'); }
+        // The group keeps its shape: no block goes past the canvas's top or left edge.
+        const minX = Math.min(...group.map(d => origin.get(d).x)), minY = Math.min(...group.map(d => origin.get(d).y));
+        const mx = Math.max(-minX, dx / k), my = Math.max(-minY, dy / k);
+        for (const d of group) moveTo(d.g, d.n, origin.get(d).x + mx, origin.get(d).y + my, paths);
       };
       const onUp = ev => {
         if (ev.pointerId !== e.pointerId) return;
         window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); window.removeEventListener('pointercancel', onUp);
         if (g.hasPointerCapture?.(ev.pointerId)) g.releasePointerCapture(ev.pointerId);
-        selected = objOf(n);
-        const now = Date.now(), again = !moving && !!lastClick && lastClick.obj === objOf(n) && now - lastClick.t < DOUBLE_CLICK;
-        lastClick = moving || again ? null : {obj: objOf(n), t: now};
-        if (moving && ev.type !== 'pointercancel') { const before = capture(`move ${describe(n)}`); pinAll(m); remember(before); status = `Moved ${describe(n)}.`; }
-        else if (moving) { moveTo(g, n, origin.x, origin.y, paths); status = ''; }
-        else status = `Selected ${describe(n)}.`;
+        const now = Date.now(), again = !moving && !adding && !!lastClick && lastClick.obj === obj && now - lastClick.t < DOUBLE_CLICK;
+        lastClick = moving || again || adding ? null : {obj, t: now};
+        const what = group.length > 1 ? `${group.length} blocks` : describe(n);
+        if (moving && ev.type !== 'pointercancel') { const before = capture(`move ${what}`); pinAll(m); remember(before); status = `Moved ${what}.`; }
+        else if (moving) { for (const d of group) moveTo(d.g, d.n, origin.get(d).x, origin.get(d).y, paths); status = ''; }
+        else if (adding && wasPicked) { picked.delete(obj); if (selected === obj) selected = [...picked].at(-1) || null; status = picked.size ? `${picked.size} block${picked.size === 1 ? '' : 's'} selected.` : ''; }
+        else if (adding) status = `${picked.size} blocks selected. Edit fields opens their shared fields.`;
+        // A click (no drag) on one block of a selection selects that block alone, as in Visio.
+        else { select(obj); status = `Selected ${describe(n)}.`; }
         rerender(true);
-        if (again) openFields(objOf(n));
+        if (again) openFields(obj);
       };
       window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
     });
@@ -420,25 +640,33 @@
       const by = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]}[e.key];
       if (by) {
         e.preventDefault();
-        n.x = Math.max(0, n.x + by[0]); n.y = Math.max(0, n.y + by[1]);
-        // A run of arrow presses on one block is one step to undo.
-        const before = capture(`move ${describe(n)}`);
-        selected = objOf(n); pinAll(m); remember(before, `nudge:${n.key}`); status = `Moved ${describe(n)}.`;
+        // The arrow keys move every selected block when this one is selected, else this block alone.
+        if (!isPicked(objOf(n))) select(objOf(n));
+        const group = [...drawnBlocks.values()].map(d => d.n).filter(x => isPicked(objOf(x)));
+        const mx = Math.max(by[0], -Math.min(...group.map(x => x.x))), my = Math.max(by[1], -Math.min(...group.map(x => x.y)));
+        // A run of arrow presses on one selection is one step to undo.
+        const what = group.length > 1 ? `${group.length} blocks` : describe(n);
+        const before = capture(`move ${what}`);
+        for (const x of group) { x.x += mx; x.y += my; }
+        selected = objOf(n); pinAll(m); remember(before, `nudge:${group.map(x => x.key).join(',')}`); status = `Moved ${what}.`;
         rerender(true);
       } else if ((e.key === 'Enter' || e.key === ' ') && linking) {
         e.preventDefault();
         link(linking.row, n, m);
-      } else if (e.key === 'Enter' && selected === objOf(n)) {
-        // Enter on the selected block opens its fields, as a double-click does.
+      } else if (e.key === 'Enter' && isPicked(objOf(n))) {
+        // Enter on a selected block opens its fields, as a double-click does; with several selected, their shared fields.
         e.preventDefault();
-        openFields(objOf(n));
+        if (picked.size > 1) openFields(null); else openFields(objOf(n));
       } else if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        selected = objOf(n); status = `Selected ${describe(n)}. Press Enter to edit its fields.`;
+        select(objOf(n)); status = `Selected ${describe(n)}. Press Enter to edit its fields.`;
         rerender(true);
+      } else if ((e.key === 'Delete' || e.key === 'Backspace') && !linking && picked.size > 1 && isPicked(objOf(n))) {
+        e.preventDefault();
+        askDeleteMany();
       } else if ((e.key === 'Delete' || e.key === 'Backspace') && n.kind !== 'program' && !linking) {
         e.preventDefault();
-        selected = n.row;
+        select(n.row);
         askDelete(n.row);
       } else if ((e.key === 'l' || e.key === 'L') && n.kind !== 'program' && !e.ctrlKey && !e.metaKey && !e.altKey) {
         e.preventDefault();
@@ -446,11 +674,11 @@
       } else if (e.key === 'Escape' && linking) {
         e.preventDefault();
         const row = linking.row;
-        linking = null; selected = row; status = 'No link drawn.';
+        linking = null; select(row); status = 'No link drawn.';
         rerender(true);
-      } else if (e.key === 'Escape' && selected) {
+      } else if (e.key === 'Escape' && (selected || picked.size)) {
         e.preventDefault();
-        selected = null; status = '';
+        select(null); status = '';
         rerender(true, n.key);
       }
     });
@@ -468,7 +696,7 @@
     : target.kind === 'item' ? {ok: false, reason: 'An item cannot contain a unit; only a System can.'} : links().canLink(config()?.systems || [], child.row, target.kind === 'program' ? null : target.row, m.type));
   function startLinking(n) {
     linking = {row: n.row};
-    selected = n.row;
+    select(n.row);
     status = n.kind === 'item'
       ? `Adding a unit to the Parent System of ${describe(n)}: click a System or LRU block (or the Program block to clear it), or focus one and press Enter. Escape cancels.`
       : `Setting the parent of ${describe(n)}: click a System block (or the Program block to clear it), or focus one and press Enter. Escape cancels.`;
@@ -512,7 +740,7 @@
         rubber?.remove(); mark(null);
         if (!rubber) { startLinking(n); return; }
         const target = ev.type === 'pointercancel' ? null : nodeAt(ev.clientX, ev.clientY), tn = target && m.byKey.get(target.dataset.key);
-        if (!tn || tn === n) { selected = n.row; status = `No link drawn: release the line on a ${n.kind === 'item' ? 'System or LRU' : 'System'} block or on the Program block.`; rerender(true); return; }
+        if (!tn || tn === n) { select(n.row); status = `No link drawn: release the line on a ${n.kind === 'item' ? 'System or LRU' : 'System'} block or on the Program block.`; rerender(true); return; }
         link(n.row, tn, m);
       };
       window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp); window.addEventListener('pointercancel', onUp);
@@ -525,7 +753,7 @@
     const item = m.items.find(u => u.row === childRow);
     if (item) { linkItem(item, target, m); return; }
     const rows = config()?.systems || [], i = rows.indexOf(childRow), child = m.units.find(u => u.row === childRow);
-    selected = childRow;
+    select(childRow);
     if (i < 0 || !child) { status = 'That unit is no longer on the sheet; no link drawn.'; rerender(true); return; }
     if (typeof window.writeConfigValue !== 'function') { status = 'Links cannot be drawn in this view.'; rerender(true); return; }
     const v = verdict(m, child, target);
@@ -552,7 +780,7 @@
   // Written through writeConfigValue as a list, as the grid's Parent System pick list writes it.
   function linkItem(child, target, m) {
     const rows = config()?.[child.section] || [], i = rows.indexOf(child.row);
-    selected = child.row;
+    select(child.row);
     if (i < 0) { status = 'That item is no longer on its sheet; no link drawn.'; rerender(true); return; }
     if (typeof window.writeConfigValue !== 'function') { status = 'Links cannot be drawn in this view.'; rerender(true); return; }
     const v = verdict(m, child, target);
@@ -579,13 +807,14 @@
   const shownName = row => (str(row?.name) && str(row?.id) && str(row.name) !== str(row.id) ? `${str(row.name)} (${str(row.id)})` : str(row?.name) || str(row?.id));
   function openFields(obj) {
     const cfg = config();
+    if (!obj && picked.size > 1) { openShared(pickedObjs(cfg)); return; }
     if (!cfg || !host || !obj) return;
     const section = sectionOf(obj, cfg), isProgram = section === 'program', isItem = SECTIONS.includes(section);
     const rows = isItem ? cfg[section] : cfg.systems || [], i = isProgram ? -1 : rows.indexOf(obj);
     if (!isProgram && i < 0) { status = `That ${isItem ? 'item' : 'unit'} is no longer on its sheet.`; rerender(true); return; }
     if (!fieldRenderers()) { status = 'The fields cannot be opened in this view; use the Config Data tabs.'; rerender(true); return; }
     closeFields();
-    linking = null; selected = obj; lastClick = null;
+    linking = null; select(obj); lastClick = null;
     // The whole edit session in the dialog is one step to undo.
     const before = capture(`edit the fields of ${isProgram ? 'the Program block' : shownName(obj) || (isItem ? 'the item' : 'the unit')}`);
     const type = str(cfg.program?.type).toUpperCase();
@@ -652,6 +881,161 @@
       .find(e => !e.disabled && !e.readOnly && e.type !== 'hidden' && e.tabIndex !== -1 && e.getAttribute('aria-hidden') !== 'true' && !e.classList.contains('info-btn') && e.offsetParent !== null);
     (first || dlg.querySelector('.ab-dialog-close')).focus();
   }
+  // ---- Fields of several blocks at once (owner, 8 December 2026) ------------------------------------------------------
+  // "When selected, I should be able to open the field window and modify any field that are common to both items. The
+  // other non common fields should be disabled." One dialog lists every field of the selected blocks, in the order of
+  // their tabs. A field every selected block has can be changed, and the change is written to each of them through the
+  // grid's own write (writeConfigValue), its TBD decision included. Where the blocks hold different values the field
+  // shows empty, marked "(multiple values)", and nothing is written until it is changed. A field only some of them have
+  // is shown disabled, as are ID and Name, which are each block's own. The Program block shares no field with a unit or
+  // an item, so its fields are left to its own dialog. The whole session is one step to undo.
+  const MULTI = '⁣(multiple values)';
+  const OWN_KEYS = new Set(['id', 'name']);
+  const sameValue = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
+  function openShared(objs) {
+    const cfg = config();
+    if (!cfg || !host) return;
+    objs = objs.filter(o => sectionOf(o, cfg));
+    if (objs.length < 2) { openFields(objs[0] || null); return; }
+    if (!fieldRenderers()) { status = 'The fields cannot be opened in this view; use the Config Data tabs.'; rerender(true); return; }
+    closeFields();
+    linking = null; lastClick = null;
+    const before = capture(`edit the fields of ${objs.length} blocks`);
+    const type = str(cfg.program?.type).toUpperCase();
+    const blocks = objs.map(o => { const section = sectionOf(o, cfg); return {o, section, i: section === 'program' ? -1 : cfg[section].indexOf(o)}; });
+    const lists = blocks.filter(b => b.section !== 'program'), withProgram = lists.length < blocks.length;
+    const keysOf = new Map([...new Set(lists.map(b => b.section))].map(sec => [sec, window.configArrayKeys(cfg[sec], sec)]));
+    const union = [...new Set(lists.flatMap(b => keysOf.get(b.section)))];
+    const shared = k => !withProgram && lists.every(b => keysOf.get(b.section).includes(k)) && !OWN_KEYS.has(k);
+    const holder = k => lists.find(b => keysOf.get(b.section).includes(k));
+    const kinds = new Map();
+    for (const b of blocks) {
+      const t = b.section === 'program' ? 'Program' : SECTIONS.includes(b.section) ? ITEM_KIND[b.section]
+        : links().unitTypeOf(b.o) === 'SYSTEM' ? 'System' : links().unitTypeOf(b.o) === 'LRU' || type === 'LRU' ? 'LRU' : 'Unit, Type not set';
+      kinds.set(t, (kinds.get(t) || 0) + 1);
+    }
+    const dlg = document.createElement('dialog');
+    dlg.className = 'ab-dialog ab-dialog-shared';
+    dlg.setAttribute('aria-labelledby', 'abDialogTitle');
+    dlg.innerHTML = '<article class="config-card ab-dialog-card"><header class="config-card-head"><h4 id="abDialogTitle"><span class="ab-dialog-kind"></span>'
+      + '<span class="config-card-title"></span></h4><button type="button" class="secondary ab-dialog-close">Close</button></header>'
+      + '<p class="hint ab-dialog-note"></p><p class="ab-dialog-status" id="configRowStatus" role="status" aria-live="polite"></p>'
+      + `<div class="ab-dialog-body"><div class="config-card-fields">${union.map(k => { const b = holder(k); return window.configCardField(b.section, k, b.o, b.i); }).join('')}</div></div></article>`;
+    const pill = dlg.querySelector('.ab-dialog-kind');
+    pill.textContent = `${objs.length} blocks`;
+    pill.style.background = COLORS.program;
+    const plural = {'Program': 'Program', 'System': 'Systems', 'LRU': 'LRUs', 'Unit, Type not set': 'Units, Type not set', 'Software item': 'Software items', 'Hardware item': 'Hardware items'};
+    dlg.querySelector('.config-card-title').textContent = [...kinds].map(([t, n]) => `${n} ${n === 1 ? t : plural[t] || t}`).join('; ');
+    dlg.querySelector('.ab-dialog-note').textContent = withProgram
+      ? 'The Program block shares no field with a unit or an item, so every field is disabled here. Select it alone to edit its fields, or leave it out of the selection.'
+      : `A change applies to all ${objs.length} selected blocks. Fields they do not all have, and each block's own ID and Name, are disabled. "(multiple values)" means the blocks differ; nothing is written until you change it.`;
+    // Each field: its key, the block whose control it shows, and whether it is shared.
+    for (const box of dlg.querySelectorAll('.config-field')) {
+      const control = box.querySelector('[data-path]');
+      if (!control) continue;
+      const k = control.dataset.path.split('.').at(-1), b = holder(k), ok = shared(k);
+      box.dataset.key = k;
+      if (!ok) {
+        box.classList.add('ab-field-off');
+        for (const c of box.querySelectorAll('input, select, textarea, button:not(.info-btn)')) c.disabled = true;
+        const why = document.createElement('span');
+        why.className = 'ab-field-why';
+        why.textContent = OWN_KEYS.has(k) ? 'Each block has its own' : 'Not shared by all selected blocks';
+        box.querySelector('.config-field-label')?.appendChild(why);
+        continue;
+      }
+      const differ = lists.some(x => !sameValue(x.o[k], b.o[k]));
+      if (!differ) continue;
+      box.classList.add('ab-field-mixed');
+      if (control.tagName === 'SELECT' && !control.multiple) {
+        const o = document.createElement('option');
+        o.value = MULTI; o.textContent = '(multiple values)';
+        control.insertBefore(o, control.firstChild);
+        control.value = MULTI;
+      } else if (control.tagName === 'SELECT') {
+        const summary = box.querySelector('.multi-pick-summary');
+        if (summary) summary.textContent = '(multiple values)';
+      } else { control.value = ''; control.placeholder = '(multiple values)'; }
+    }
+    host.appendChild(dlg);
+    fieldsDialog = dlg;
+    if (typeof enhanceTBDFields === 'function') enhanceTBDFields();
+    if (typeof enhanceDateInputs === 'function') enhanceDateInputs(dlg);
+    // A field shown empty because the blocks differ is not missing: every block holds a value.
+    const unmarkMixed = () => { for (const c of dlg.querySelectorAll('.ab-field-mixed [data-path]')) { c.classList.remove('field-missing'); c.removeAttribute('aria-invalid'); } };
+    if (typeof refreshConfigRequired === 'function') refreshConfigRequired();
+    unmarkMixed();
+    // A shared Parent Unit list grays every System that any selected unit may not take (canLink).
+    const units = lists.filter(b => b.section === 'systems');
+    const parentSel = dlg.querySelector('select[data-path$=".parent_unit"]');
+    if (parentSel && units.length === lists.length) for (const o of parentSel.options) {
+      if (!o.value || o.value === MULTI) continue;
+      const target = (cfg.systems || []).find(r => str(r.id) === o.value);
+      const refused = target && units.map(b => links().canLink(cfg.systems, b.o, target, type)).find(v => !v.ok);
+      o.disabled = !!refused;
+      if (refused) { o.textContent = `${o.textContent} (not allowed)`; o.title = refused.reason; }
+    }
+    let changed = false, escapeHadMenu = false;
+    // The mixed marker is not a value: choosing it again writes nothing (and the tab's own listener never sees it).
+    const guard = e => { if (e.target?.value === MULTI) e.stopPropagation(); };
+    dlg.addEventListener('input', guard);
+    dlg.addEventListener('change', guard);
+    // After the tab's listener has written the field of the block it shows, the same value (and TBD decision) goes
+    // to every other selected block.
+    const spread = e => {
+      const path = e.target?.dataset?.path;
+      if (!path || e.target.value === MULTI) return;
+      const k = path.split('.').at(-1), b = holder(k);
+      if (!b || !shared(k)) return;
+      setTimeout(() => {
+        const value = b.o[k], decided = typeof decisionFor === 'function' && decisionFor(path);
+        let skipped = 0;
+        for (const x of lists) {
+          if (x === b) continue;
+          const p = `${x.section}[${cfg[x.section].indexOf(x.o)}].${k}`;
+          if (k === 'parent_unit' && x.section === 'systems' && str(value)) {
+            const target = (cfg.systems || []).find(r => str(r.id) === str(value));
+            if (target && !links().canLink(cfg.systems, x.o, target, type).ok) { skipped++; continue; }
+          }
+          if (typeof openDecisionList === 'function' && typeof commitOpenDecisions === 'function') {
+            const has = openDecisionList().some(d => d.path === p);
+            if (decided && !has) commitOpenDecisions([...openDecisionList(), decisionEntry({dataset: {path: p}}, x.o[k])]);
+            else if (!decided && has) commitOpenDecisions(openDecisionList().filter(d => d.path !== p));
+          }
+          if (!decided) window.writeConfigValue(p, Array.isArray(value) ? [...value] : value);
+        }
+        changed = true;
+        box(e.target)?.classList.remove('ab-field-mixed');
+        const out = dlg.querySelector('.ab-dialog-status');
+        if (out) out.textContent = skipped ? `Applied to ${lists.length - skipped} of ${lists.length} blocks; ${skipped} cannot take that Parent Unit.` : `Applied to all ${lists.length} blocks.`;
+        if (typeof refreshConfigRequired === 'function') refreshConfigRequired();
+        unmarkMixed();
+      }, 0);
+    };
+    const box = t => t?.closest?.('.config-field');
+    dlg.addEventListener('input', spread);
+    dlg.addEventListener('change', spread);
+    dlg.querySelector('.ab-dialog-close').addEventListener('click', () => dlg.close());
+    dlg.addEventListener('keydown', e => { if (e.key === 'Escape') escapeHadMenu = !!dlg.querySelector('.popover.open, .multi-pick-menu:not([hidden])'); }, true);
+    dlg.addEventListener('cancel', e => { if (escapeHadMenu) e.preventDefault(); escapeHadMenu = false; });
+    dlg.addEventListener('close', () => {
+      const dropped = fieldsDialog !== dlg;
+      if (!dropped) fieldsDialog = null;
+      dlg.remove();
+      if (typeof closePopovers === 'function') closePopovers();
+      if (typeof closeMultiPicks === 'function') closeMultiPicks();
+      if (dropped) return;
+      remember(before);
+      status = changed ? `Updated the shared fields of ${objs.length} blocks.` : `Closed the shared fields of ${objs.length} blocks.`;
+      if (changed) { if (typeof searchConfig === 'function') searchConfig(); window.configCheck?.schedule?.(300); }
+      if (host?.querySelector('.ab-root')) rerender(true);
+    });
+    dlg.showModal();
+    const first = [...dlg.querySelectorAll('.ab-dialog-body input, .ab-dialog-body select, .ab-dialog-body textarea')]
+      .find(e => !e.disabled && !e.readOnly && e.type !== 'hidden' && e.tabIndex !== -1 && e.getAttribute('aria-hidden') !== 'true' && e.offsetParent !== null);
+    (first || dlg.querySelector('.ab-dialog-close')).focus();
+  }
+
   // Close the dialog without the usual redraw (another workbook, or another dialog opening).
   function closeFields() {
     const d = fieldsDialog;
@@ -723,8 +1107,7 @@
     legend.className = 'ab-legend';
     legend.innerHTML = '<span><svg width="28" height="8" aria-hidden="true"><path class="ab-link" d="M0,4 H28"/></svg>Parent Unit</span>'
       + '<span><svg width="28" height="8" aria-hidden="true"><path class="ab-link ab-link-broken" d="M0,4 H28"/></svg>Parent Unit the checks reject</span>'
-      + (m.type === 'LRU' ? '' : '<span><svg width="28" height="14" aria-hidden="true"><circle class="ab-flag-warn" cx="14" cy="7" r="6"/></svg>LRU with no parent (allowed)</span>')
-      + (showItems ? '<span><svg width="28" height="8" aria-hidden="true"><path class="ab-link ab-link-item ab-link-also" d="M0,4 H28"/></svg>Item also in this unit</span>' : '');
+      + (m.type === 'LRU' ? '' : '<span><svg width="28" height="14" aria-hidden="true"><circle class="ab-flag-warn" cx="14" cy="7" r="6"/></svg>LRU with no parent (allowed)</span>');
     aside.appendChild(legend);
     return aside;
   }
@@ -799,7 +1182,7 @@
     if (row && at) { positions.set(row, {x: Math.max(0, Math.round(at.x)), y: Math.max(0, Math.round(at.y))}); recordLayout(); }
     if (row) before.label = `add ${title === 'LRU' ? 'an' : 'a'} ${title}${row.id ? ` (${row.id})` : ''}`;
     remember(before);
-    selected = row || null;
+    select(row || null);
     status = `New ${title} added${row?.id ? ` as ${row.id}` : ''}. Double-click it (or press Enter) to enter its name, PN and other fields.`;
     focusKey = row ? `systems[${config().systems.length - 1}]` : null;
     if (typeof renderConfigTabs === 'function') renderConfigTabs(); else rerender();
@@ -819,7 +1202,7 @@
     if (row && at) { positions.set(row, {x: Math.max(0, Math.round(at.x)), y: Math.max(0, Math.round(at.y))}); recordLayout(); }
     if (row) before.label = `add ${title.toLowerCase()} ${row.id || ''}`.trim() + (unitId ? ` in ${shownName(unitRow)}` : '');
     remember(before);
-    selected = row || null;
+    select(row || null);
     status = `New ${title.toLowerCase()} added${row?.id ? ` as ${row.id}` : ''}${unitId ? ` in ${shownName(unitRow)}` : ', with no Parent System'}. Double-click it (or press Enter) to enter its name, PN and other fields.`;
     focusKey = row ? `${section}[${rows.length - 1}]` : null;
     if (typeof renderConfigTabs === 'function') renderConfigTabs(); else rerender();
@@ -932,7 +1315,7 @@
     if (i < 0) return;
     const name = shownName(row) || 'the item', before = capture(`delete ${name}`);
     window.intakeUI.removeRow(section, i, {confirmed: true});
-    if (selected === row) selected = null;
+    prune(o => o !== row);
     recordLayout();
     remember(before);
     status = `Deleted ${name}. Save the configuration workbook to keep the change.`;
@@ -950,7 +1333,7 @@
     // Then the rows, highest row number first, without the Remove button's own browser confirmation.
     const indexes = plan.removed.map(r => rows.indexOf(r)).filter(i => i >= 0).sort((a, b) => b - a);
     for (const i of indexes) window.intakeUI.removeRow('systems', i, {confirmed: true});
-    if (selected && plan.removed.includes(selected)) selected = null;
+    prune(o => !plan.removed.includes(o));
     recordLayout();
     remember(before);
     const others = plan.removed.length - 1, kept = withInside ? 0 : plan.direct.length;
@@ -962,12 +1345,77 @@
     window.configCheck?.schedule?.(300);
   }
 
+  // Several blocks selected (owner, 8 December 2026): one confirmation, one step to undo. Units inside a deleted System
+  // that are not selected themselves stay, parentless (Parent Unit cleared); items that are not selected keep their rows
+  // and lose the deleted units from their Parent System. The Program block is never deleted.
+  function askDeleteMany() {
+    const cfg = config();
+    if (!cfg || !host) return;
+    if (!canRemoveUnits()) { status = 'Units and items cannot be removed in this view.'; rerender(true); return; }
+    const objs = pickedObjs(cfg).filter(o => o !== cfg.program);
+    if (objs.length < 2) { if (objs[0]) askDelete(objs[0]); return; }
+    closeConfirm(); closeFields();
+    const dlg = document.createElement('dialog');
+    dlg.className = 'ab-dialog ab-confirm';
+    dlg.setAttribute('aria-labelledby', 'abConfirmTitle');
+    dlg.innerHTML = '<article class="ab-confirm-card"><h4 id="abConfirmTitle"></h4><p class="ab-confirm-text"></p><ul class="ab-confirm-list"></ul><div class="ab-confirm-actions"></div></article>';
+    dlg.querySelector('h4').textContent = `Delete ${objs.length} blocks?`;
+    dlg.querySelector('.ab-confirm-text').textContent = `Their rows are removed from this configuration draft; stored documents are retained. Units inside a deleted System that are not selected stay in the program with their Parent Unit cleared.${picked.has(cfg.program) ? ' The Program block is not deleted.' : ''}`;
+    const ul = dlg.querySelector('.ab-confirm-list');
+    for (const o of objs) {
+      const section = sectionOf(o, cfg), li = document.createElement('li');
+      li.textContent = `${SECTIONS.includes(section) ? ITEM_KIND[section] : links().unitTypeOf(o) === 'SYSTEM' ? 'System' : 'LRU'} ${shownName(o)}`;
+      ul.appendChild(li);
+    }
+    const actions = dlg.querySelector('.ab-confirm-actions');
+    const button = (text, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.addEventListener('click', fn); actions.appendChild(b); return b; };
+    button(`Delete ${objs.length} blocks`, 'danger ab-confirm-delete', () => { dlg.close(); removeMany(objs); });
+    button('Cancel', 'secondary ab-confirm-cancel', () => dlg.close());
+    dlg.addEventListener('close', () => {
+      const dropped = confirmDialog !== dlg;
+      if (!dropped) confirmDialog = null;
+      dlg.remove();
+      if (!dropped && host?.querySelector('.ab-root') && objs.some(o => sectionOf(o))) { status = status || 'Nothing deleted.'; rerender(true); }
+    });
+    host.appendChild(dlg);
+    confirmDialog = dlg;
+    dlg.showModal();
+    dlg.querySelector('.ab-confirm-cancel').focus();
+  }
+  function removeMany(objs) {
+    const cfg = config(), L = links(), rows = cfg?.systems || [];
+    if (!cfg) return;
+    objs = objs.filter(o => sectionOf(o, cfg) && o !== cfg.program);
+    const units = objs.filter(o => sectionOf(o, cfg) === 'systems'), items = objs.filter(o => SECTIONS.includes(sectionOf(o, cfg)));
+    const before = capture(`delete ${objs.length} blocks`);
+    const names = new Set(units.flatMap(r => [str(r.id), str(r.name)]).filter(Boolean));
+    for (const r of rows) if (!units.includes(r) && str(r.parent_unit) && units.includes(L.containingSystem(r, rows))) window.writeConfigValue(`systems[${rows.indexOf(r)}].parent_unit`, '');
+    let lost = 0;
+    for (const section of SECTIONS) (cfg[section] || []).forEach((it, i) => {
+      if (items.includes(it)) return;
+      const v = it?.parent_system, list = Array.isArray(v) ? v.map(str) : str(v).split(/[,;]/).map(str);
+      if (!list.filter(Boolean).some(p => names.has(p))) return;
+      const keep = list.filter(p => p && !names.has(p));
+      window.writeConfigValue(`${section}[${i}].parent_system`, Array.isArray(v) ? keep : keep.join(', '));
+      lost++;
+    });
+    for (const section of SECTIONS) for (const i of items.filter(o => sectionOf(o, cfg) === section).map(o => cfg[section].indexOf(o)).sort((a, b) => b - a)) window.intakeUI.removeRow(section, i, {confirmed: true});
+    for (const i of units.map(r => rows.indexOf(r)).filter(i => i >= 0).sort((a, b) => b - a)) window.intakeUI.removeRow('systems', i, {confirmed: true});
+    select(null);
+    recordLayout();
+    remember(before);
+    status = `Deleted ${objs.length} blocks.${lost ? ` ${lost} item${lost === 1 ? '' : 's'} lost a Parent System.` : ''} Save the configuration workbook to keep the change.`;
+    if (typeof renderConfigTabs === 'function') renderConfigTabs(); else rerender();
+    window.configCheck?.schedule?.(300);
+  }
+
   // ---- Auto-arrange (chunk 6): drop every saved position and return to the automatic tree layout -----------------------
   function autoArrange() {
     const cfg = config();
     if (!cfg) return;
     const before = capture('auto-arrange');
     positions = new WeakMap();
+    routes = new WeakMap(); selLink = null;
     recordLayout();
     remember(before);
     status = 'Arranged automatically as a tree under the Program. Save the configuration workbook to keep this layout.';
@@ -987,8 +1435,10 @@
   const print = () => JSON.stringify([config(), drafts()]);
   function capture(label) {
     const cfg = config(), lists = Object.fromEntries(LISTS.map(k => [k, [...(cfg?.[k] || [])]]));
-    const pos = [cfg?.program, ...LISTS.flatMap(k => lists[k])].filter(o => o && positions.has(o)).map(o => [o, {...positions.get(o)}]);
-    return {label, print: print(), program: cfg?.program || null, lists, pos, at: 0, merge: ''};
+    const objs = [cfg?.program, ...LISTS.flatMap(k => lists[k])].filter(Boolean);
+    const pos = objs.filter(o => positions.has(o)).map(o => [o, {...positions.get(o)}]);
+    const route = objs.filter(o => routes.has(o)).map(o => [o, [...routes.get(o)].map(([p, r]) => [p, {segs: r.segs, at: {...r.at}}])]);
+    return {label, print: print(), program: cfg?.program || null, lists, pos, route, at: 0, merge: ''};
   }
   // Keep `before` as an undo step if the action changed anything. `merge` joins a run of the same small action (arrow
   // presses on one block) into one step.
@@ -1018,12 +1468,14 @@
     }
     if (mods) { for (const k of Object.keys(mods)) delete mods[k]; Object.assign(mods, draft || {}); }
     positions = new WeakMap(step.pos.map(([o, p]) => [o, {...p}]));
+    routes = new WeakMap((step.route || []).map(([o, list]) => [o, new Map(list.map(([p, r]) => [p, {segs: r.segs, at: {...r.at}}]))]));
+    selLink = null;
   }
   // The diagram changed underneath the other views: the tabs' counters, the search and the server checks catch up.
   function restored(message) {
     const cfg = config();
     linking = null; lastClick = null;
-    if (selected && !sectionOf(selected, cfg)) selected = null;
+    prune(o => !!sectionOf(o, cfg));
     status = message;
     if (typeof searchConfig === 'function') searchConfig();
     window.configCheck?.schedule?.(300);
@@ -1071,6 +1523,69 @@
     e.preventDefault();
     if (k === 'y' || e.shiftKey) redo(); else undo();
   });
+
+  // Ctrl/Cmd+A selects every block, and Space held turns a drag on the empty canvas into panning (owner, 8 December
+  // 2026: as in Visio), while the diagram is on screen, outside a text field and with no dialog open.
+  const diagramKeys = e => {
+    const root = host?.isConnected && host.querySelector('.ab-root');
+    return !!root && !!root.offsetParent && !fieldsDialog && !confirmDialog && !e.target?.closest?.('input, textarea, select, [contenteditable="true"], dialog');
+  };
+  if (typeof document !== 'undefined') {
+    document.addEventListener('keydown', e => {
+      if (e.key === ' ' && !e.repeat && diagramKeys(e)) { spaceDown = true; host.querySelector('.ab-root')?.classList.add('ab-space'); }
+      if (!(MAC ? e.metaKey : e.ctrlKey) || e.altKey || e.shiftKey || String(e.key).toLowerCase() !== 'a' || !diagramKeys(e)) return;
+      e.preventDefault();
+      linking = null;
+      picked = new Set([...drawnBlocks.values()].map(d => objOf(d.n)).filter(Boolean));
+      if (!picked.has(selected)) selected = [...picked].at(-1) || null;
+      status = `All ${picked.size} blocks selected.`;
+      rerender(true);
+    });
+    document.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; host?.querySelector('.ab-root')?.classList.remove('ab-space'); } });
+    window.addEventListener('blur', () => { spaceDown = false; });
+  }
+
+  // ---- Findings of the configuration checks on the blocks (owner, 7 December 2026) ------------------------------
+  // The same findings that badge the Config Data tabs (config-check.js: the server checks and the empty required
+  // fields, each located to a row as "systems[3]" or a field as "systems[3].pn"): a block whose row has an error is
+  // outlined red with a red "!", one with only warnings amber, and its tooltip lists them. Marked on the drawn blocks in
+  // place, so the checks finishing never interrupts a drag. While the checks are still running the marks are kept.
+  function rowFindings() {
+    const cc = window.configCheck, out = new Map();
+    if (!cc?.summary || cc.settling?.()) return null;
+    const add = (key, sev, msg) => { const e = out.get(key) || {errors: [], warnings: []}; e[sev === 'Blocker' ? 'errors' : 'warnings'].push(msg); out.set(key, e); };
+    for (const i of cc.summary().all || []) {
+      const msg = typeof cc.friendly === 'function' ? cc.friendly(i.message) : i.message;
+      const key = i.row && LISTS.includes(i.row.section) ? `${i.row.section}[${i.row.index}]`
+        : (/^(systems|software_items|hardware_items)\[\d+\]/.exec(i.path || '') || [])[0] || (/^program\./.test(i.path || '') ? 'program' : '');
+      if (key) add(key, i.severity, msg);
+    }
+    return out;
+  }
+  function markIssues(scope = host) {
+    const found = rowFindings();
+    if (!found || !scope?.querySelectorAll) return;
+    for (const g of scope.querySelectorAll('.ab-block[data-key]')) {
+      const f = found.get(g.dataset.key) || {errors: [], warnings: []}, body = g.querySelector('.ab-body');
+      g.classList.toggle('ab-has-errors', f.errors.length > 0);
+      g.classList.toggle('ab-has-warnings', !f.errors.length && f.warnings.length > 0);
+      g.querySelector('.ab-issue')?.remove();
+      const title = g.querySelector(':scope > title');
+      if (title) { title.dataset.base ??= title.textContent; title.textContent = title.dataset.base; }
+      if (!f.errors.length && !f.warnings.length) continue;
+      const lines = [...f.errors.map(m => `Error: ${m}`), ...f.warnings.map(m => `Warning: ${m}`)];
+      if (title) title.textContent = `${title.dataset.base}\n${lines.join('\n')}`;
+      // The badge sits where the block's own "!" goes; a block that already has one keeps it and takes the outline.
+      if (!g.querySelector('.ab-flag') && body) {
+        const w = Number(body.getAttribute('width')), item = g.classList.contains('ab-item');
+        const b = el('g', {class: `ab-issue ${f.errors.length ? 'ab-issue-error' : 'ab-issue-warning'}`}, g);
+        el('circle', {cx: w - (item ? 11 : 13), cy: 10, r: item ? 6 : 7}, b);
+        el('text', {x: w - (item ? 11 : 13), y: 14, 'text-anchor': 'middle'}, b).textContent = '!';
+      }
+      const n = f.errors.length || f.warnings.length;
+      g.setAttribute('aria-description', `${n} ${f.errors.length ? 'error' : 'warning'}${n === 1 ? '' : 's'} from the configuration checks: ${lines.join(' ')}`);
+    }
+  }
 
   // ---- Pan and zoom (chunk 8b) ---------------------------------------------------------------------------------------
   const clampZoom = z => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
@@ -1131,7 +1646,7 @@
     if (!host) return;
     const cfg = config();
     // Another workbook: the last one's selection and messages do not apply to it.
-    if (cfg !== shown) { shown = cfg; selected = null; status = ''; linking = null; lastClick = null; closeFields(); closeConfirm(); seedLayout(cfg); undoStack = []; redoStack = []; afterPrint = null; }
+    if (cfg !== shown) { shown = cfg; select(null); status = ''; linking = null; lastClick = null; closeFields(); closeConfirm(); seedLayout(cfg); undoStack = []; redoStack = []; afterPrint = null; }
     if (linking && !sectionOf(linking.row, cfg)) linking = null;
     const oldScroll = host.querySelector('.ab-scroll'), keep = oldScroll ? {left: oldScroll.scrollLeft, top: oldScroll.scrollTop} : null;
     // Everything but an open property dialog is redrawn; the dialog stays open over the new drawing.
@@ -1149,19 +1664,8 @@
     const m = model(cfg);
     const bar = document.createElement('div');
     bar.className = 'ab-bar';
-    const systems = m.units.filter(n => n.unitType === 'SYSTEM').length, broken = m.units.filter(n => n.broken).length, warned = m.units.filter(n => n.warn).length;
-    bar.innerHTML = '<p class="ab-hint"></p><span class="ab-actions"><button type="button" class="secondary ab-undo">Undo</button><button type="button" class="secondary ab-redo">Redo</button><button type="button" class="secondary ab-edit-fields">Edit fields…</button><button type="button" class="secondary ab-delete">Delete…</button><button type="button" class="secondary ab-arrange">Auto-arrange</button><label class="ab-show-items"><input type="checkbox"> Show items</label><button type="button" class="secondary ab-open-grid"></button></span><p class="ab-status" role="status" aria-live="polite"></p>';
-    const itemCount = SECTIONS.reduce((n, k) => n + (cfg?.[k] || []).length, 0), itemsBroken = m.items.filter(n => n.broken).length;
-    bar.querySelector('.ab-hint').textContent = `${m.units.length ? `${m.units.length} unit${m.units.length === 1 ? '' : 's'} (${systems} system${systems === 1 ? '' : 's'})` : 'The System/LRU sheet lists no units yet'}`
-      + `${broken ? `; ${broken} with a Parent Unit the checks reject (red)` : ''}${warned ? `; ${warned} LRU${warned === 1 ? '' : 's'} with no parent (amber, allowed)` : ''}`
-      + `; ${itemCount} software and hardware item${itemCount === 1 ? '' : 's'}${showItems ? '' : ' (hidden)'}${itemsBroken ? `, ${itemsBroken} with a Parent System the checks reject (red)` : ''}.`
-      + ` Drag ${m.type === 'LRU' ? 'an LRU' : 'a System or LRU'} from the palette onto the canvas to add one; drag a block to move it.`
-      + (m.type === 'LRU' ? ' In an LRU program each LRU stands alone, with no Parent Unit.' : ' To set a unit\'s Parent Unit, drag the dot at its top onto a System, or onto the Program to clear it.')
-      + ' Drag the dot on an item\'s left onto a System or LRU to add it to the item\'s Parent System (onto the Program to clear it).'
-      + ' Double-click a block (or select it and press Enter) to edit its fields; press Delete to remove a selected unit or item.'
-      + ` Undo (${keyName.undo}) and Redo (${keyName.redo}) step through the diagram's changes.`
-      + ` Zoom with the buttons on the canvas, ${MAC ? '⌘' : 'Ctrl'} and the mouse wheel, or the − and + keys; drag the empty canvas to move the view.`
-      + ' Block positions are saved with the workbook (sheet 19. Diagram Layout) when you save the configuration.';
+    // No instruction paragraph above the canvas (owner, 7 December 2026): the help and the buttons' tooltips carry it.
+    bar.innerHTML = '<span class="ab-actions"><button type="button" class="secondary ab-undo">Undo</button><button type="button" class="secondary ab-redo">Redo</button><button type="button" class="secondary ab-edit-fields">Edit fields…</button><button type="button" class="secondary ab-delete">Delete…</button><button type="button" class="secondary ab-arrange">Auto-arrange</button><label class="ab-show-items"><input type="checkbox"> Show items</label><button type="button" class="secondary ab-open-grid"></button></span><p class="ab-status" role="status" aria-live="polite"></p>';
     bar.querySelector('.ab-status').textContent = status;
     const undoBtn = bar.querySelector('.ab-undo'), redoBtn = bar.querySelector('.ab-redo');
     undoBtn.disabled = !undoStack.length; redoBtn.disabled = !redoStack.length;
@@ -1170,20 +1674,20 @@
     undoBtn.setAttribute('aria-label', undoBtn.title); redoBtn.setAttribute('aria-label', redoBtn.title);
     undoBtn.addEventListener('click', () => undo());
     redoBtn.addEventListener('click', () => redo());
-    const edit = bar.querySelector('.ab-edit-fields'), current = selected && sectionOf(selected, cfg) ? selected : null;
-    edit.disabled = !current;
-    edit.title = current ? 'Open the fields of the selected block (or double-click a block).' : 'Select a block first (or double-click a block).';
-    edit.addEventListener('click', () => openFields(current));
-    const del = bar.querySelector('.ab-delete'), unitSelected = current && current !== cfg?.program ? current : null;
+    const edit = bar.querySelector('.ab-edit-fields'), current = selected && sectionOf(selected, cfg) ? selected : null, many = pickedObjs(cfg).length > 1;
+    edit.disabled = !current && !many;
+    edit.title = many ? `Open the fields shared by the ${pickedObjs(cfg).length} selected blocks.` : current ? 'Open the fields of the selected block (or double-click a block).' : 'Select a block first (or double-click a block). Shift or Ctrl/Cmd and a click, or a drag on the canvas, selects several.';
+    edit.addEventListener('click', () => openFields(many ? null : current));
+    const removable = pickedObjs(cfg).filter(o => o !== cfg?.program), del = bar.querySelector('.ab-delete'), unitSelected = current && current !== cfg?.program ? current : null;
     const selItem = unitSelected && SECTIONS.includes(sectionOf(unitSelected, cfg));
-    del.disabled = !unitSelected || !canRemoveUnits();
-    del.title = !unitSelected ? 'Select a System, LRU or item block first.' : !canRemoveUnits() ? 'Units and items cannot be removed in this view.' : selItem ? 'Remove the selected item from its sheet.' : 'Remove the selected unit from the System/LRU sheet.';
-    del.addEventListener('click', () => askDelete(unitSelected));
+    del.disabled = (!unitSelected && !removable.length) || !canRemoveUnits();
+    del.title = !removable.length ? 'Select a System, LRU or item block first.' : !canRemoveUnits() ? 'Units and items cannot be removed in this view.' : removable.length > 1 ? `Remove the ${removable.length} selected blocks.` : selItem ? 'Remove the selected item from its sheet.' : 'Remove the selected unit from the System/LRU sheet.';
+    del.addEventListener('click', () => (removable.length > 1 ? askDeleteMany() : askDelete(unitSelected || removable[0])));
     const toggle = bar.querySelector('.ab-show-items input');
     toggle.checked = showItems;
     toggle.addEventListener('change', () => {
       showItems = toggle.checked;
-      if (!showItems && selected && SECTIONS.includes(sectionOf(selected, cfg))) selected = null;
+      if (!showItems) prune(o => !SECTIONS.includes(sectionOf(o, cfg)));
       status = showItems ? 'Software and hardware items shown.' : 'Software and hardware items hidden; they are still in the configuration.';
       rerender();
       host.querySelector('.ab-show-items input')?.focus();
@@ -1215,6 +1719,8 @@
     body.append(palette(m), wrap);
     root.append(bar, body);
     host.insertBefore(root, fieldsDialog || confirmDialog);
+    clampTexts(scroll);
+    markIssues(scroll);
     const zoomed = pendingScroll;
     pendingScroll = null;
     if (zoomed) { scroll.scrollLeft = Math.max(0, zoomed.left); scroll.scrollTop = Math.max(0, zoomed.top); }
@@ -1239,6 +1745,7 @@
   function refresh() { if (host?.isConnected && host.querySelector('.ab-root')) render(host); }
 
   window.architectureBuilder = {render, refresh, edit: openFields, layoutSnapshot, deletePlan, _model: model, _layout: layout, _pin: (obj, x, y) => positions.set(obj, {x, y}),
-    undo, redo, zoom: () => zoom, setZoom, showItems: on => { if (on !== undefined) showItems = !!on; return showItems; }, _history: {capture, remember, depth: () => [undoStack.length, redoStack.length], clear: () => { undoStack = []; redoStack = []; afterPrint = null; }},
-    _forget: () => { zoom = 1; pendingScroll = null; showItems = true; positions = new WeakMap(); selected = null; status = ''; linking = null; lastClick = null; undoStack = []; redoStack = []; afterPrint = null; }};
+    _route: (c, parent, route) => setRoute(c, parent, route), _seed: cfg => seedLayout(cfg), _select: objs => { picked = new Set(objs); selected = objs.at(-1) || null; }, _picked: () => [...picked],
+    undo, redo, zoom: () => zoom, setZoom, markIssues: () => markIssues(), showItems: on => { if (on !== undefined) showItems = !!on; return showItems; }, _history: {capture, remember, depth: () => [undoStack.length, redoStack.length], clear: () => { undoStack = []; redoStack = []; afterPrint = null; }},
+    _forget: () => { zoom = 1; pendingScroll = null; showItems = true; positions = new WeakMap(); routes = new WeakMap(); select(null); status = ''; linking = null; lastClick = null; undoStack = []; redoStack = []; afterPrint = null; }};
 })();

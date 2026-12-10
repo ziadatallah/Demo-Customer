@@ -1,7 +1,9 @@
 """Where the Diagram view draws each block (graphical builder chunk 6, 7 December 2026).
 
 Advisory view data, never configuration: sheet "19. Diagram Layout" holds one row per block (Block ID, X, Y), the
-Program block as "(program)". The engine and the checks never read it; the Diagram view uses it to put blocks back
+Program block as "(program)". A line segment moved by hand (owner, 8 December 2026: Visio-style connectors) is a row
+"route:<child>><parent>#<segments>.<segment>" holding X for a vertical segment or Y for a horizontal one (the other 0).
+The engine and the checks never read it; the Diagram view uses it to put blocks back
 where the user left them, and a missing, stale or damaged row just falls back to the automatic layout.
 (The plan named it "17. Layout"; 17 and 18 were already taken by Document PNs and Program Milestones.)
 """
@@ -38,8 +40,9 @@ def save_layout(wb, layout):
             c.value = None
     ws['A1'] = 'Diagram Layout'
     ws['A1'].font = Font(bold=True, size=12, color='1F3A5F')
-    ws['A2'] = ('Where the Diagram view (Config Data) draws each block. View data only: no document or check reads it. '
-                'Delete a row, or the sheet, and that block goes back to the automatic layout.')
+    ws['A2'] = ('Where the Diagram view (Config Data) draws each block, and any line segment moved by hand (rows starting '
+                '"route:"). View data only: no document or check reads it. Delete a row, or the sheet, and that block or '
+                'line goes back to the automatic layout.')
     for c, h in enumerate(['Block ID', 'X', 'Y'], 1):
         cell = ws.cell(4, c, h)
         cell.fill = PatternFill('solid', fgColor='1F3A5F')

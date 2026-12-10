@@ -38,6 +38,8 @@ export function seatSigner(dataDir) {
   return {
     file,
     exists: () => fs.existsSync(file),
+    /** Sign bytes with MX Aero's key (license codes and Customer app settings, auth/license.js). */
+    sign: bytes => crypto.sign(null, Buffer.from(bytes), key()),
     /** The public key built into Customer apps (base64 DER, SPKI). */
     publicKey: () => crypto.createPublicKey(key()).export({type: "spki", format: "der"}).toString("base64"),
     /** A seat code for one license. */
