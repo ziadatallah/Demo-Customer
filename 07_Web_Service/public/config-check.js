@@ -63,10 +63,12 @@
   for(const f of configFields()){if(!configRequired(f.path))continue;const v=String(f.value??'').trim();if(v!==''&&v!=='—')continue;out.push({severity:'Blocker',id:'REQ',message:`${f.label} is required.`,hint:'',tab:f.tab.id,path:f.path,source:'required'});}
   return out;
  }
+ const tabOfPath=p=>{const x=/^([a-z_]+)/.exec(String(p||''));return x?(SECTION_TAB[x[1]]||'program'):'program';};
  function issues(){
   const d=data();if(!d)return [];
   const seen=new Set(),list=[];
-  for(const f of findings){const loc=locate(f.message);const item={...f,...loc};if(!tabVisible(item.tab))item.tab='program';list.push(item);if(item.path)seen.add(item.path);}
+  // A finding that names its field (path, or paths when it is about several) is placed there; otherwise its wording is read.
+  for(const f of findings){const loc=f.path?{...locate(f.message),...locate(f.path)}:locate(f.message);const item={...f,...loc};if(f.path)item.path=f.path;if(!tabVisible(item.tab))item.tab='program';list.push(item);if(item.path)seen.add(item.path);}
   for(const e of emptyRequired())if(!seen.has(e.path)&&!list.some(i=>i.path===e.path))list.push(e);
   return list;
  }
@@ -149,7 +151,7 @@
   if(typeof activeConfigTab!=='undefined'){activeConfigTab=item.tab||'program';renderConfigTabs();}
   requestAnimationFrame(()=>{
    const host=document.getElementById('configTabContent');if(!host)return;
-   let target=item.path&&[...host.querySelectorAll('[data-path]')].find(e=>e.dataset.path===item.path);
+   let target=null;for(let q=item.path||'';q&&!target;q=q.replace(/(\[\d+\]|\.[^.\[\]]+)$/,'')){target=[...host.querySelectorAll('[data-path]')].find(e=>e.dataset.path===q);if(!/(\[\d+\]|\.[^.\[\]]+)$/.test(q))break;}
    if(!target&&item.row){const pre=`${item.row.section}[${item.row.index}]`;target=[...host.querySelectorAll('[data-path]')].find(e=>e.dataset.path.startsWith(pre));target=target?.closest('tr')||target;}
    if(!target&&!item.row&&/no rows|no items|are configured|has no PN/.test(item.message||''))target=host.querySelector('[data-add-row]');
    if(!target){host.querySelector('.config-issues')?.scrollIntoView({block:'start',behavior:'smooth'});return;}
@@ -177,10 +179,14 @@
   const host=document.getElementById('configTabContent');if(!host)return;
   for(const el of host.querySelectorAll('.field-issue-blocker,.field-issue-warning'))el.classList.remove('field-issue-blocker','field-issue-warning');
   if(!data()||settling())return;
-  const {byTab}=summary(),t=byTab[typeof activeConfigTab!=='undefined'?activeConfigTab:'program'];if(!t)return;
+  const {byTab,all}=summary(),active=typeof activeConfigTab!=='undefined'?activeConfigTab:'program',t=byTab[active]||{blockers:[],warnings:[]};
+  // Findings placed on another tab can still name fields on this one (several fields, as with FAA terms under EASA).
+  const elsewhere=all.filter(i=>i.tab!==active&&i.paths),wn=[...t.warnings,...elsewhere.filter(i=>i.severity==='Warning')],bl=[...t.blockers,...elsewhere.filter(i=>i.severity==='Blocker')];
   const fields=[...host.querySelectorAll('[data-path]')];
-  for(const [list,cls] of [[t.warnings,'field-issue-warning'],[t.blockers,'field-issue-blocker']])for(const i of list){
-   let el=i.path&&fields.filter(e=>e.dataset.path===i.path);
+  for(const [list,cls] of [[wn,'field-issue-warning'],[bl,'field-issue-blocker']])for(const i of list){
+   // A value inside a list field (tso_numbers[0]) outlines the field; a finding about several fields outlines each.
+   const byPath=p=>{for(let q=p;q;q=q.replace(/(\[\d+\]|\.[^.\[\]]+)$/,'')){const hit=fields.filter(e=>e.dataset.path===q);if(hit.length)return hit;if(!/(\[\d+\]|\.[^.\[\]]+)$/.test(q))break;}return [];};
+   let el=[...new Set((i.paths||[i.path]).filter(Boolean).flatMap(p=>tabOfPath(p)===(typeof activeConfigTab!=='undefined'?activeConfigTab:'program')?byPath(p):[]))];
    if((!el||!el.length)&&i.row){const pre=`${i.row.section}[${i.row.index}]`;const f=fields.find(e=>e.dataset.path.startsWith(pre+'.'));el=f?[f.closest('tr')||f.closest('.config-card')||f]:[];}
    for(const e of el||[]){e.classList.remove('field-issue-warning');e.classList.add(cls);}
   }

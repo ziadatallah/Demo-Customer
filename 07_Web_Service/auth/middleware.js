@@ -65,6 +65,9 @@ export function createAuthentication({
         const user = provided ? userKeys.find(k => same(k.sha256)) : null;
         const matches = !!user || (apiKeyHash ? same(apiKeyHash) : (!!apiKey && provided === apiKey));
         if (provided && !matches) { try { onKeyRejected?.(req); } catch {} }
+        // Sign-in required (owner, 9 December 2026): a session that ended (app restarted, timed out) with an old key in
+        // the Access key box brings up the sign-in screen, not a bare "Invalid or missing authentication."
+        if ((!provided || !matches) && mustSignIn) return res.status(401).json({error: "Your session ended. Sign in to ActaCert again.", signIn: true});
         if (!provided || !matches) throw new AuthenticationError("Invalid or missing API key.");
         req.auth = user
           ? {mode: "api-key", subject: "user:" + user.id, role: "service_account", displayName: user.name, user: {id: user.id, name: user.name}}
@@ -79,6 +82,11 @@ export function createAuthentication({
       req.auth = {mode: "oidc", organizationId, ...member, claims};
       return next();
     } catch (error) {
+      // Not a sign-in failure (for example the accounts file could not be read): say what failed, do not call it authentication.
+      if (!(error instanceof AuthenticationError)) {
+        console.error("Sign-in check failed:", error);
+        return res.status(500).json({error: "The sign-in check failed: " + (error?.message || String(error)) + ". Restart ActaCert and try again."});
+      }
       const status = Number(error.status) || 401;
       return res.status(status).json({error: status === 403 ? error.message : (error.status === 503 ? error.message : "Invalid or missing authentication.")});
     }

@@ -403,7 +403,7 @@ FIELD_META.fdal={label:'FDAL',options:['','A','B','C','D','E']};FIELD_META.idal_
   // program is loaded; the inline picker that sat beside this button was easy to miss (owner, 19 November 2026).
   actions.appendChild(button('Start New Intake',start));
   actions.appendChild(button('Load Existing Config',()=>{switchMainTab('build');openWorkbook();}));actions.appendChild(button('Save Configuration Workbook',()=>createWorkbook(false),false));actions.lastChild.disabled=busy||!configData;heading.appendChild(actions);host.appendChild(heading);
-  const status=node('p','hint intake-status',message);status.setAttribute('role','status');host.appendChild(status);
+  const status=node('p','hint intake-status status-box',message);status.setAttribute('role','status');host.appendChild(status);
   if(!configData){host.appendChild(node('div','intake-empty','Select Start New Intake to choose Aircraft, System or LRU and start a blank configuration, or load a saved workbook.'));return;}
   configData.intake??={};for(const key of Object.keys(intakeMeta).filter(k=>!['country','work_countries','outside_us_percent','percentage_basis','oversight_notes'].includes(k)))configData.intake[key]??='';
   const nav=node('nav','intake-steps');nav.setAttribute('aria-label','Intake steps');stages.forEach((name,i)=>{const b=button(`${i+1}. ${name}`,()=>{step=i;message='';render();toTop();});if(step===i)b.setAttribute('aria-current','step');nav.appendChild(b);});host.appendChild(nav);const prog=node('p','intake-progress');prog.id='intakeProgress';host.appendChild(prog);

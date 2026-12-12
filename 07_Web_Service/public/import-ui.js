@@ -198,7 +198,7 @@
         <button type="button" id="impLinkSave">Use these requirements in every build</button>
         <button type="button" class="secondary hidden" id="impLinkClear">Stop using them</button>
       </div>
-      <p class="hint" id="impLinkStatus" role="status"></p>
+      <p class="hint status-box" id="impLinkStatus" role="status"></p>
       ${adminEdition() ? `<details class="imp-card" id="impDocsManual"><summary><b>Documents that were already generated</b></summary>
         <p class="hint">For documents you already have, when you want to change <b>only</b> the requirements tables in them. A build regenerates the whole document from the current configuration, so everything else in it moves on too; this edits the blocks marked "ActaCert import" and leaves the rest of the document exactly as it was issued. It is also the only route for documents that are not in a repository to rebuild into.</p>
         <p class="hint" id="impDocsMode" style="margin-top:.55rem;font-weight:600;"></p>
@@ -209,7 +209,7 @@
           <button type="button" class="secondary" id="impDocsDir">Choose a folder of documents (ZIP back)…</button>
           <input type="file" id="impDocsFilesInput" accept=".docx" multiple hidden><input type="file" id="impDocsDirInput" webkitdirectory multiple hidden>
         </div>
-        <p class="hint" id="impDocsStatus" role="status"></p>
+        <p class="hint status-box" id="impDocsStatus" role="status"></p>
       </details>` : ''}
     </section>
     <datalist id="impItemList"></datalist>`;
@@ -344,7 +344,7 @@
          <button type="button" class="secondary" data-t="test" data-tool="${id}">Test connection</button>
          <button type="button" data-t="load" data-tool="${id}">Load projects</button>
          ${s.types.length ? `<button type="button" data-t="pull" data-tool="${id}">Read requirements</button>` : ''}
-         <span class="hint" id="impTool_${id}_status" role="status"></span>
+         <span class="hint status-box" id="impTool_${id}_status" role="status"></span>
        </div>
        ${s.types.length ? `<div class="imp-map">${s.types.map(t => `<label style="flex-direction:row;align-items:center;gap:.4rem;"><input type="checkbox" value="${esc(String(t.id))}" data-t="type" data-tool="${id}" ${s.chosen.map(String).includes(String(t.id)) ? 'checked' : ''}> ${esc(t.name)} <span class="hint">${esc(t.key && t.key !== t.name ? t.key : '')}${t.seen ? ` ${t.seen} seen` : ''}</span></label>`).join('')}</div>
        <p class="hint">${esc(tool.groupHelp || '')}${s.types[0]?.sampled ? ` ActaCert read the first ${s.types[0].sampled} work items of ${s.types[0].projectTotal} to find these types; a type used only further down may be missing, and the search below can reach it.` : ''}</p>

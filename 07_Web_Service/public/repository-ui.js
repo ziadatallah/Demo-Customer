@@ -15,7 +15,7 @@
  const token=(did)=>tokens.get(tokenKey(program.id,did))||storage.get(tokenKey(program.id,did));
  const remember=(did,value)=>{const k=tokenKey(program.id,did);value?tokens.set(k,value):tokens.delete(k);storage.set(k,value);};
  const route=(suffix='')=>base+'/programs/'+program.id+suffix;
- const notify=(text,error=false)=>{const e=$('repoMessage');e.textContent=text;e.className=error?'repo-error':'repo-muted';};
+ const notify=(text,error=false)=>{const e=$('repoMessage');e.textContent=text;e.className='status-box'+(error?' error':'');};
  async function api(url,{method='GET',body}={}){const multipart=body instanceof FormData;const r=await fetch(url,{method,headers:{...authHeaders(),...(!multipart&&body?{'Content-Type':'application/json'}:{})},body:body?(multipart?body:JSON.stringify(body)):undefined});const data=await r.json().catch(()=>({error:'Unexpected server response.'}));if(!r.ok)throw Error(data.error||'Repository request failed.');return data;}
  async function action(fn){try{await fn();}catch(e){notify(e.message,true);const status=$('repoDialogMessage');if(status)status.textContent=e.message;}}
  async function download(url,name){const r=await fetch(url,{headers:authHeaders()});if(!r.ok){const e=await r.json();throw Error(e.error);}const object=URL.createObjectURL(await r.blob()),link=document.createElement('a');link.href=object;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(object),1000);}

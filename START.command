@@ -21,13 +21,13 @@ if grep -Eq '"edition"[[:space:]]*:[[:space:]]*"demo"' "$DIR/EDITION.json" 2>/de
     echo ""
     # printf pads each line to the box width, so the right border stays aligned when the name or version changes.
     echo "  +------------------------------------------+"
-    printf '  |  %-40s|\n' "Demo ActaCert v6.0.27"
+    printf '  |  %-40s|\n' "Demo ActaCert v6.0.31"
     printf '  |  %-40s|\n' "SOI 1 Demonstration App"
     echo "  +------------------------------------------+"
 else
     echo ""
     echo "  +-------------------------------------------------------------+"
-    printf '  |  %-59s|\n' "ActaCert v6.0.27"
+    printf '  |  %-59s|\n' "ActaCert v6.0.31"
     printf '  |  %-59s|\n' "Certification Document Generation Engine"
     echo "  +-------------------------------------------------------------+"
 fi

@@ -12,6 +12,7 @@ import {updateDocxRevision} from './docx_revision.js';
 import {requestActor} from './auth/permissions.js';
 import {readLink} from './requirements_link.js';
 import {requirementsFingerprint} from './repository_build.js';
+import {localDay} from "./local_date.js";
 
 export function repositoryRoutes(store,requireAuth,configurationIO={}){
  const router=express.Router();router.use(requireAuth);
@@ -30,8 +31,8 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'actacert-export-')),out=path.join(dir,'export.xlsx');
   try{
    await new Promise((resolve,reject)=>{const child=execFile(process.platform==='win32'?'python':'python3',[path.join(path.dirname(fileURLToPath(import.meta.url)),'table_xlsx.py'),out],{timeout:60000,maxBuffer:5*1024*1024},e=>e?reject(e):resolve());
-    child.stdin.on('error',()=>{});child.stdin.end(JSON.stringify({sheet:'Program Documents',title:`${p.name} · Program Documents · ${new Date().toISOString().slice(0,10)}`,columns:columns.map(String),widths:req.body?.widths,rows:rows.map(r=>Array.isArray(r)?r.map(v=>String(v??'')):[])}));});
-   const name=`${safeName(p.name||'Program')}_Program_Documents_${new Date().toISOString().slice(0,10)}.xlsx`;
+    child.stdin.on('error',()=>{});child.stdin.end(JSON.stringify({sheet:'Program Documents',title:`${p.name} · Program Documents · ${localDay()}`,columns:columns.map(String),widths:req.body?.widths,rows:rows.map(r=>Array.isArray(r)?r.map(v=>String(v??'')):[])}));});
+   const name=`${safeName(p.name||'Program')}_Program_Documents_${localDay()}.xlsx`;
    res.setHeader('Content-Type','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
    res.setHeader('Content-Disposition',`attachment; filename="${name.replace(/[^\x20-\x7e]/g,'_').replace(/"/g,'')}"; filename*=UTF-8''${encodeURIComponent(name)}`);res.send(fs.readFileSync(out));
   }finally{fs.rmSync(dir,{recursive:true,force:true});}
@@ -135,7 +136,7 @@ export function repositoryRoutes(store,requireAuth,configurationIO={}){
  // versions, in one ZIP to send to MX Aero when asking for support.
  router.get('/programs/:programId/support-bundle',authorize('support.records'),run(async(req,res)=>{
   const p=await store.read(program(req)),records=await store.records(program(req));
-  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(`ActaCert_Support_Bundle_${p.prefix||p.name}_${new Date().toISOString().slice(0,10)}`)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
+  const archive=archiver('zip',{zlib:{level:6},forceLocalTime:true});archive.on('error',e=>res.destroy(e));res.attachment(safeName(`ActaCert_Support_Bundle_${p.prefix||p.name}_${localDay()}`)+'.zip');res.set('Cache-Control','no-store');archive.pipe(res);
   archive.append(JSON.stringify({program:{name:p.name,company:p.company,prefix:p.prefix,underDocumentControl:p.underDocumentControl},createdAt:new Date().toISOString(),documents:p.documents.map(d=>({pn:d.pn,title:d.title,workflow:d.workflow,head:d.head,released:d.released,versions:d.versions.map(v=>({id:v.id,label:v.label,status:v.status,createdAt:v.createdAt,actor:v.actor,comment:v.comment,source:v.source?.kind}))})),builds:p.builds.map(b=>({id:b.id,name:b.name,phase:b.phase,createdAt:b.createdAt,actor:b.actor,warnings:b.warnings})),baselines:p.baselines.map(b=>({id:b.id,name:b.name,createdAt:b.createdAt,actor:b.actor}))},null,2),{name:'Program_Register_Summary.json'});
   archive.append(JSON.stringify(p.events,null,2),{name:'Register_Activity_Log.json'});
   for(const r of records)for(const f of r.files)archive.append(await store.bytes(f.hash),{name:`Records/${recordFolder(r)}/${f.name}`});

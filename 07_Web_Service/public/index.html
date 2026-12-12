@@ -95,9 +95,14 @@
     #panel-create-demo .create-demo-form label {display:flex;flex-direction:column;gap:.35rem;font-size:.92rem;font-weight:600;color:#344256;}
     #panel-create-demo input,#panel-create-demo select {width:100%;padding:.65rem .75rem;border:1px solid #AEB9C7;border-radius:7px;background:#fff;color:#25364a;font:inherit;font-size:.95rem;}
     #panel-create-demo .create-demo-preview {margin:.8rem 0 1rem;padding:.8rem 1rem;border-left:4px solid #673AB7;border-radius:6px;background:#F5F1FB;color:#4B3678;font-weight:600;}
-    #panel-create-demo .create-demo-status:empty {display:none;}
-    #panel-create-demo .create-demo-status {margin:.9rem 0;padding:.75rem 1rem;border-radius:7px;background:#F1F6FB;color:#294B6E;}
-    #panel-create-demo .create-demo-status.error {background:#FFF1F0;color:#A3261D;}
+    /* Status messages on every tab (owner, 11 December 2026: they must stand out from the tab's text; status-messages.js):
+       a tinted box with a colored bar when there is a message, nothing when empty. Blue information, amber something to
+       do, red a problem. Spans beside a button are a smaller inline box. */
+    .status-box:empty, .status-box.hidden {display:none !important;}
+    .status-box, .hint.status-box, .repo-muted.status-box {display:block;margin:.9rem 0;padding:.7rem 1rem;border:1px solid #B9D0E8;border-left:5px solid #315B82;border-radius:7px;background:#EAF2FB;color:#1E3F63;font-weight:600;font-size:.92rem;}
+    span.status-box, span.hint.status-box, span.repo-muted.status-box {display:inline-block;margin:.25rem 0 .25rem .5rem;padding:.3rem .7rem;vertical-align:middle;}
+    .status-box.warn {border-color:#EBCB8B;border-left-color:#B7791F;background:#FFF6E5;color:#7A4B07;}
+    .status-box.error {border-color:#F0B8B3;border-left-color:#A3261D;background:#FDECEA;color:#8F1F17;}
     #panel-create-demo .demo-register-toolbar {display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:1.25rem 0 .4rem;}
     #panel-create-demo .demo-delivery-actions {display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;margin:.9rem 0 .35rem;}
     #panel-create-demo .hosted-demo-note {font-size:.84rem;color:#687586;margin:.2rem 0 .8rem;}
@@ -440,6 +445,7 @@
     .customer-usage-settings label {display:block;margin:.5rem 0;}
     .customer-usage-settings code {word-break:break-all;}
     #customerStatus a, .customer-table a {color:#1f5fa8;overflow-wrap:anywhere;}
+    .customer-refusal {margin:.5rem 0 0;color:#b3261e;font-weight:600;}
     .customer-section {margin:0 0 1rem;padding:.9rem 1.1rem 1rem;border:1px solid #cbd5df;border-radius:10px;background:#fff;}
     /* Same title row as the Config Data card view: a bold heading on a tinted bar across the top
        of the card, divided from the fields by a rule. Negative margins match the card's padding
@@ -451,6 +457,55 @@
     .customer-grid label {justify-content:flex-end;}
     .customer-grid input,.customer-grid select,.customer-section textarea,.customer-table input,.customer-table select {padding:.4rem .55rem;border:1px solid #AEB9C7;border-radius:6px;font:inherit;font-size:.88rem;}
     .customer-section textarea {width:100%;box-sizing:border-box;}
+    /* Section tree (owner, 11 December 2026; View → Section Tree, section-tree.js): the tabs as a tree in a left column. */
+    #sectionTree {position:fixed;left:0;bottom:0;margin:0;width:250px;box-sizing:border-box;overflow:auto;background:#F2F5F8;border-right:1px solid #D5DDE6;padding:1rem .55rem 2rem;font-size:.9rem;z-index:40;}
+    body.section-tree main {margin-left:250px;width:auto;}
+    body.section-tree .main-tab-bar .tab-group, body.section-tree #configTabBar {display:none !important;}
+    body.section-tree .main-tab-bar {justify-content:flex-end;background:none;border:0;margin-bottom:.4rem;}
+    body.section-tree .main-tab-bar .reset-zone {border-left:0;padding:0;}
+    #sectionTree .st-head {display:flex;gap:.4rem;align-items:center;margin:0 0 .7rem;}
+    #sectionTree .st-fold {flex:0 0 auto;width:30px;height:30px;padding:0;border:1px solid #C4CED9;border-radius:7px;background:#fff;color:#1F3A5F;font-size:1rem;line-height:1;cursor:pointer;}
+    #sectionTree .st-fold:hover {background:#E6ECF3;}
+    #sectionTree .st-find {flex:1;min-width:0;padding:.38rem .55rem;border:1px solid #C4CED9;border-radius:7px;font:inherit;font-size:.85rem;background:#fff;}
+    #sectionTree .st-group {margin:0 0 .75rem;}
+    #sectionTree .st-title {font-size:.7rem;letter-spacing:.06em;text-transform:uppercase;color:#64748A;font-weight:700;padding:.15rem .5rem .3rem;}
+    #sectionTree .st-item {display:flex;align-items:center;gap:.4rem;width:100%;text-align:left;border:0;background:none;padding:.4rem .5rem;border-radius:7px;color:#1E2B3A;font:inherit;font-weight:500;cursor:pointer;}
+    #sectionTree .st-item:hover {background:#E3EAF2;}
+    #sectionTree .st-item.active {background:#1F3A5F;color:#fff;}
+    #sectionTree .st-icon {width:17px;height:17px;flex:0 0 17px;opacity:.85;}
+    #sectionTree .st-item.active .st-icon {opacity:1;}
+    #sectionTree .st-chev {width:.8rem;flex:0 0 .8rem;display:inline-block;margin-left:auto;}
+    body.section-tree.section-tree-folded #sectionTree {width:52px;padding:1rem .3rem;}
+    body.section-tree.section-tree-folded main {margin-left:52px;}
+    #sectionTree .st-rail {display:flex;flex-direction:column;align-items:center;gap:.2rem;margin-top:.3rem;}
+    #sectionTree .st-rail-item {width:36px;height:36px;display:flex;align-items:center;justify-content:center;border:0;border-radius:8px;background:none;color:#1E2B3A;cursor:pointer;padding:0;}
+    #sectionTree .st-rail-item:hover {background:#E3EAF2;}
+    #sectionTree .st-rail-item.active {background:#1F3A5F;color:#fff;}
+    #sectionTree .st-rail-item .st-icon {width:19px;height:19px;flex-basis:19px;}
+    #sectionTree .st-rail hr {width:24px;border:0;border-top:1px solid #CFD8E2;margin:.3rem 0;}
+    #sectionTree .st-parent .st-chev::before {content:'';display:inline-block;border:4px solid transparent;border-left:5px solid currentColor;opacity:.7;transform-origin:30% 50%;transition:transform .15s;}
+    #sectionTree .st-parent.open .st-chev::before {transform:rotate(90deg);}
+    #sectionTree .st-children {margin:.1rem 0 .3rem 1rem;padding-left:.4rem;border-left:1px solid #CFD8E2;}
+    #sectionTree .st-sub {font-weight:400;font-size:.86rem;padding:.28rem .5rem;}
+    #sectionTree .st-sub.active {background:#D8E6F4;color:#14304F;font-weight:600;}
+    /* Collapsible card sections on the Customers and Prospects tabs (owner, 11 December 2026), like the Items cards. */
+    .section-toggle {display:flex;align-items:center;gap:.45rem;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+    .section-toggle:hover {background:none;color:inherit;}
+    .section-toggle:focus-visible {outline:3px solid rgba(49,91,130,.35);outline-offset:2px;border-radius:4px;}
+    .section-toggle .config-card-chevron {transform:rotate(90deg);}
+    .customer-section.is-collapsed .section-toggle .config-card-chevron {transform:none;}
+    .customer-section.is-collapsed > :not(h3) {display:none !important;}
+    .customer-section.is-collapsed {padding-bottom:0;}
+    .customer-section.is-collapsed > h3 {margin-bottom:0;border-bottom:0;border-radius:10px;}
+    .prospect-nda-section {border:1px solid #dbe3ec;border-radius:8px;padding:.5rem .7rem;margin:.5rem 0;background:#fbfcfe;}
+    .prospect-nda-section .prospect-nda-head {display:flex;gap:.5rem;align-items:center;}
+    .prospect-nda-section .prospect-nda-head input {flex:1;font-weight:600;padding:.35rem .5rem;border:1px solid #AEB9C7;border-radius:6px;font:inherit;}
+    .prospect-nda-section textarea {margin-top:.4rem;font-size:.86rem;line-height:1.4;}
+    .prospect-nda-kind {display:flex;gap:1.2rem;align-items:center;margin:.2rem 0 .6rem;}
+    .prospect-fill {font-size:.85rem;color:#344256;margin:.3rem 0 .6rem;}
+    .prospect-fill b {font-weight:600;}
+    .prospect-loaded {margin:.4rem 0 .8rem;padding:.7rem .9rem;border:1px solid #9fc0e6;border-radius:8px;background:#f2f7fd;font-size:.88rem;}
+    .prospect-loaded ul {margin:.3rem 0 .5rem 1.1rem;padding:0;}
     .customer-checks {border:0;padding:0;margin:0 0 .6rem;display:flex;flex-wrap:wrap;gap:.35rem .6rem;}
     .customer-checks legend {font-size:.86rem;font-weight:550;color:#344256;margin-bottom:.3rem;}
     .customer-check {display:inline-flex;align-items:center;gap:.3rem;padding:.25rem .55rem;border:1px solid #cbd5df;border-radius:6px;font-size:.85rem;}
@@ -609,8 +664,7 @@
 #intakeHost .intake-actions {display:flex;gap:.55rem;flex-wrap:wrap;justify-content:flex-end;}
 #intakeHost .intake-actions button {font-size:.9rem;padding:.55rem .9rem;border-radius:8px;white-space:nowrap;}
 #intakeHost .intake-actions button:nth-child(2) {background:#fff;color:var(--brand);border:1px solid #cbd5e1;}
-#intakeHost .intake-status:empty {display:none;}
-#intakeHost .intake-status:not(:empty) {padding:.75rem 1rem;border-radius:8px;background:#eef5fb;color:#294b6e;font-size:.9rem;margin:0 0 1rem;}
+#intakeHost .intake-status {margin:0 0 1rem;} /* the box itself: .status-box */
 #intakeHost .intake-progress {display:inline-flex;margin:0 0 1rem;padding:.35rem .65rem;border-radius:6px;background:#f1f4f7;color:#4f5e6e;font-size:.83rem;font-weight:550;}
 #intakeHost .intake-card {min-width:0;margin:0 0 .6rem;padding:.8rem 1.05rem;border:1px solid #e1e6ec;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(27,45,68,.035);}
 /* Same title row as the Config Data card view: a bold heading on a tinted bar across the top of
@@ -643,7 +697,7 @@
 #intakeHost .intake-review-list {padding-left:1.25rem;color:#435264;font-size:.9rem;line-height:1.6;}
 /* Responsive application shell; wide tables scroll within their own panel. */
 header {gap:1rem;}
-body.role-user #tab-create-demo,body.role-user #tab-customers,body.role-user #tab-administration,body.role-user #buildOutputOptions,
+body.role-user #tab-prospects,body.role-user #tab-create-demo,body.role-user #tab-customers,body.role-user #tab-administration,body.role-user #buildOutputOptions,
 body.role-user #topMenuArchitecture,body.role-user #topMenuReleaseNotes,body.role-user #topMenuCustomerApps,body.role-user #topMenuManageUsers{display:none!important}
 header h1 {min-width:0;overflow-wrap:anywhere;}
 header .version {flex-shrink:0;}
@@ -663,8 +717,8 @@ header h1 {display:flex;align-items:center;gap:.75rem;}
 .config-toolbar > div {min-width:0;flex:1 1 240px;}
 #configFilePath,#drop-zone-hint,#drop-zone-text,#pnRules {overflow-wrap:anywhere;}
 #outputDir {min-width:0;}
-.config-do178-issue {display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;margin-left:.6rem;}
-.config-do178-issue select {padding:.25rem .4rem;}
+.config-do178-issue {display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;margin-left:.6rem;white-space:nowrap;width:auto;flex:0 0 auto;}
+.config-do178-issue select {padding:.25rem .4rem;width:auto;min-width:4.5rem;flex:0 0 auto;}
 #apiKey {max-width:100%;}
 .pn-grid {grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));}
 .pn-grid label {min-width:0;}
@@ -710,7 +764,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
 <header id="mainHeader">
   <h1 id="headerTitle"><img id="headerLogo" src="img/brand/actacert-logo-reversed.svg" alt="ActaCert"><span id="headerBadge" class="header-badge hidden"></span></h1>
   <span class="version-block">
-    <span class="version" id="appVersion">v6.0.27</span>
+    <span class="version" id="appVersion">v6.0.31</span>
     <!-- The clock that dates generated documents. Read-only on purpose: it reflects
          program.time_zone, so if it disagrees with the wall clock the documents are
          already going to be dated wrong, and the fix is the field, not this display. -->
@@ -773,6 +827,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <button type="button" id="topViewBtn" class="top-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="topViewMenu">View</button>
       <div id="topViewMenu" class="top-menu hidden" role="menu" aria-label="View">
         <button type="button" role="menuitemcheckbox" aria-checked="true" id="topViewLog">Build Window</button>
+        <button type="button" role="menuitemcheckbox" aria-checked="false" id="topViewTree" title="Show the sections as a tree on the left instead of tabs (preview)">Section Tree</button>
         <div class="top-menu-sep" role="separator"></div>
         <button type="button" role="menuitem" id="topViewLarger">Larger Text</button>
         <button type="button" role="menuitem" id="topViewSmaller">Smaller Text</button>
@@ -858,6 +913,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <button class="main-tab" id="tab-documents" role="tab" aria-controls="panel-documents" aria-selected="false" onclick="switchMainTab('documents')">Program Documents</button>
       <button class="main-tab" id="tab-roadmap" role="tab" aria-controls="panel-roadmap" aria-selected="false" onclick="switchMainTab('roadmap')">Roadmap</button>
       <button class="main-tab" id="tab-create-demo" role="tab" aria-controls="panel-create-demo" aria-selected="false" onclick="switchMainTab('create-demo')">Create Demo</button>
+      <button class="main-tab" id="tab-prospects" role="tab" aria-controls="panel-prospects" aria-selected="false" onclick="switchMainTab('prospects')">Prospects</button>
       <button class="main-tab" id="tab-customers" role="tab" aria-controls="panel-customers" aria-selected="false" onclick="switchMainTab('customers')">Customers</button>
       <button class="main-tab hidden" id="tab-administration" role="tab" aria-controls="panel-administration" aria-selected="false" onclick="switchMainTab('administration')">Administration</button>
     </div>
@@ -866,15 +922,23 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     </div>
   </div>
 
-  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><button id="repoControl">Enable document control</button><p id="repoMessage" role="status" class="repo-muted"></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoBaseline">Establish baseline</button><span class="dt-views repo-view-toggle" role="group" aria-label="Register view"><button type="button" id="repoViewList" aria-pressed="true">List</button><button type="button" id="repoViewTree" aria-pressed="false">Document tree</button></span></div><div id="repoRequirementsBar" class="repo-requirements-bar hidden"><span id="repoRequirementsNote" class="repo-muted"></span><label><input type="checkbox" id="repoRequirementsOlder"> Show only these</label><button type="button" class="secondary" id="repoRequirementsAll">Update all shown</button><button type="button" class="secondary" id="repoRequirementsNone">Keep all shown</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoTree" class="hidden"></div><div id="repoRecords"></div></div>
+  <div class="tab-panel hidden" id="panel-documents"><!-- Document control status and register messages (the program bar above the tabs was removed, owner 21 November 2026; the register reloads each time this tab or Roadmap opens, so no Refresh button). --><div class="repo-doc-status"><span id="repoControlState" class="repo-pill repo-control-status" data-state="none" role="status" aria-live="polite">No program selected</span><button id="repoControl">Enable document control</button><p id="repoMessage" role="status" class="status-box" data-status-explicit></p></div><div id="certPackageHost"></div><h3>Program document register</h3><p class="repo-muted">Certification and internal documents, protected versions, build snapshots and released baselines. Names are activity labels, not authenticated individual accounts.</p><div class="repo-toolbar"><input id="repoSearch" placeholder="Search documents" aria-label="Search documents"><select id="repoCategory" aria-label="Category"><option value="">All categories</option><option>Certification support</option><option>Engineering</option><option>Company process</option><option>Supplier</option><option>Meeting</option><option>Other</option></select><button id="repoImport">Import document</button><button id="repoBaseline">Establish baseline</button><span class="dt-views repo-view-toggle" role="group" aria-label="Register view"><button type="button" id="repoViewList" aria-pressed="true">List</button><button type="button" id="repoViewTree" aria-pressed="false">Document tree</button></span></div><div id="repoRequirementsBar" class="repo-requirements-bar hidden"><span id="repoRequirementsNote" class="repo-muted"></span><label><input type="checkbox" id="repoRequirementsOlder"> Show only these</label><button type="button" class="secondary" id="repoRequirementsAll">Update all shown</button><button type="button" class="secondary" id="repoRequirementsNone">Keep all shown</button></div><p id="repoDocumentCount" class="repo-muted"></p><div id="repoDocuments" class="repo-scroll"></div><div id="repoTree" class="hidden"></div><div id="repoRecords"></div></div>
   <div class="tab-panel hidden" id="panel-roadmap"><h3>Document roadmap</h3><p class="repo-muted">Assign owners, target dates and dependencies in each document's register entry.</p><div class="repo-toolbar"><input id="repoRoadmapSearch" placeholder="Search roadmap" aria-label="Search roadmap"><select id="repoRoadmapFilter" aria-label="Roadmap filter"><option value="">All documents</option><option value="blocked">Waiting for dependencies</option><option value="overdue">Overdue</option><option value="mine">Assigned to me</option></select></div><div id="repoRoadmap" class="repo-scroll"></div></div>
+  <div class="tab-panel hidden" id="panel-prospects" aria-labelledby="tab-prospects">
+    <div class="customers-heading"><h2>Prospects</h2></div>
+    <p class="repo-muted">Potential customers, one card each, and the NDA you send them. Prospect records are kept beside the customer register, outside the app folder, so they carry over to new Admin versions. Admin app only.</p>
+    <div class="customer-actions"><button type="button" id="prospectNew">New prospect</button><button type="button" class="secondary" id="prospectDelete" disabled>Delete</button><button type="button" class="secondary" id="prospectLoadNda" title="Read one of your MX Aero NDAs (Word) and fill a prospect card from it">Load existing NDA</button><input type="file" id="prospectNdaFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" class="hidden"><button type="button" class="secondary" id="prospectMakeCustomer" disabled title="Start a Customers card with this prospect's company and contact, and mark the prospect Won.">Make customer</button></div>
+    <p id="prospectStatus" class="create-demo-status status-box" data-status-explicit role="status" aria-live="polite"></p>
+    <div id="prospectLoaded" class="prospect-loaded hidden" role="region" aria-label="NDA read from a file"></div>
+    <div class="customer-layout"><nav id="prospectList" class="customer-list" aria-label="Prospects"></nav><div id="prospectForm" class="customer-form"></div></div>
+  </div>
   <div class="tab-panel hidden" id="panel-customers" aria-labelledby="tab-customers">
     <div class="customers-heading"><h2>Customers</h2> <label class="privacy-switch" for="customerPrivacyToggle" title="Hide every customer except the demo customer, for showing the app to a prospect"><input type="checkbox" id="customerPrivacyToggle"><span class="privacy-switch-track" aria-hidden="true"></span><span class="privacy-switch-label">Demo view</span></label> <button type="button" class="secondary" id="customerSetupHelp" onclick="window.open('help/new-customer-setup.html','isafCustomerSetupHelp','width=900,height=820,scrollbars=yes,resizable=yes')">Setup New Customer Help</button> <button type="button" class="secondary" id="customerUsageHelp" onclick="window.open('help/usage-tracking-setup.html','_blank','noopener')">Usage Tracking Setup</button></div>
     <p class="repo-muted">Record each customer's license, licensed scope, deployed version and patch history, and create their Customer app from this Admin version. Customer records are confidential and are kept in the folder that holds your Admin app folders and zips, so they carry over to new Admin versions. Every Customer app you create or publish, and every license or scope change, adds a row to the Excel delivery register in that folder.</p>
     <form class="customer-find" id="customerFind" role="search" aria-label="Find license"><label for="customerFindInput">Find license</label><input id="customerFindInput" autocomplete="off" spellcheck="false" placeholder="Paste a license ID (ACTA-26-7K4P-K) or a whole seat code"><button type="submit" class="secondary" id="customerFindBtn">Find</button><span id="customerFindResult" class="hint" role="status" aria-live="polite"></span></form>
     <div class="customer-actions"><button type="button" id="customerNew">New customer</button><button type="button" class="secondary" id="customerDuplicate" disabled title="Start a new customer with this customer's license, scope, deployment and contact details. The license ID, access keys, users, seat codes, hosted app, deployments, patches and notes are not copied.">Duplicate customer</button><button type="button" class="secondary" id="customerSave">Save customer</button><button type="button" class="secondary" id="customerCreateApp" disabled>Create Customer app</button><button type="button" class="secondary" id="customerPublishApp" disabled>Publish Customer app</button><button type="button" class="secondary" id="customerPublishAll" title="Publish this Admin version to every hosted customer that has a GitHub repository and an access key">Publish all customers</button><button type="button" class="secondary" id="customerOpenApp" disabled title="Open this customer's hosted app (Hosted URL) in a new tab">Open Customer app</button><button type="button" class="secondary" id="customerExport" disabled>Export record (Excel)</button><button type="button" class="secondary" id="customerDelete" disabled>Delete</button></div>
     <span id="customerBusy" class="build-busy hidden" role="status" aria-live="polite"><span class="build-busy-spinner" aria-hidden="true"></span><span id="customerBusyText">Building the Customer app…</span><span class="build-busy-bar" aria-hidden="true"></span><span id="customerBusyTime" class="build-busy-time">0:00</span></span>
-    <p id="customerStatus" class="create-demo-status" role="status" aria-live="polite"></p>
+    <p id="customerStatus" class="create-demo-status status-box" data-status-explicit role="status" aria-live="polite"></p>
     <div class="customer-layout"><nav id="customerList" class="customer-list" aria-label="Customers"></nav><div id="customerForm" class="customer-form"></div></div>
     <details class="customer-usage-settings" id="customerUpdatesPanel"><summary>App updates offered to customers (all customers)</summary><div id="customerUpdatesBody"><p class="repo-muted">Loading…</p></div></details>
     <p id="customerDataFile" class="repo-muted customer-data-file"></p>
@@ -895,7 +959,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <button type="button" id="publishDemoBtn" class="secondary">Publish Generic Hosted Demo</button>
     </div>
     <p class="hosted-demo-note">The Hosted Demo uses a private GitHub repository and separate Render service. It contains sanitized Aircraft, System and LRU examples. Visitors choose an available phase, but each build remains limited to the curated preview documents. Publishing does not change the Customer Edition site. When User name and User company are entered, they are recorded as the contact for this publication; the hosted site remains a shared generic demo.</p>
-    <p id="createDemoStatus" class="create-demo-status" role="status" aria-live="polite"></p>
+    <p id="createDemoStatus" class="create-demo-status status-box" data-status-explicit role="status" aria-live="polite"></p>
     <div class="demo-register-toolbar">
       <button type="button" id="openDemoRegisterBtn" class="secondary">View Demo Register</button>
       <button type="button" id="downloadDemoRegisterBtn" class="secondary" disabled>Download Excel Register</button>
@@ -911,14 +975,14 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     <section id="usageReportBox" class="build-section hidden" aria-labelledby="usageReportTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="usageReportTitle">Usage report</span>
       <p class="hint">Your ActaCert license records who opened the app, which programs were built (date, user, program name, phases and document counts; never workbook or document contents) and, with login accounts, the accounts created, disabled or enabled and the seats in use. If this computer cannot reach the internet, download the report and send it to MX Aero when asked.</p>
-      <button type="button" class="secondary" id="usageReportBtn">Download usage report</button> <span class="hint" id="usageReportStatus" role="status"></span>
+      <button type="button" class="secondary" id="usageReportBtn">Download usage report</button> <span class="hint status-box" id="usageReportStatus" role="status"></span>
       <p class="hint" id="usageReportDue" role="status"></p>
     </section>
     <section id="documentMarkingBox" class="build-section hidden" aria-labelledby="documentMarkingTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="documentMarkingTitle">License ID in generated documents</span>
       <p class="hint">When this is on, each Word document the app generates carries your license ID (<code id="documentMarkingId"></code>) as a hidden document property. Readers never see it, and it changes nothing on the page. It lets you confirm later that a document came from your ActaCert license. Documents already generated are not changed; the next build adds it. Off unless your Admin turns it on.</p>
       <label for="documentMarkingToggle"><input type="checkbox" id="documentMarkingToggle"> Add our license ID to generated documents</label>
-      <span class="hint" id="documentMarkingStatus" role="status" aria-live="polite"></span>
+      <span class="hint status-box" id="documentMarkingStatus" role="status" aria-live="polite"></span>
     </section>
     <section id="accountsBox" class="build-section hidden" aria-labelledby="accountsBoxTitle" style="margin-bottom:1rem;">
       <span class="build-section-title" id="accountsBoxTitle">Login accounts</span>
@@ -1027,7 +1091,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
     <div class="button-row">
       <button id="build-btn" disabled>Build</button>
       <span id="buildBusyIndicator" class="build-busy hidden" role="status" aria-live="polite"><span class="build-busy-spinner" aria-hidden="true"></span><span id="buildBusyText">Documents being generated…</span><span class="build-busy-bar" aria-hidden="true"></span><span id="buildBusyTime" class="build-busy-time"></span></span><button type="button" id="buildStopBtn" class="secondary hidden" style="margin-left:.75rem">Stop build</button>
-      <span id="buildStartNote" class="hint hidden" role="status" aria-live="polite"></span>
+      <span id="buildStartNote" class="hint hidden status-box" role="status" aria-live="polite"></span>
     </div>
     <div id="configCheckStatus" class="config-check-status hidden" role="status" aria-live="polite"></div>
   </div>
@@ -1047,7 +1111,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <span class="config-saved-label">Saved to</span>
       <span class="config-saved-file" id="configSavedPathValue"></span>
     </div>
-    <p id="configSaveStatus" style="white-space:pre-line;overflow-wrap:anywhere" class="hint" role="status" aria-live="polite"></p>
+    <p id="configSaveStatus" style="white-space:pre-line;overflow-wrap:anywhere" class="hint status-box" role="status" aria-live="polite"></p>
     <label for="configSearch" style="display:block;margin-top:1.4rem">Search config item</label>
     <div style="display:flex;gap:.5rem;margin:.4rem 0"><input id="configSearch" type="search" placeholder="Find a field, item name, PN, ID, or value" style="flex:1;min-width:0;padding:.5rem"><button type="button" class="secondary" id="clearConfigSearch">Clear</button></div>
     <p class="hint">Select a result to open its configuration tab and move directly to the matching field.</p>
@@ -1088,7 +1152,7 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-color:#A
       <div class="pn-preview"><strong>Live examples — not issued numbers</strong><div id="pnExamples"></div></div>
       <h3>Numbering rules</h3><p id="pnRules" class="hint"></p>
       <div class="pn-actions"><button type="submit" id="pnSave">Apply scheme to configuration</button><button type="button" class="secondary" id="pnUseConfig">Refresh workbook fields</button><button type="button" class="secondary" id="pnReload">Reload scheme from workbook</button></div>
-      <p id="pnStatus" class="hint" role="status" aria-live="polite"></p>
+      <p id="pnStatus" class="hint status-box" role="status" aria-live="polite"></p>
       <p class="hint">Each program workbook owns its scheme. After applying changes, use Save Configuration Workbook to create and load the updated XLSX. A program-specific register preserves assigned PNs across builds and milestones.</p>
     </form>
   </div>
@@ -1192,9 +1256,10 @@ function switchMainTab(id) {
   if (['documents','roadmap'].includes(id)) window.repoUI?.onTab();
   if (id === 'administration') window.hostedAdmin?.refresh();
   if (id === 'customers') window.customersUI?.refresh();
+  if (id === 'prospects') window.prospectsUI?.refresh();
   if (id === 'import') window.importUI?.render();
   if (id === 'build') refreshRequirementsNote();
-  ['intake','build','config','import','pns','documents','roadmap','create-demo','customers','administration'].forEach(t => {
+  ['intake','build','config','import','pns','documents','roadmap','create-demo','prospects','customers','administration'].forEach(t => {
     $(`tab-${t}`).classList.toggle('active', t === id);
     $(`tab-${t}`).setAttribute('aria-selected', String(t === id));
     $(`panel-${t}`).classList.toggle('hidden', t !== id);
@@ -1316,7 +1381,7 @@ let hostedTrial = false; // hosted by MX Aero without a document register
 let hostedRegister = false; // hosted site that keeps a document register (owner, 26 November 2026)
 let unitLimits = null;          // customer app: licensed maximum systems and LRUs on the System/LRU sheet ({systems, lrus}); null means no limits
 let licensedProgramTypes = [];   // customer app: program types its license covers (AIRCRAFT, SYSTEM, LRU); others are unavailable          // customer app hosted by MX Aero: Document Control off, builds downloaded, nothing kept on the server          // customer-specific app: fields set by the license, shown read-only        // customer-specific app: starter configuration preloaded when the app opens // customer-specific Customer app: banner shows the licensed company, not the workbook company
-if (!isAdminEdition) {$('tab-create-demo').classList.add('hidden');$('tab-customers').classList.add('hidden');$('buildOutputOptions').classList.add('hidden');}
+if (!isAdminEdition) {$('tab-create-demo').classList.add('hidden');$('tab-customers').classList.add('hidden');$('tab-prospects').classList.add('hidden');$('buildOutputOptions').classList.add('hidden');}
 // The Document Architecture reference is owner-internal. It starts hidden in the markup so a
 // Customer app never shows it even for the instant before the edition resolves below.
 if (isAdminEdition) $('topMenuArchitecture').classList.remove('hidden');
@@ -1378,7 +1443,7 @@ window.isafEditionReady=(async () => {
       if(phaseHint)phaseHint.textContent=demoGeneric?'Demo preview: select one phase. The build includes only the curated, watermarked documents for the loaded Aircraft, System or LRU example.':`Demo App limit: ${PHASES.find(p=>p.id===demoPhaseId)?.name || 'selected phase'} documents only. Other milestone choices are disabled.`;
     }
     isAdminEdition = h.edition === 'full';
-    $('tab-create-demo').classList.toggle('hidden',!isAdminEdition);$('tab-customers').classList.toggle('hidden',!isAdminEdition);
+    $('tab-create-demo').classList.toggle('hidden',!isAdminEdition);$('tab-customers').classList.toggle('hidden',!isAdminEdition);$('tab-prospects').classList.toggle('hidden',!isAdminEdition);
     $('buildOutputOptions').classList.toggle('hidden',!isAdminEdition);$('buildPdfRow').classList.toggle('hidden',!!h.hosted);
     $('topMenuArchitecture').classList.toggle('hidden',!isAdminEdition);
     $('topMenuReleaseNotes').classList.toggle('hidden',!isAdminEdition);
@@ -1432,7 +1497,7 @@ function applyRoleView(){
 
   if(roleView.version)$('appVersion').textContent=(admin?'Admin ':'')+'v'+roleView.version;
   document.body.classList.toggle('role-user',!!window.isafAccount&&window.isafAccount.role==='user');
-  if(document.body.classList.contains('role-user')&&['create-demo','customers','administration'].some(t=>!$('panel-'+t)?.classList.contains('hidden')))switchMainTab('intake');
+  if(document.body.classList.contains('role-user')&&['create-demo','prospects','customers','administration'].some(t=>!$('panel-'+t)?.classList.contains('hidden')))switchMainTab('intake');
 }
 window.isafApplyRoleView=applyRoleView;
 function updateDemoBannerPreview() {
@@ -2270,9 +2335,10 @@ const CONFIG_TABS = [
   { id: 'personnel', label: 'Personnel',       path: 'personnel' },
   { id: 'authority', label: 'Authority',       path: 'authority' },
   { id: 'systems',   label: 'System/LRU',      path: 'systems' },
-  { id: 'safety',    label: 'Safety',          path: 'safety' },
   { id: 'software',  label: 'Software Items',  path: 'software_items' },
   { id: 'hardware',  label: 'Hardware Items',  path: 'hardware_items' },
+  // Safety after Hardware Items (owner, 11 December 2026).
+  { id: 'safety',    label: 'Safety',          path: 'safety' },
   { id: 'suppliers', label: 'Suppliers',       path: 'suppliers' },
   { id: 'tools',     label: 'Tools',           path: 'tools' },
   { id:'dev_environment',label:'Development Environment',path:'dev_environment' },
@@ -2303,7 +2369,20 @@ function renderConfigTabs() {
   bar.innerHTML = '';
   if (!configTabVisible(CONFIG_TABS.find(t => t.id === activeConfigTab) || {})) activeConfigTab = 'program';
   if (activeConfigTab === 'diagram' && !window.architectureBuilder) activeConfigTab = 'program';
+  // Graphical architecture builder (architecture-builder.js): a view of the System/LRU sheet, not a second copy of
+  // its fields, so it is not in CONFIG_TABS and the search, checks and tab counters do not see it. Its button sits just
+  // before System/LRU (owner, 11 December 2026).
+  const addDiagramButton = () => {
+    if (!window.architectureBuilder) return;
+    const btn = document.createElement('button');
+    btn.textContent = 'Diagram';
+    btn.dataset.view = 'diagram';
+    btn.className = 'config-tab-diagram' + (activeConfigTab === 'diagram' ? ' active' : '');
+    btn.addEventListener('click', () => { activeConfigTab = 'diagram'; renderConfigTabs(); });
+    bar.appendChild(btn);
+  };
   CONFIG_TABS.filter(configTabVisible).forEach(tab => {
+    if (tab.id === 'systems') addDiagramButton();
     const btn = document.createElement('button');
     // In an LRU program every row on this sheet is an LRU, so the tab says so. Labeling it
     // "Systems" and explaining in prose that the rows are not systems is a workaround, not a
@@ -2315,16 +2394,6 @@ function renderConfigTabs() {
     btn.addEventListener('click', () => { activeConfigTab = tab.id; renderConfigTabs(); });
     bar.appendChild(btn);
   });
-  // Graphical architecture builder (architecture-builder.js): a view of the System/LRU sheet, not a second copy of
-  // its fields, so it is not in CONFIG_TABS and the search, checks and tab counters do not see it.
-  if (window.architectureBuilder) {
-    const btn = document.createElement('button');
-    btn.textContent = 'Diagram';
-    btn.dataset.view = 'diagram';
-    btn.className = 'config-tab-diagram' + (activeConfigTab === 'diagram' ? ' active' : '');
-    btn.addEventListener('click', () => { activeConfigTab = 'diagram'; renderConfigTabs(); });
-    bar.appendChild(btn);
-  }
   if (!configData) {
     searchConfig();
     $('configTabContent').innerHTML = `<section class="config-empty-state" aria-labelledby="configEmptyTitle"><span class="empty-icon" aria-hidden="true">i</span><div><h3 id="configEmptyTitle">${lastParseError?'The workbook could not be loaded':'No configuration workbook loaded'}</h3><p>${lastParseError?escapeHtml(lastParseError)+' Open it again from the Build tab.':'Choose a sample workbook or upload your own .xlsx file from the Build tab. Once it is loaded, return here to view and edit its configuration data.'}</p><button type="button" id="configEmptyGoBuild">Open Build tab</button></div></section>`;
@@ -2599,7 +2668,7 @@ function syncColorPicker(hexInput) {
 const PROGRAM_TAB_INTAKE=[
  ['cage_code','customer_name'],['company_address','cage_code'],
  ['product_description','type'],
- ['approval_path','cert_basis_type',true],['separate_cdp','approval_path'],['include_pmp','separate_cdp'],['include_scp','include_pmp'],['customer_pscp_number','include_scp'],['customer_pscp_revision','customer_pscp_number'],['authority_project_reference','customer_pscp_revision'],
+ ['approval_path','cert_basis_type',true],['separate_cdp','approval_path'],['include_pmp','separate_cdp'],['include_scp','include_pmp'],['customer_pscp_number','include_scp'],['customer_pscp_revision','customer_pscp_number'],['authority_project_reference','customer_pscp_revision'],['doa_reference','authority_project_reference'], // EASA DOA number, so check V161 can point at it (11 December 2026)
  ['aircraft_name','product_description'],['software_scope','aircraft_name'],['hardware_scope','software_scope'],['supplier_scope','hardware_scope'],
  ['supplier_scope_basis','supplier_scope'],['oversight_plan','supplier_scope_basis'],
  ['installation_applicant',null],['installation_basis',null], // optional, at the bottom of the Program tab
@@ -3514,7 +3583,11 @@ function enhanceConfigTable(){
 <script src="document-tree.js"></script>
 <script src="repository-ui.js"></script>
 <script src="engineering-fields.js"></script>
+<script src="status-messages.js" defer></script>
+<script src="section-tree.js" defer></script>
+<script src="collapsible-sections.js" defer></script>
 <script src="customers-ui.js" defer></script>
+<script src="prospects-ui.js" defer></script>
 <script src="update-notice.js" defer></script>
 <script src="license-ui.js" defer></script>
 <script src="working-folder.js" defer></script>

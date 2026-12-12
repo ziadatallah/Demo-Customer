@@ -9,6 +9,7 @@ import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import {fileURLToPath} from "node:url";
+import {localDay} from "./local_date.js";
 
 export const CUSTOMER_OPTIONS = Object.freeze({
   license_type: ["Per user", "Company-wide"],
@@ -258,7 +259,7 @@ export class CustomerRegister {
   setAccessKey(id, sha256) {
     const customers = this.read(), record = customers.find(c => c.id === id);
     if (!record) throw Object.assign(new Error("Customer not found."), { status: 404 });
-    record.access_key_sha256 = sha256; record.access_key_set = new Date().toISOString().slice(0, 10); record.updatedAt = new Date().toISOString();
+    record.access_key_sha256 = sha256; record.access_key_set = localDay(); record.updatedAt = new Date().toISOString();
     this.write(customers);
     return record;
   }
@@ -270,7 +271,7 @@ export class CustomerRegister {
    * timeline has reached its disable date; re-enabling is always allowed. The Admin app then publishes the suspended
    * licenses to the usage collector, where the Customer app reads them.
    */
-  setAppDisabled(id, { disabled, actor = "", today = new Date().toISOString().slice(0, 10) } = {}) {
+  setAppDisabled(id, { disabled, actor = "", today = localDay() } = {}) {
     const customers = this.read();
     const customer = customers.find(c => c.id === id);
     if (!customer) throw Object.assign(new Error("Customer not found."), { status: 404 });
@@ -300,14 +301,14 @@ export class CustomerRegister {
     if (!user) {
       if (!cleanName) throw Object.assign(new Error("Enter the user's name."), { status: 400 });
       if (users.some(u => u.name.toLowerCase() === cleanName.toLowerCase() && !u.disabled)) throw Object.assign(new Error(`A user named ${cleanName} already exists.`), { status: 409 });
-      user = { id: "usr_" + crypto.randomUUID().slice(0, 8), name: cleanName, email: cleanEmail, created: new Date().toISOString().slice(0, 10), disabled: false };
+      user = { id: "usr_" + crypto.randomUUID().slice(0, 8), name: cleanName, email: cleanEmail, created: localDay(), disabled: false };
       users.push(user);
     } else {
       if (cleanName) user.name = cleanName;
       if (email !== undefined && email !== "") user.email = cleanEmail;
     }
-    if (sha256) { if (!/^[0-9a-f]{64}$/.test(sha256)) throw Object.assign(new Error("Invalid key fingerprint."), { status: 400 }); if (users.some(u => u !== user && u.key_sha256 === sha256) || record.access_key_sha256 === sha256) throw Object.assign(new Error("That key is already used. Generate a new key."), { status: 409 }); user.key_sha256 = sha256; user.key_set = new Date().toISOString().slice(0, 10); }
-    if (typeof disabled === "boolean") { user.disabled = disabled; user.disabled_on = disabled ? new Date().toISOString().slice(0, 10) : undefined; }
+    if (sha256) { if (!/^[0-9a-f]{64}$/.test(sha256)) throw Object.assign(new Error("Invalid key fingerprint."), { status: 400 }); if (users.some(u => u !== user && u.key_sha256 === sha256) || record.access_key_sha256 === sha256) throw Object.assign(new Error("That key is already used. Generate a new key."), { status: 409 }); user.key_sha256 = sha256; user.key_set = localDay(); }
+    if (typeof disabled === "boolean") { user.disabled = disabled; user.disabled_on = disabled ? localDay() : undefined; }
     record.users = users; record.updatedAt = new Date().toISOString();
     this.write(customers);
     return { record, user };
@@ -341,8 +342,8 @@ export class CustomerRegister {
   recordDeployment(id, entry) {
     const customers = this.read(), record = customers.find(c => c.id === id);
     if (!record) throw Object.assign(new Error("Customer not found."), { status: 404 });
-    record.deployments = [...(record.deployments || []), { date: new Date().toISOString().slice(0, 10), ...entry }];
-    record.version_deployed = entry.version; record.deployed_date = new Date().toISOString().slice(0, 10);
+    record.deployments = [...(record.deployments || []), { date: localDay(), ...entry }];
+    record.version_deployed = entry.version; record.deployed_date = localDay();
     record.updatedAt = new Date().toISOString();
     this.write(customers);
     return record;

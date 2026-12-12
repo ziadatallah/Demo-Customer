@@ -23,6 +23,7 @@ import {createReleaseRegister,createUpdateClient} from "./updates.js";
 import {DEFAULT_MAX_ITEMS} from "./jama.js";
 import {createConnectionStore,TOOLS} from "./tool_connections.js";
 import {customerDataDir} from "./customers.js";
+import {createProspectRegister,standardNdaTexts,ndaDocument,PROSPECT_OPTIONS,NDA_BUILDER,NDA_MASTER,NDA_READER} from "./prospects.js";
 import {seatSigner as createSeatSigner,readSeatCode} from "./auth/seats.js";
 import {issueLicenseCode,checkEdition,createLicenseGate,LicenseError} from "./auth/license.js";
 import {MX_AERO_PUBLIC_KEY} from "./auth/mx_aero_key.js";
@@ -65,6 +66,7 @@ import archiver from "archiver";
 import crypto from "crypto";
 import os from "os";
 import { fileURLToPath } from "url";
+import {localDay} from "./local_date.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -281,10 +283,10 @@ const buildJobs = createBuildJobStore(repository, {
   organizationId: process.env.ISAF_ORGANIZATION_ID,
 });
 const connectors=createConnectorService({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository")});
-const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.27",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
+const operations=createOperationsCenter({root:process.env.ISAF_REPOSITORY_DIR||path.join(__dirname,"repository"),environment:process.env,version:"6.0.31",edition:appEdition(),metadata:repository.metadata,organizationId:process.env.ISAF_ORGANIZATION_ID});
 
 app.get("/api/session",requireAuth,(req,res)=>res.json({
-  edition:appEdition(), version:"6.0.27", authentication:authentication.mode,
+  edition:appEdition(), version:"6.0.31", authentication:authentication.mode,
   user:{id:req.auth.id||null,subject:req.auth.subject,displayName:req.auth.displayName,email:req.auth.email||null,role:req.auth.role},
   organizationId:req.auth.organizationId||process.env.ISAF_ORGANIZATION_ID||null,
   capabilities:{teamAdministration:authentication.mode==="oidc"&&hasPermission(req.auth.role,"organization.manage"),durableBuilds:!!repository?.metadata?.withTenant,integrationAdministration:hasPermission(req.auth.role,"integration.manage"),hosted:HOSTED_SERVICE},
@@ -409,7 +411,7 @@ app.get("/api/download", requireAuth, authorize("repository.read"), (req, res) =
     records.push(record);
   }
   const several = records.length > 1;
-  res.attachment(several ? `ActaCert_All_Phases_${new Date().toISOString().slice(0, 10)}.zip` : records[0].filename);
+  res.attachment(several ? `ActaCert_All_Phases_${localDay()}.zip` : records[0].filename);
   const archive = archiver("zip", { zlib: { level: 6 }, forceLocalTime: true });
   archive.on("warning", error => console.warn("Build ZIP warning:", error.message));
   archive.on("error", error => {
@@ -435,7 +437,7 @@ app.post("/api/jobs", requireAuth, authorize("build.run"), requireUpToDate, uplo
     const job=await buildJobs.submit({
       organizationId:req.auth.organizationId||null,programId,requestedBy:req.auth.id||null,
       actor:requestActor(req,req.body.actor),phase:String(req.body.phase||"all").toLowerCase(),
-      engineVersion:"6.0.27",filename:req.file.originalname,
+      engineVersion:"6.0.31",filename:req.file.originalname,
       // The imported requirements are resolved here rather than in the worker: a Postgres-backed
       // repository has no program folder to read a link from, and the job must build with the
       // requirements as they were when it was submitted. They are part of the idempotency key
@@ -885,6 +887,14 @@ function configTargetPath(id){
   return known&&fs.existsSync(path.dirname(known))&&fs.statSync(path.dirname(known)).isDirectory()?known:null;
 }
 let lastConfigFolder="";
+// Folders where a Company Logo Path with no folder is also looked for (owner, 11 December 2026; company_logo.js):
+// the folder the configuration was last opened from, and the folder that holds the app's version folders, with its
+// ActaCert_Configurations folder. Builds started from here inherit it.
+function setLogoSearchDirs(){
+  const above=path.resolve(APP_ROOT,"..");
+  process.env.ISAF_LOGO_DIRS=[lastConfigFolder,path.join(above,"ActaCert_Configurations"),above].filter(Boolean).join(path.delimiter);
+}
+setLogoSearchDirs();
 
 // macOS Open, Save As and folder windows start with "activate" (owner, 6 December 2026: the Open window could not be
 // used for 10-15 seconds until it was moved). osascript runs in the background, so without "activate" its window
@@ -921,7 +931,7 @@ app.get("/api/config-open",requireAuth,authorize("filesystem.local"),(req,res)=>
   if(!selectedPath)return res.json({cancelled:true});
   selectedPath=path.resolve(selectedPath);
   if(!/\.xls[xm]$/i.test(selectedPath)||!fs.existsSync(selectedPath))return res.status(400).json({error:"Choose an Excel workbook (.xlsx)."});
-  lastConfigFolder=path.dirname(selectedPath);
+  lastConfigFolder=path.dirname(selectedPath);setLogoSearchDirs();
   res.json({target:rememberConfigTarget(selectedPath),filename:path.basename(selectedPath)});
 });
 app.get("/api/config-open-file",requireAuth,authorize("filesystem.local"),(req,res)=>{
@@ -960,7 +970,7 @@ app.get("/api/config-save-as",requireAuth,authorize("filesystem.local"),(req,res
   if(!selectedPath)return res.json({cancelled:true});
   selectedPath=path.resolve(path.dirname(selectedPath),safeWorkbookName(path.basename(selectedPath)));
   if(configurationsOutsideApp()&&insideAppFolder(selectedPath))return res.status(400).json({error:INSIDE_APP_MESSAGE});
-  lastConfigFolder=path.dirname(selectedPath);
+  lastConfigFolder=path.dirname(selectedPath);setLogoSearchDirs();
   const token=crypto.randomUUID();pendingConfigSaveTargets.set(token,{path:selectedPath,expires:Date.now()+5*60*1000});
   setTimeout(()=>pendingConfigSaveTargets.delete(token),5*60*1000).unref?.();
   res.json({token,filename:path.basename(selectedPath)});
@@ -1141,7 +1151,7 @@ app.get("/api/health", (_req, res) => {
   // pdfAvailable lets the Build tab say LibreOffice is missing BEFORE a build rather than after
   // one: the conversion runs on the exported folder, so without this the user waits out a full
   // build (1312 documents on an aircraft program) to be told the box they ticked could not run.
-  res.json({ status: "ok", version: "6.0.27", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
+  res.json({ status: "ok", version: "6.0.31", edition, hosted:HOSTED_SERVICE, pdfAvailable: !HOSTED_SERVICE && Boolean(findSoffice()), authMode: authentication.mode, authRequired:authentication.mode==="oidc"||(Boolean(API_KEY||API_KEY_HASH||ACCESS_KEYS.length)&&!(CUSTOMER_ACCOUNTS&&accountStore.hasAccounts())), ...(edition==="demo"?{demoProfile:clientDemoProfile()}: {}), ...(edition==="customer"?customerEditionInfo():{}) });
 });
 
 app.get("/api/demo-register", requireAuth, authorize("demo.manage"), async(_req,res)=>{
@@ -1312,6 +1322,68 @@ app.delete("/api/admin/customers/:id",requireAuth,authorize("demo.manage"),(req,
   try{customerRegister.remove(req.params.id);res.json({ok:true});}
   catch(error){res.status(error.status||500).json({error:error.message});}
 });
+// Prospects (owner, 11 December 2026; prospects.js): potential customers and the NDA sent to each. Admin app only.
+const prospectRegister=createProspectRegister();
+app.get("/api/admin/prospects",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  try{res.json({prospects:prospectRegister.read(),options:PROSPECT_OPTIONS,nda:standardNdaTexts(),dataFile:prospectRegister.file});}
+  catch(error){res.status(500).json({error:error.message});}
+});
+app.put("/api/admin/prospects/:id",requireAuth,authorize("demo.manage"),express.json({limit:"2mb"}),(req,res)=>{
+  if(!adminOnly(res))return;
+  try{res.json({prospect:prospectRegister.save(req.params.id,req.body||{})});}catch(error){res.status(error.status||500).json({error:error.message});}
+});
+app.delete("/api/admin/prospects/:id",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  try{prospectRegister.remove(req.params.id);res.json({ok:true});}catch(error){res.status(error.status||500).json({error:error.message});}
+});
+// The NDA as a Word file, from the card's fields and its NDA text; each one generated is listed on the card.
+app.post("/api/admin/prospects/:id/nda",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  const prospect=prospectRegister.read().find(p=>p.id===req.params.id);
+  if(!prospect)return res.status(404).json({error:"Prospect not found."});
+  const tmp=path.join(os.tmpdir(),`actacert-nda-${crypto.randomBytes(6).toString("hex")}.docx`);
+  try{
+    const doc=ndaDocument(prospect);
+    const result=spawnSync(PYTHON_COMMAND,["-I",NDA_BUILDER,NDA_MASTER,tmp],{input:JSON.stringify(doc),encoding:"utf8",timeout:60000});
+    if(result.error)throw Object.assign(new Error(`The NDA could not be written: Python 3 is needed (${result.error.message}).`),{status:500});
+    if(result.status!==0||!fs.existsSync(tmp))throw Object.assign(new Error("The NDA could not be written: "+String(result.stderr||"").trim().split("\n").pop()),{status:500});
+    const bytes=fs.readFileSync(tmp);
+    prospectRegister.update(prospect.id,p=>({...p,nda_history:[...(p.nda_history||[]),{date:localDay(),kind:doc.kind,filename:doc.filename,effective_date:p.nda?.effective_date||""}]}));
+    res.setHeader("Content-Type","application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+    res.setHeader("Content-Disposition",`attachment; filename="${doc.filename.replace(/"/g,"")}"; filename*=UTF-8''${encodeURIComponent(doc.filename)}`);
+    res.send(bytes);
+  }catch(error){res.status(error.status||500).json({error:error.message});}
+  finally{try{fs.rmSync(tmp,{force:true});}catch{}}
+});
+// Load existing NDA (owner, 11 December 2026): reads one of MX Aero's NDAs (.docx) and returns its card fields and text;
+// the page shows what was found and fills a new or the open card. Nothing is saved here.
+app.post("/api/admin/prospects/read-nda",requireAuth,authorize("demo.manage"),express.raw({type:"application/octet-stream",limit:"20mb"}),(req,res)=>{
+  if(!adminOnly(res))return;
+  if(!Buffer.isBuffer(req.body)||!req.body.length)return res.status(400).json({error:"Choose a Word (.docx) NDA."});
+  const tmp=path.join(os.tmpdir(),`actacert-nda-read-${crypto.randomBytes(6).toString("hex")}.docx`);
+  try{
+    fs.writeFileSync(tmp,req.body);
+    const result=spawnSync(PYTHON_COMMAND,["-I",NDA_READER,tmp],{encoding:"utf8",timeout:60000});
+    if(result.error)return res.status(500).json({error:`The NDA could not be read: Python 3 is needed (${result.error.message}).`});
+    let data;try{data=JSON.parse(result.stdout);}catch{return res.status(500).json({error:"The NDA could not be read: "+String(result.stderr||"").trim().split("\n").pop()});}
+    if(data.error)return res.status(400).json(data);
+    res.json(data);
+  }catch(error){res.status(500).json({error:error.message});}
+  finally{try{fs.rmSync(tmp,{force:true});}catch{}}
+});
+// Make customer: a new Customers card with the prospect's company and contact; the prospect is marked Won.
+app.post("/api/admin/prospects/:id/make-customer",requireAuth,authorize("demo.manage"),(req,res)=>{
+  if(!adminOnly(res))return;
+  try{
+    const prospect=prospectRegister.read().find(p=>p.id===req.params.id);
+    if(!prospect)return res.status(404).json({error:"Prospect not found."});
+    if(prospect.converted_customer_id&&customerRegister.read().some(c=>c.id===prospect.converted_customer_id))return res.status(409).json({error:`${prospect.company} is already a customer. Open it on the Customers tab.`});
+    const customer=customerRegister.save("new",{company:prospect.company,address:prospect.address,contact_name:prospect.contact_name,contact_email:prospect.contact_email,contact_role:prospect.contact_title,notes:prospect.notes?`From the prospect card: ${prospect.notes}`:""});
+    const updated=prospectRegister.update(prospect.id,p=>({...p,status:"Won",converted_customer_id:customer.id}));
+    res.json({customer,prospect:updated});
+  }catch(error){res.status(error.status||500).json({error:error.message});}
+});
 // Usage per customer (Admin Customers tab): events, a summary of programs and users, import, CSV and sync.
 const customerById=id=>customerRegister.read().find(c=>c.id===id);
 app.get("/api/admin/customers/:id/usage",requireAuth,authorize("demo.manage"),(req,res)=>{
@@ -1320,7 +1392,7 @@ app.get("/api/admin/customers/:id/usage",requireAuth,authorize("demo.manage"),(r
 });
 app.get("/api/admin/customers/:id/usage.csv",requireAuth,authorize("demo.manage"),(req,res)=>{
   if(!adminOnly(res))return;const c=customerById(req.params.id);if(!c)return res.status(404).json({error:"Customer not found."});
-  res.attachment(`ActaCert_Usage_${String(c.company).replace(/[^A-Za-z0-9_-]+/g,"_")}_${new Date().toISOString().slice(0,10)}.csv`).type("text/csv");res.send("﻿"+usageCsv(usageStore.list(c.license_id)));
+  res.attachment(`ActaCert_Usage_${String(c.company).replace(/[^A-Za-z0-9_-]+/g,"_")}_${localDay()}.csv`).type("text/csv");res.send("﻿"+usageCsv(usageStore.list(c.license_id)));
 });
 app.post("/api/admin/customers/:id/usage/import",requireAuth,authorize("demo.manage"),express.text({type:"*/*",limit:"20mb"}),(req,res)=>{
   if(!adminOnly(res))return;const c=customerById(req.params.id);if(!c)return res.status(404).json({error:"Customer not found."});
@@ -1492,7 +1564,7 @@ function licensePeriodProblem(customer){
   if(!installedApp(customer))return "";
   if(!String(customer.license_id||"").trim())return "Set the customer's License ID first: an installed app checks its license codes against it.";
   if(!/^\d{4}-\d{2}-\d{2}$/.test(String(customer.app_license_until||"")))return "Enter App license valid until (the end of the paid period) first: the app generates new documents until that date, and MX Aero sends a new license code when the next period is paid.";
-  if(customer.app_license_until<new Date().toISOString().slice(0,10))return `App license valid until (${customer.app_license_until}) has passed. Enter the end of the paid period.`;
+  if(customer.app_license_until<localDay())return `App license valid until (${customer.app_license_until}) has passed. Enter the end of the paid period.`;
   return "";
 }
 app.post("/api/admin/customers/:id/license-codes",requireAuth,authorize("demo.manage"),(req,res)=>{
@@ -1565,7 +1637,7 @@ app.get("/api/admin/customers/:id/record.xlsx",requireAuth,authorize("demo.manag
     const job=execFileAsync(PYTHON_COMMAND,[path.join(__dirname,"customer_record_xlsx.py"),out],{timeout:60000,maxBuffer:10*1024*1024});
     job.child.stdin.on("error",()=>{});job.child.stdin.end(JSON.stringify({customer,version:editionManifest().version||"",releases:releaseVersions(path.resolve(__dirname,".."))}));
     await job;
-    res.download(out,`ActaCert_Customer_Record_${demoFilenamePart(customer.company,"Customer")}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(tmp,{recursive:true,force:true},()=>{}));
+    res.download(out,`ActaCert_Customer_Record_${demoFilenamePart(customer.company,"Customer")}_${localDay()}.xlsx`,()=>fs.rm(tmp,{recursive:true,force:true},()=>{}));
   }catch(error){fs.rm(tmp,{recursive:true,force:true},()=>{});res.status(500).json({error:"Could not create the customer record workbook.",detail:String(error.stderr||error.message).slice(-2000)});}
 });
 
@@ -1695,7 +1767,7 @@ app.post("/api/import/report",requireAuth,authorize("build.run"),express.json({l
   try{fs.writeFileSync(input,JSON.stringify(req.body||{}));
     await execFileAsync(PYTHON_COMMAND,[IMPORT_SCRIPT,"report",input,out],{timeout:120000,maxBuffer:20*1024*1024});
     const program=String(req.body?.meta?.program||"Program").replace(/[^A-Za-z0-9_-]+/g,"_").slice(0,60);
-    res.download(out,`ActaCert_Requirements_Check_${program}_${new Date().toISOString().slice(0,10)}.xlsx`,()=>fs.rm(dir,{recursive:true,force:true},()=>{}));
+    res.download(out,`ActaCert_Requirements_Check_${program}_${localDay()}.xlsx`,()=>fs.rm(dir,{recursive:true,force:true},()=>{}));
   }catch(error){fs.rm(dir,{recursive:true,force:true},()=>{});res.status(500).json({error:`The report could not be written: ${error.message}`});}
 });
 // Put an import review into ActaCert documents (Import tab → Update documents). Files are processed in memory and
@@ -1729,7 +1801,7 @@ app.post("/api/import/apply",requireAuth,authorize("build.run"),requireUpToDate,
       }catch(error){accessLog(`Import update record not kept: ${error.message}`,req);}
     }
     if(String(req.query.format||req.body?.format||"")==="zip"){
-      res.attachment(`ActaCert_Import_Documents_${new Date().toISOString().slice(0,10)}.zip`);res.set("X-ISAF-Record-Kept",recordKept?"yes":"no");
+      res.attachment(`ActaCert_Import_Documents_${localDay()}.zip`);res.set("X-ISAF-Record-Kept",recordKept?"yes":"no");
       const archive=archiver("zip",{zlib:{level:6},forceLocalTime:true});archive.on("error",error=>{if(!res.headersSent)res.status(500).json({error:error.message});else res.destroy(error);});
       archive.pipe(res);
       for(const r of results)if(r.changed)archive.append(r.bytes,{name:r.name.replace(/\\/g,"/").split("/").filter(p=>p&&p!=="."&&p!=="..").join("/")||"document.docx"});
@@ -1755,7 +1827,7 @@ app.get("/api/whoami", requireAuth, (req, res) => res.json(whoami(req)));
 app.get("/api/usage/report", requireAuth, (req, res) => {
   if (!usageRecorder.enabled) return res.status(404).json({ error: "Usage records are kept in Customer apps only." });
   const m = editionManifest(), events = usageRecorder.report();
-  res.attachment(`ActaCert_Usage_Report_${String(m.customer_name || "Customer").replace(/[^A-Za-z0-9_-]+/g, "_")}_${new Date().toISOString().slice(0, 10)}.jsonl`).type("application/x-ndjson");
+  res.attachment(`ActaCert_Usage_Report_${String(m.customer_name || "Customer").replace(/[^A-Za-z0-9_-]+/g, "_")}_${localDay()}.jsonl`).type("application/x-ndjson");
   res.send(events.map(e => JSON.stringify(e)).join("\n") + (events.length ? "\n" : ""));
   usageRecorder.markReported("report file");
 });
@@ -1779,7 +1851,7 @@ app.post("/api/check-config", requireAuth, authorize("intake.write"), express.js
   const data = req.body?.data;
   if (!data || typeof data !== "object") return res.status(400).json({ error: "No configuration data supplied." });
   try {
-    let findings = validateConfiguration(Object.assign(structuredClone(data),unitLimits()?{_unitLimits:unitLimits()}:{})).map(({ id, severity, message, hint }) => ({ id, severity, message, hint: hint || "" }));
+    let findings = validateConfiguration(Object.assign(structuredClone(data),unitLimits()?{_unitLimits:unitLimits()}:{})).map(({ id, severity, message, hint, path, paths }) => ({ id, severity, message, hint: hint || "", ...(path ? { path } : {}), ...(paths ? { paths } : {}) }));
     // Program logo: the build uses the logo file chosen on the Build tab instead of the workbook's Company Logo Path,
     // and a hosted site can never read a path on the user's computer. Match the build, and on a hosted site say what to do.
     if (req.body?.logoSelected) findings = findings.filter(f => f.id !== "V141");

@@ -1,5 +1,5 @@
 /* Graphical architecture builder: the Diagram view beside the Config Data tabs (architecture-builder.js). */
-.config-tab-bar button.config-tab-diagram { margin-left: .9rem !important; }
+/* Diagram sits before System/LRU (owner, 11 December 2026); no extra gap now that it is not last. */
 
 .ab-root { margin-top: .2rem; }
 .ab-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: .55rem; }

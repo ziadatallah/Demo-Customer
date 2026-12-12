@@ -26,6 +26,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import {localDay} from "./local_date.js";
 
 export const LATER_DAYS = 7;          // "Remind me later" hides a non-critical notice for a week
 export const MIN_WARNING_DAYS = 3;    // a critical update never blocks builds sooner than this after the app first saw it
@@ -62,7 +63,7 @@ export function cleanRelease(r = {}) {
   const critical = r.critical === true || r.critical === "true";
   return {
     version: String(r.version),
-    date: isDay(r.date) ? String(r.date) : new Date().toISOString().slice(0, 10),
+    date: isDay(r.date) ? String(r.date) : localDay(),
     critical,
     grace_days: critical ? Math.max(0, Math.min(365, Number.parseInt(r.grace_days, 10) || 14)) : 0,
     summary: text(r.summary, 1500),

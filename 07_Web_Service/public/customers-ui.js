@@ -1,6 +1,8 @@
 // Admin-only Customers tab: customer register, licensed scope, deployments, patch history,
 // and Customer Edition creation. Server routes: /api/admin/customers.
 (()=>{
+ // Today's date on this computer, not in UTC (owner, 11 December 2026).
+ const localDayNow=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}`;};
  const $=id=>document.getElementById(id);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let state={customers:[],options:{},importOptions:[],releases:[],currentVersion:'',dataFile:''},selected=null,draft=null,loaded=false;
@@ -134,7 +136,7 @@
  const dayCount=v=>{const n=parseInt(v,10);return n>0?n:30;};
  function paymentTimeline(c){if(!/^\d{4}-\d{2}-\d{2}$/.test(c.unpaid_invoice_date||''))return null;const due=addDays(c.unpaid_invoice_date,dayCount(c.payment_terms_days)),reminder=addDays(due,1),second=addDays(reminder,dayCount(c.payment_notice_days));return {due,reminder,second,disable:addDays(second,dayCount(c.payment_disable_days))};}
  function renderPayment(){
-  const c=draft||selected,t=paymentTimeline(c),today=new Date().toISOString().slice(0,10),line=$('customerPaymentTimeline');if(!line)return;
+  const c=draft||selected,t=paymentTimeline(c),today=localDayNow(),line=$('customerPaymentTimeline');if(!line)return;
   line.innerHTML=t?`Invoice of ${esc(c.unpaid_invoice_date)}: due <b>${t.due}</b> · first reminder <b>${t.reminder}</b> · second notice <b>${t.second}</b> · app may be disabled from <b>${t.disable}</b>${today>=t.disable?' (reached)':''}.`:'No unpaid invoice entered.';
   const state=$('customerAppState'),btn=$('customerAppDisable');if(!state||!btn)return;
   const on=!!selected.app_disabled?.on;
@@ -148,6 +150,9 @@
   try{await saveDraftQuietly();const r=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/app-disabled',{method:'POST',body:JSON.stringify({disabled})});await load(selected);status((disabled?'App disabled.':'App re-enabled.')+(r.published?' Sent to the customer\'s app; it takes effect at its next check, within six hours.':' '+(r.warning||'')),!r.published);}
   catch(e){status(e.message,true);}
  }
+ // The mouse wheel scrolls the page, not a number box under the pointer (owner, 9 December 2026: a seat count of 5
+ // became 4 while scrolling). Chrome steps a focused number input on the wheel; letting go of the focus stops that.
+ document.addEventListener('wheel',e=>{const t=e.target;if(t?.matches?.('input[type=number]')&&t===document.activeElement&&t.closest('#panel-customers'))t.blur();},{passive:true});
  function renderForm(){
   const host=$('customerForm');
   if(!selected){host.innerHTML='<p class="repo-muted">Select a customer or choose New customer.</p>';$('customerCreateApp').disabled=true;$('customerPublishApp').disabled=true;$('customerOpenApp').disabled=true;$('customerExport').disabled=true;$('customerDelete').disabled=true;$('customerDuplicate').disabled=true;return;}
@@ -217,6 +222,7 @@
     <button type="button" class="secondary" id="customerAddPatch">+ Add patch</button></section>
    <section class="customer-section"><h3>Notes</h3><textarea data-key="notes" rows="3">${esc(c.notes)}</textarea></section>`;
   renderPatches();
+  window.collapsibleSections?.apply(host,'isafCustomerSections');
   host.querySelectorAll('[data-key]').forEach(el=>el.addEventListener('input',()=>{draft[el.dataset.key]=el.value;if(el.closest('#customerPaymentSection'))renderPayment();}));
   renderPayment();if($('customerAppDisable'))$('customerAppDisable').onclick=()=>setAppDisabled(!selected.app_disabled?.on);
   $('customerWatermark').addEventListener('change',e=>{draft.watermark_documents=e.target.checked?'Yes':'No';});
@@ -230,7 +236,7 @@
    draft.program_types=boxes.filter(b=>b.checked).map(b=>b.value);};
   host.querySelectorAll('[data-list]').forEach(el=>el.addEventListener('change',()=>{const k=el.dataset.list;draft[k]=[...host.querySelectorAll(`[data-list="${k}"]:checked`)].map(x=>x.value);if(k==='program_types')syncProgramTypes();syncAircraftDo160();}));
   syncProgramTypes();syncAircraftDo160();
-  $('customerAddPatch').onclick=()=>{draft.patches=[...(draft.patches||[]),{date:new Date().toISOString().slice(0,10),version:'',problem:'',ported:'Pending'}];renderPatches();};
+  $('customerAddPatch').onclick=()=>{draft.patches=[...(draft.patches||[]),{date:localDayNow(),version:'',problem:'',ported:'Pending'}];renderPatches();};
   const setKey=async generate=>{
    if(selected.id==='new'){status('Save the customer first.',true);return;}
    const entered=generate?'':$('customerAccessKeyInput').value.trim();if(!generate&&!entered){status('Enter the key, or choose Generate new key.',true);return;}
@@ -252,13 +258,16 @@
   const add=$('customerUserAdd');if(!add)return;
   add.onclick=async()=>{const name=$('customerUserName').value.trim(),email=$('customerUserEmail').value.trim();if(!name){status('Enter the user\'s name.',true);return;}
    try{await saveDraftQuietly();const d=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/users',{method:'POST',body:JSON.stringify({name,email})});await load(selected);showUserKey(d.user.name,d.key);status(`User ${d.user.name} added. Publish (hosted) or create the Customer app again (installed) for the key to work.`);}catch(e){status(e.message,true);}};
+  // A refusal shows beside the button that caused it, not only in the status line at the top of the form, which is out
+  // of view when the user is at the bottom of the card (owner, 9 December 2026: "nothing happens").
+  function besideButton(id,message){const box=$(id);if(!box)return;box.classList.remove('hidden');box.innerHTML=`<p class="customer-refusal" role="alert">${esc(message)}</p>`;}
   $('customerLicenseSection')?.addEventListener('click',async e=>{
    const copy=e.target.closest('[data-copy-license]');
    if(copy){const x=(selected.license_codes||[]).find(y=>y.id===copy.dataset.copyLicense);if(x){try{await navigator.clipboard.writeText(x.code);status('License code copied. Send it to the customer\'s Admin.');}catch{prompt('Copy the license code:',x.code);}}return;}
    if(e.target.id!=='customerLicenseIssue')return;
    try{await saveDraftQuietly();const d=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/license-codes',{method:'POST',body:'{}'});await load(selected);
     const box=$('customerLicenseResult');box.classList.remove('hidden');box.innerHTML=`<p><b>License code, valid until ${esc(d.license_codes.at(-1).until)}:</b></p><textarea readonly rows="3" style="width:100%;font-family:monospace">${esc(d.code)}</textarea><p class="repo-muted">Send it to the customer's Admin, who pastes it in the Customer app (Help → License).</p>`;
-    status('License code issued for '+selected.company+'.');}catch(err){status(err.message,true);}
+    status('License code issued for '+selected.company+'.');}catch(err){status(err.message,true);besideButton('customerLicenseResult',err.message);}
   });
   $('customerSeatsSection').addEventListener('click',async e=>{
    const copy=e.target.closest('[data-copy-seat]');
@@ -266,7 +275,7 @@
    if(e.target.id!=='customerSeatIssue')return;
    try{await saveDraftQuietly();const d=await api('/api/admin/customers/'+encodeURIComponent(selected.id)+'/seat-codes',{method:'POST',body:JSON.stringify({seats:Number($('customerSeatCount').value)||1,admin:$('customerSeatAdmin').checked,note:$('customerSeatNote').value.trim()})});await load(selected);
     const box=$('customerSeatResult');box.classList.remove('hidden');box.innerHTML=`<p><b>Seat code (${d.issued} of ${esc(d.seats)} seats issued):</b></p><textarea readonly rows="3" style="width:100%;font-family:monospace">${esc(d.code)}</textarea><p class="repo-muted">Send it to the customer's Admin, who enters it in the Customer app (Administration → Accounts; the first account asks for the Admin seat code).</p>`;
-    status('Seat code issued for '+selected.company+'.');}catch(err){status(err.message,true);}
+    status('Seat code issued for '+selected.company+'.');}catch(err){status(err.message,true);besideButton('customerSeatResult',err.message);}
   });
   $('customerUsersSection').addEventListener('click',async e=>{const b=e.target.closest('[data-user-act]');if(!b)return;const id=b.closest('tr').dataset.user,u=(selected.users||[]).find(x=>x.id===id);if(!u)return;
    const base='/api/admin/customers/'+encodeURIComponent(selected.id)+'/users/'+encodeURIComponent(id);
@@ -309,7 +318,7 @@
    <div class="customer-access-row"><span><b>Collector key</b> <span class="repo-muted">${st.keySet?'Set.':'Not set.'}</span></span><button type="button" class="secondary" id="usageGenKey">Generate new key</button></div>
    <div class="customer-access-row"><span><b>Collector site access key</b> <span class="repo-muted">For ACTACERT_API_KEY on the collector (locks its web pages). Not saved here.</span></span><button type="button" class="secondary" id="usageGenSite">Generate</button></div>
    <div id="usageGenerated"></div>
-   <div class="customer-access-row"><button type="button" id="usageSettingsSave">Save collector settings</button><span class="repo-muted" id="usageSettingsStatus" role="status"></span></div>
+   <div class="customer-access-row"><button type="button" id="usageSettingsSave">Save collector settings</button><span class="repo-muted status-box" id="usageSettingsStatus" role="status"></span></div>
    <p class="repo-muted">Saved on this computer in ${esc(st.file)}, outside the repository.</p>`;
   const pending={};
   const shown={};const show=()=>{$('usageGenerated').innerHTML=Object.entries({...pending,...shown}).map(([k,v])=>`<p><b>${k==='secret'?'ACTACERT_USAGE_COLLECTOR_SECRET':k==='key'?'ACTACERT_USAGE_COLLECTOR_KEY':'ACTACERT_API_KEY'}:</b> <code>${esc(v)}</code> <button type="button" class="secondary" data-copy="${esc(v)}">Copy</button></p>`).join('')+(Object.keys({...pending,...shown}).length?'<p class="repo-muted">Copy each value into the collector\'s Environment on Render now, then click Save collector settings. They are not shown again. A new secret changes every app\'s token: publish or create the Customer apps again afterwards.</p>':'');};
@@ -458,7 +467,7 @@
    ${st.releases.length?`<table class="customer-table"><thead><tr><th>Version</th><th>Released</th><th>Critical</th><th>Grace (days)</th><th>Offered</th><th>What is new</th><th></th></tr></thead><tbody>${st.releases.map(r=>`<tr><td><b>${esc(r.version)}</b></td><td>${esc(r.date)}</td><td>${r.critical?'<b>Critical</b>':'No'}</td><td>${r.critical?r.grace_days:'—'}</td><td>${r.offered?'Yes':'No (hidden)'}</td><td>${esc((r.summary||'').slice(0,120))}${(r.summary||'').length>120?'…':''}${r.download?`<br><span class="repo-muted">${esc(r.download)}</span>`:''}</td><td><button type="button" class="secondary" data-update-edit="${esc(r.version)}">Edit</button> <button type="button" class="secondary" data-update-remove="${esc(r.version)}">Remove</button></td></tr>`).join('')}</tbody></table>`:'<p class="repo-muted">No release is offered to customers yet.</p>'}
    <div class="customer-section"><div class="customer-grid">
     <label>Version<input id="updVersion" list="updVersions" placeholder="5.3.29" value=""><datalist id="updVersions">${versions.map(v=>`<option value="${esc(v)}"></option>`).join('')}</datalist></label>
-    <label>Release date<input type="date" id="updDate" value="${new Date().toISOString().slice(0,10)}"></label>
+    <label>Release date<input type="date" id="updDate" value="${localDayNow()}"></label>
     <label>Grace period (days, critical only)<input type="number" id="updGrace" min="0" max="365" value="14"></label>
     <label>Where to get it (https link, optional)<input type="url" id="updDownload" placeholder="https://…"></label>
     <label>Release notes link (optional)<input type="url" id="updNotes" placeholder="https://…"></label>

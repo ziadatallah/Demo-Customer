@@ -1,4 +1,4 @@
-Current release: ActaCert v6.0.27. Hosted builds return an authenticated temporary `/api/download` URL and the Build tab provides a ZIP download action. The web service supports Admin, Customer and Demo editions. See the root User Guide and release verification for workflow and test details.
+Current release: ActaCert v6.0.31. Hosted builds return an authenticated temporary `/api/download` URL and the Build tab provides a ZIP download action. The web service supports Admin, Customer and Demo editions. See the root User Guide and release verification for workflow and test details.
 
 Current release: ActaCert v4.0.17. See the main-folder README and Word guides for current behavior. Historical notes below retain their original versions.
 
@@ -54,12 +54,12 @@ docker run -p 3000:3000 -e ACTACERT_API_KEY=yourSecretKey actacert-web
    ```
 3. Copy the ActaCert package to the server:
    ```
-   scp ActaCert_v6.0.27.zip root@your-server:/opt/
+   scp ActaCert_v6.0.31.zip root@your-server:/opt/
    ```
 4. Unzip, build, and run:
    ```
-   cd /opt && unzip ActaCert_v6.0.27.zip
-   cd ActaCert_v6.0.27
+   cd /opt && unzip ActaCert_v6.0.31.zip
+   cd ActaCert_v6.0.31
    docker build -t actacert-web .
    docker run -d --restart unless-stopped \
      -p 443:3000 \
